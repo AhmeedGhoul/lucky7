@@ -39,4 +39,7 @@ The spec is `docs/spec.pdf` (v5.0). When the spec and code disagree, the spec wi
 ## Conventions
 - Code, comments and UI text are in English.
 - Work in small steps; at the end of each task, explain what was done and why, in simple terms.
+- Never run `git commit`, `git push` or `git rebase`, and never create pull requests: the user does all git
+  operations. When a step is done and tests pass, stop and give a suggested commit message
+  (Conventional Commits format, with a short body) and the list of files changed.
 - Open questions about the spec are tracked in `docs/decisions.md` (decisions + open questions) — don't guess silently.
