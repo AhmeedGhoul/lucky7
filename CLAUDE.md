@@ -39,4 +39,4 @@ The spec is `docs/spec.pdf` (v5.0). When the spec and code disagree, the spec wi
 ## Conventions
 - Code, comments and UI text are in English.
 - Work in small steps; at the end of each task, explain what was done and why, in simple terms.
-- Open questions about the spec are tracked in `docs/open-questions.md` (to be created) — don't guess silently.
+- Open questions about the spec are tracked in `docs/decisions.md` (decisions + open questions) — don't guess silently.

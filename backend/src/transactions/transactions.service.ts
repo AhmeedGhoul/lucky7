@@ -263,18 +263,27 @@ export class TransactionsService {
       );
     }
 
-    // A reimbursed expense can't disappear: the member would silently end up owing the LC.
-    const activeReimbursements =
-      await this.prisma.reimbursementAllocation.count({
-        where: { financialEventId: id, movement: { reversedAt: null } },
-      });
-    if (activeReimbursements > 0) {
-      throw new ConflictException(
-        'This expense has been reimbursed; reverse the reimbursement first',
-      );
-    }
+    // Fast path: refuse early without opening a transaction (re-checked under the lock below).
+    await assertNotReimbursed(this.prisma, id);
 
     return this.prisma.$transaction(async (tx) => {
+      if (
+        existing.paymentSource === PaymentSource.PERSONAL_FUNDS &&
+        existing.memberId
+      ) {
+        // Same lock as TreasuryService.reimbursement(): a reimbursement of this member's
+        // expenses and this reversal can't interleave, so the check below can't go stale.
+        const owed = await tx.chartOfAccount.findUniqueOrThrow({
+          where: { systemKey: 'OWED_TO_MEMBERS' },
+          select: { id: true },
+        });
+        await this.guard.lock(
+          tx,
+          TreasuryGuard.memberKey(owed.id, existing.memberId),
+        );
+        await assertNotReimbursed(tx, id);
+      }
+
       const { count } = await tx.financialEvent.updateMany({
         where: { id, status: Status.DONE },
         data: { status: Status.VOIDED },
@@ -637,6 +646,21 @@ function peopleFieldsFor(
     });
   }
   return { counterpartyId: dto.payeeId, memberId: dto.paidByMemberId };
+}
+
+/** A reimbursed expense can't disappear: the member would silently end up owing the LC. */
+async function assertNotReimbursed(
+  db: Prisma.TransactionClient,
+  financialEventId: string,
+): Promise<void> {
+  const active = await db.reimbursementAllocation.count({
+    where: { financialEventId, movement: { reversedAt: null } },
+  });
+  if (active > 0) {
+    throw new ConflictException(
+      'This expense has been reimbursed; reverse the reimbursement first',
+    );
+  }
 }
 
 function toDbFields(state: TransactionState) {

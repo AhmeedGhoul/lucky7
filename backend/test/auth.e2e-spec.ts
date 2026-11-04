@@ -324,7 +324,7 @@ describe('Auth, roles and audit (e2e)', () => {
     });
   });
 
-  describe('audit interceptor', () => {
+  describe('audit of user writes', () => {
     it('records actor, action, timestamp and before/after for an update — never the password hash', async () => {
       const target = await createUser(Role.FINANCE_MANAGER);
       const startedAt = new Date();
@@ -356,7 +356,33 @@ describe('Auth, roles and audit (e2e)', () => {
 
       const stored = JSON.stringify(row);
       expect(stored).not.toContain(passwordHash);
-      expect(row.after).toMatchObject({ passwordHash: '[REDACTED]' });
+      expect(row.before).not.toHaveProperty('passwordHash');
+      expect(row.after).not.toHaveProperty('passwordHash');
+    });
+
+    it('deactivation: user change, session revocation and audit row are saved together', async () => {
+      const target = await createUser(Role.FINANCE_MANAGER);
+      await loginOk(target.email);
+      await loginOk(target.email); // two sessions
+
+      await http()
+        .patch(`/users/${target.id}`)
+        .set(bearer(vp.token))
+        .send({ isActive: false })
+        .expect(200);
+
+      const rows = await prisma.auditLog.findMany({
+        where: { entityId: target.id, action: 'user.updated' },
+      });
+      expect(rows).toHaveLength(1);
+      expect(rows[0].actorUserId).toBe(vp.id);
+      expect(rows[0].before).toMatchObject({ isActive: true });
+      expect(rows[0].after).toMatchObject({ isActive: false });
+      expect(
+        await prisma.refreshToken.count({
+          where: { userId: target.id, revokedAt: null },
+        }),
+      ).toBe(0);
     });
 
     it('records creates, with the new record as "after"', async () => {

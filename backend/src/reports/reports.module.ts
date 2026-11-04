@@ -7,7 +7,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { SemestersModule } from '../semesters/semesters';
-import { PnlQueryDto } from './dto/pnl-query.dto';
+import { PnlEntriesQueryDto, PnlQueryDto } from './dto/pnl-query.dto';
 import { PnlService } from './pnl.service';
 
 /** Reports (spec §14.2). Both roles prepare and read reports. Read-only. */
@@ -25,7 +25,7 @@ export class ReportsController {
   @Get('pnl/accounts/:accountId/entries')
   entries(
     @Param('accountId', ParseUUIDPipe) accountId: string,
-    @Query() query: PnlQueryDto,
+    @Query() query: PnlEntriesQueryDto,
   ) {
     return this.pnl.accountEntries(accountId, query);
   }

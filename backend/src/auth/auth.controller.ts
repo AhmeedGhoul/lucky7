@@ -17,10 +17,15 @@ import type { AuthUser } from './auth.types';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
 import { LoginDto, RefreshTokenDto } from './dto/auth.dto';
+import { OwnThrottler } from './guards/api-throttler.guard';
 import { LoginThrottlerGuard } from './guards/login-throttler.guard';
 
 /** Login attempts allowed per (IP + email) per minute. */
 export const LOGIN_ATTEMPTS_PER_MINUTE = 5;
+
+/** Refresh calls allowed per IP per minute (env REFRESH_LIMIT, read at request time). */
+export const refreshLimit = (): number =>
+  Number(process.env.REFRESH_LIMIT ?? 10);
 
 @Controller('auth')
 @AuditedInService() // AuthService writes its own audit rows (incl. failed logins)
@@ -33,6 +38,7 @@ export class AuthController {
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
+  @OwnThrottler()
   @UseGuards(LoginThrottlerGuard)
   @Throttle({ default: { limit: LOGIN_ATTEMPTS_PER_MINUTE, ttl: 60_000 } })
   login(@Body() dto: LoginDto, @Ip() ip: string): Promise<LoginResult> {
@@ -41,6 +47,7 @@ export class AuthController {
 
   @Public()
   @Post('refresh')
+  @Throttle({ default: { limit: refreshLimit, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   refresh(@Body() dto: RefreshTokenDto, @Ip() ip: string): Promise<TokenPair> {
     return this.auth.refresh(dto.refreshToken, ip);

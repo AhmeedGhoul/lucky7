@@ -1,4 +1,5 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../auth/decorators/public.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -9,6 +10,7 @@ export interface HealthResponse {
 }
 
 @Public()
+@SkipThrottle() // polled by load balancers / uptime checks
 @Controller('health')
 export class HealthController {
   constructor(private readonly prisma: PrismaService) {}

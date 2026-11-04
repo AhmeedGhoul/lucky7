@@ -7,9 +7,16 @@ import { Prisma } from '@prisma/client';
 import { PNL_CLASSIFICATIONS } from '../chart-of-accounts/chart-of-accounts.builder';
 import { Clock } from '../common/clock';
 import { formatDateOnly } from '../common/dates';
+import {
+  decodeCursor,
+  journalLineKey,
+  journalLineOrder,
+  journalLinesAfter,
+  toPage,
+} from '../common/pagination';
 import { PrismaService } from '../prisma/prisma.service';
 import { SemestersService } from '../semesters/semesters';
-import { PnlQueryDto } from './dto/pnl-query.dto';
+import { PnlEntriesQueryDto, PnlQueryDto } from './dto/pnl-query.dto';
 import {
   PnlRange,
   rangeFilter,
@@ -71,7 +78,7 @@ export class PnlService {
   }
 
   /** Drill-down: every journal line behind one P&L account's amount. */
-  async accountEntries(accountId: string, query: PnlQueryDto) {
+  async accountEntries(accountId: string, query: PnlEntriesQueryDto) {
     const account = await this.prisma.chartOfAccount.findUnique({
       where: { id: accountId },
     });
@@ -83,31 +90,42 @@ export class PnlService {
       throw new BadRequestException(`"${account.name}" is not a P&L account`);
     }
     const range = await this.range(query);
-    const lines = await this.prisma.journalLine.findMany({
-      where: { accountId, entry: { entryDate: rangeFilter(range) } },
-      include: { entry: true },
-      orderBy: [
-        { entry: { entryDate: 'asc' } },
-        { entry: { createdAt: 'asc' } },
-      ],
-    });
-
-    let total = ZERO;
-    const items = lines.map((l) => {
-      const amount = signedAmount(account.classification, l.debit, l.credit);
-      total = total.plus(amount);
-      return {
-        date: formatDateOnly(l.entry.entryDate),
-        entryId: l.entry.id,
-        description: l.entry.description,
-        sourceType: l.entry.sourceType,
-        sourceId: l.entry.sourceId,
-        isReversal: l.entry.reversesEntryId !== null,
-        debit: l.debit.toFixed(3),
-        credit: l.credit.toFixed(3),
-        amount: amount.toFixed(3),
-      };
-    });
+    const cursor = query.cursor ? decodeCursor(query.cursor) : undefined;
+    const inRange: Prisma.JournalLineWhereInput = {
+      accountId,
+      entry: { entryDate: rangeFilter(range) },
+    };
+    const [sums, lines] = await Promise.all([
+      // The account's total for the whole range, in SQL (not from the page).
+      this.prisma.journalLine.aggregate({
+        where: inRange,
+        _sum: { debit: true, credit: true },
+      }),
+      this.prisma.journalLine.findMany({
+        where: cursor ? { AND: [inRange, journalLinesAfter(cursor)] } : inRange,
+        include: { entry: true },
+        orderBy: journalLineOrder,
+        take: query.limit + 1,
+      }),
+    ]);
+    const total = signedAmount(
+      account.classification,
+      sums._sum.debit ?? ZERO,
+      sums._sum.credit ?? ZERO,
+    );
+    const page = toPage(lines, query.limit, journalLineKey, (l) => ({
+      date: formatDateOnly(l.entry.entryDate),
+      entryId: l.entry.id,
+      description: l.entry.description,
+      sourceType: l.entry.sourceType,
+      sourceId: l.entry.sourceId,
+      isReversal: l.entry.reversesEntryId !== null,
+      debit: l.debit.toFixed(3),
+      credit: l.credit.toFixed(3),
+      amount: signedAmount(account.classification, l.debit, l.credit).toFixed(
+        3,
+      ),
+    }));
     return {
       range,
       account: {
@@ -116,7 +134,7 @@ export class PnlService {
         classification: account.classification,
       },
       total: total.toFixed(3),
-      items,
+      ...page,
     };
   }
 
