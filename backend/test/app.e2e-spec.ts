@@ -10,6 +10,7 @@ import { IsString } from 'class-validator';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
+import { Public } from '../src/auth/decorators/public.decorator';
 import { configureApp } from '../src/app.setup';
 import { ErrorResponse } from '../src/common/filters/all-exceptions.filter';
 
@@ -19,6 +20,7 @@ class EchoDto {
   name: string;
 }
 
+@Public()
 @Controller('echo')
 class EchoController {
   @Post()

@@ -7,3 +7,7 @@ export const TEST_DATABASE_URL =
   'postgresql://finbardo:finbardo@localhost:5432/finbardo_test?schema=public';
 
 process.env.DATABASE_URL = TEST_DATABASE_URL;
+
+// A fixed secret for tests only (real secrets live in .env, never in code).
+process.env.JWT_ACCESS_SECRET ??=
+  'test-only-secret-that-is-long-enough-1234567890';

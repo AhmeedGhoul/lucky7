@@ -117,6 +117,7 @@ model User {
   attachments             Attachment[]
   journalEntries          JournalEntry[]
   auditLogs               AuditLog[]
+  refreshTokens           RefreshToken[]
 
   @@map("users")
 }
@@ -355,7 +356,10 @@ model AuditLog {
   action      String
   /// E.g. "FinancialEvent".
   entityType  String
-  entityId    String      @db.Uuid
+  /// Null when there is no entity (e.g. a failed login).
+  entityId    String?     @db.Uuid
+  /// Client IP, for security events.
+  ipAddress   String?
   before      Json?
   after       Json?
   source      AuditSource @default(APP)
@@ -364,4 +368,27 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+// ───────────────────────── Auth ─────────────────────────
+
+/// Refresh tokens are opaque random strings. Only their SHA-256 hash is stored.
+/// Each refresh rotates the token; all rotations of one login share a familyId,
+/// so replaying a revoked token can revoke the whole family.
+model RefreshToken {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @db.Uuid
+  user         User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  familyId     String    @db.Uuid
+  /// SHA-256 hex of the secret part of the token.
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  /// The token that replaced this one on rotation.
+  replacedById String?   @unique @db.Uuid
+  createdAt    DateTime  @default(now())
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
 }

@@ -6,7 +6,8 @@ export interface AuditRecord {
   actorUserId: string | null;
   action: string;
   entityType: string;
-  entityId: string;
+  entityId: string | null;
+  ipAddress?: string | null;
   before?: Prisma.InputJsonValue;
   after?: Prisma.InputJsonValue;
   source?: AuditSource;
@@ -30,6 +31,7 @@ export class AuditService {
         action: entry.action,
         entityType: entry.entityType,
         entityId: entry.entityId,
+        ipAddress: entry.ipAddress ?? null,
         before: entry.before,
         after: entry.after,
         source: entry.source ?? AuditSource.APP,
