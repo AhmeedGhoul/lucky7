@@ -6,18 +6,20 @@ describe('buildChartOfAccounts', () => {
   const postable = rows.filter((r) => r.isPostable);
   const byName = new Map(rows.map((r) => [r.name, r]));
 
-  it('contains the 97 Appendix A accounts plus 6 internal control accounts', () => {
+  it('contains the 97 Appendix A accounts plus 8 internal control accounts', () => {
     const control = postable.filter(
       (r) => r.classification === AccountClassification.CONTROL,
     );
     expect(postable.length - control.length).toBe(97);
     expect(control.map((r) => r.systemKey).sort()).toEqual([
       'EXCHANGE_RECEIVABLES',
+      'LOANS_PAYABLE',
       'MEMBER_ADVANCES',
       'MEMBER_HELD_FUNDS',
       'NC_PAYABLE',
       'OPENING_BALANCE_EQUITY',
       'OWED_TO_MEMBERS',
+      'TREASURY_CORRECTIONS',
     ]);
   });
 

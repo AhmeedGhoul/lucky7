@@ -41,3 +41,21 @@ export function IsDateOnly(options?: ValidationOptions): PropertyDecorator {
     options,
   );
 }
+
+/** Like IsMoney, but zero is allowed (e.g. a counted cash balance of 0.000). */
+export function IsNonNegativeMoney(
+  options?: ValidationOptions,
+): PropertyDecorator {
+  return ValidateBy(
+    {
+      name: 'isNonNegativeMoney',
+      validator: {
+        validate: (value: unknown) =>
+          typeof value === 'string' && MONEY_RE.test(value),
+        defaultMessage: () =>
+          '$property must be a decimal string ≥ 0 with at most 3 decimals, e.g. "450.000"',
+      },
+    },
+    options,
+  );
+}

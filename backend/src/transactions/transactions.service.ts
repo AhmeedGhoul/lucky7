@@ -27,6 +27,7 @@ import {
   todayIn,
 } from '../common/dates';
 import { LedgerService } from '../ledger/ledger.service';
+import { TreasuryGuard } from '../treasury/treasury-guard';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateTransactionDto,
@@ -98,6 +99,7 @@ export class TransactionsService {
     private readonly ledger: LedgerService,
     private readonly audit: AuditService,
     private readonly clock: Clock,
+    private readonly guard: TreasuryGuard,
   ) {}
 
   // ───────────────────────── Commands ─────────────────────────
@@ -252,6 +254,17 @@ export class TransactionsService {
       );
     }
 
+    // A reimbursed expense can't disappear: the member would silently end up owing the LC.
+    const activeReimbursements =
+      await this.prisma.reimbursementAllocation.count({
+        where: { financialEventId: id, movement: { reversedAt: null } },
+      });
+    if (activeReimbursements > 0) {
+      throw new ConflictException(
+        'This expense has been reimbursed; reverse the reimbursement first',
+      );
+    }
+
     return this.prisma.$transaction(async (tx) => {
       const { count } = await tx.financialEvent.updateMany({
         where: { id, status: Status.DONE },
@@ -266,7 +279,18 @@ export class TransactionsService {
           sourceId: id,
           reversesEntryId: null,
         },
+        include: { lines: true },
       });
+      // Reversing income that was already spent would overdraw the location: same guard.
+      await this.guard.assertNoOverdraw(
+        tx,
+        entry.lines.map((l) => ({
+          accountId: l.accountId,
+          personId: l.personId,
+          debit: l.credit,
+          credit: l.debit,
+        })),
+      );
       await this.ledger.reverseEntry(entry.id, reason, actor.user.id, tx);
 
       const updated = await tx.financialEvent.findUniqueOrThrow({
@@ -457,6 +481,21 @@ export class TransactionsService {
     tx: Prisma.TransactionClient,
   ): Promise<void> {
     const accounts = await loadPostingAccounts(tx);
+    const lines = buildJournalLines(
+      {
+        type: row.type,
+        amount: row.amount,
+        accountId: row.accountId,
+        classification,
+        // validate(…, done=true) guarantees these are present.
+        paymentSource: row.paymentSource as PaymentSource,
+        memberId: row.memberId,
+      },
+      accounts,
+    );
+    // Same rule as treasury operations: never overdraw Bank 1 / Bank 2 / Petty Cash,
+    // never spend more than a member holds or was advanced. Throws 400 → whole tx rolls back.
+    await this.guard.assertNoOverdraw(tx, lines);
     await this.ledger.postEntry(
       {
         entryDate: row.date,
@@ -464,18 +503,7 @@ export class TransactionsService {
         sourceType: JournalSourceType.FINANCIAL_EVENT,
         sourceId: row.id,
         createdById: actor.user.id,
-        lines: buildJournalLines(
-          {
-            type: row.type,
-            amount: row.amount,
-            accountId: row.accountId,
-            classification,
-            // validate(…, done=true) guarantees these are present.
-            paymentSource: row.paymentSource as PaymentSource,
-            memberId: row.memberId,
-          },
-          accounts,
-        ),
+        lines,
       },
       tx,
     );

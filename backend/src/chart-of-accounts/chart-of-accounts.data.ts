@@ -206,6 +206,20 @@ export const CONTROL_ACCOUNTS: ReadonlyArray<{
     normalBalance: 'CREDIT',
     requiresPerson: false,
   },
+  {
+    // Money the LC borrowed and must repay, per lender (spec §6.2 "loan").
+    systemKey: 'LOANS_PAYABLE',
+    name: 'Internal | Loans payable',
+    normalBalance: 'CREDIT',
+    requiresPerson: true,
+  },
+  {
+    // Unexplained treasury differences not tied to a recorded transaction, until cleared.
+    systemKey: 'TREASURY_CORRECTIONS',
+    name: 'Internal | Treasury corrections (suspense)',
+    normalBalance: 'CREDIT',
+    requiresPerson: false,
+  },
 ];
 
 /**

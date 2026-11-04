@@ -71,6 +71,15 @@ enum MovementType {
   MEMBER_REIMBURSEMENT // cash location -> member (settles "owed to member")
   ADVANCE_TO_MEMBER // cash location -> member advance
   ADVANCE_RETURN // unused advance -> cash location
+  DEPOSIT // money entering the LC that is NOT revenue (see nature)
+  WITHDRAWAL // money leaving the LC that is NOT an expense (see nature)
+  OPENING_BALANCE // starting balance of a cash location (VP only, once)
+}
+
+/// Why non-revenue money entered or left the LC (spec §6.2). Only for DEPOSIT / WITHDRAWAL.
+enum MovementNature {
+  LOAN // deposit = loan received; withdrawal = loan repaid
+  CORRECTION // unexplained difference not tied to a recorded transaction (suspense)
 }
 
 enum JournalSourceType {
@@ -211,8 +220,9 @@ model FinancialEvent {
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 
-  reimbursements PaymentMovement[]
-  attachments    Attachment[]
+  reimbursements           PaymentMovement[]
+  reimbursementAllocations ReimbursementAllocation[]
+  attachments              Attachment[]
 
   @@index([date])
   @@index([status])
@@ -237,7 +247,11 @@ model PaymentMovement {
   /// Member for handover / reimbursement / advance.
   personId      String?         @db.Uuid
   person        Person?         @relation(fields: [personId], references: [id], onDelete: Restrict)
-  /// E.g. the expense being reimbursed.
+  /// Only for DEPOSIT / WITHDRAWAL.
+  nature        MovementNature?
+  /// Set when this movement's journal entry has been reversed.
+  reversedAt    DateTime?
+  /// Legacy single link; reimbursements use `allocations` instead.
   linkedEventId String?         @db.Uuid
   linkedEvent   FinancialEvent? @relation(fields: [linkedEventId], references: [id], onDelete: Restrict)
   description   String?
@@ -246,8 +260,10 @@ model PaymentMovement {
   createdAt     DateTime        @default(now())
 
   attachments Attachment[]
+  allocations ReimbursementAllocation[]
 
   @@index([date])
+  @@index([personId, type])
   @@map("payment_movements")
 }
 
@@ -297,6 +313,23 @@ model Attachment {
   createdAt         DateTime         @default(now())
 
   @@map("attachments")
+}
+
+/// Which expense(s) a member reimbursement settles, and how much of each (partial allowed).
+model ReimbursementAllocation {
+  id               String          @id @default(uuid()) @db.Uuid
+  /// The MEMBER_REIMBURSEMENT movement.
+  movementId       String          @db.Uuid
+  movement         PaymentMovement @relation(fields: [movementId], references: [id], onDelete: Restrict)
+  /// A DONE expense paid from PERSONAL_FUNDS by the same member.
+  financialEventId String          @db.Uuid
+  financialEvent   FinancialEvent  @relation(fields: [financialEventId], references: [id], onDelete: Restrict)
+  /// Always > 0 (CHECK constraint).
+  amount           Decimal         @db.Decimal(14, 3)
+
+  @@unique([movementId, financialEventId])
+  @@index([financialEventId])
+  @@map("reimbursement_allocations")
 }
 
 // ───────────────────────── Ledger ─────────────────────────

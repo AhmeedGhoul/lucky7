@@ -28,6 +28,13 @@ export interface PostEntryInput {
   lines: LineInput[];
 }
 
+export interface BalanceOptions {
+  personId?: string;
+  /** Inclusive entry-date bounds. */
+  from?: Date;
+  to?: Date;
+}
+
 export interface PnlSummary {
   grossRevenue: Prisma.Decimal;
   contraRevenue: Prisma.Decimal;
@@ -160,14 +167,26 @@ export class LedgerService {
    */
   async accountBalance(
     systemKey: string,
-    opts: { personId?: string; from?: Date; to?: Date } = {},
+    opts: BalanceOptions = {},
+    tx: Prisma.TransactionClient = this.prisma,
   ): Promise<Prisma.Decimal> {
-    const account = await this.prisma.chartOfAccount.findUnique({
+    const account = await tx.chartOfAccount.findUnique({
       where: { systemKey },
     });
     if (!account) throw new NotFoundException(`Account ${systemKey} not found`);
+    return this.balanceIn(tx, account, opts);
+  }
 
-    const sums = await this.prisma.journalLine.aggregate({
+  /**
+   * Balance of an account computed from journal lines, inside the caller's transaction
+   * (so a balance check sees the caller's own uncommitted lines and runs under its locks).
+   */
+  async balanceIn(
+    tx: Prisma.TransactionClient,
+    account: { id: string; normalBalance: NormalBalance },
+    opts: BalanceOptions = {},
+  ): Promise<Prisma.Decimal> {
+    const sums = await tx.journalLine.aggregate({
       where: {
         accountId: account.id,
         personId: opts.personId,

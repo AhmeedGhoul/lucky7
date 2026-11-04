@@ -138,6 +138,10 @@ describe('Transaction book (e2e)', () => {
     acc = await data.accounts();
     vp = await data.user(Role.VP_FINANCE);
     fm = await data.user(Role.FINANCE_MANAGER);
+    // Spending is refused when a location would go negative, so give each one money first.
+    for (const location of ['BANK_1', 'BANK_2', 'PETTY_CASH'] as const) {
+      await data.fund(fm, location);
+    }
   });
 
   afterAll(async () => {
@@ -668,6 +672,11 @@ describe('Transaction book (e2e)', () => {
 
     it('expense paid from an advance reduces the member advance, not member-held funds', async () => {
       const m = await data.member();
+      await http()
+        .post('/treasury/advances')
+        .set(fm.auth)
+        .send({ memberId: m.id, fromLocation: 'BANK_1', amount: '100' })
+        .expect(201);
       const before = await snapshot(m.id);
       await doneExpense({
         amount: '40',

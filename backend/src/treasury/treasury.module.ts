@@ -1,0 +1,16 @@
+import { Module } from '@nestjs/common';
+import { LedgerModule } from '../ledger/ledger.module';
+import { ReconciliationController } from './reconciliation.controller';
+import { ReconciliationService } from './reconciliation.service';
+import { TreasuryGuard } from './treasury-guard';
+import { TreasuryController } from './treasury.controller';
+import { TreasuryService } from './treasury.service';
+
+@Module({
+  imports: [LedgerModule],
+  controllers: [TreasuryController, ReconciliationController],
+  providers: [TreasuryService, ReconciliationService, TreasuryGuard],
+  // The transaction book uses the same guard, so both paths apply identical balance rules.
+  exports: [TreasuryGuard],
+})
+export class TreasuryModule {}

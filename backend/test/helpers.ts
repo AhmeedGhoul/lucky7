@@ -70,4 +70,21 @@ export class TestData {
     const rows = await this.prisma.chartOfAccount.findMany();
     return Object.fromEntries(rows.map((a) => [a.systemKey ?? a.name, a.id]));
   }
+
+  /**
+   * Puts money into a location with a LOAN deposit (repeatable and P&L-neutral),
+   * so tests can spend from Bank 1 / Bank 2 / Petty Cash without hitting the overdraft guard.
+   */
+  async fund(
+    user: TestUser,
+    location: 'BANK_1' | 'BANK_2' | 'PETTY_CASH',
+    amount = '1000000',
+  ): Promise<void> {
+    const lender = await this.other('Test lender');
+    await request(this.app.getHttpServer())
+      .post('/treasury/deposits')
+      .set(user.auth)
+      .send({ location, amount, nature: 'LOAN', lenderId: lender.id })
+      .expect(201);
+  }
 }
