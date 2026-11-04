@@ -425,3 +425,18 @@ model RefreshToken {
   @@index([familyId])
   @@map("refresh_tokens")
 }
+
+// ───────────────────────── Periods ─────────────────────────
+
+/// A configured semester (spec §10 / §19): used for P&L periods and, later, the semester budget.
+model Semester {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// e.g. "Semester 1 2026/27"
+  label     String   @unique
+  startDate DateTime @db.Date
+  /// Inclusive. Always >= startDate (CHECK constraint).
+  endDate   DateTime @db.Date
+  createdAt DateTime @default(now())
+
+  @@map("semesters")
+}

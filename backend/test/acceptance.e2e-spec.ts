@@ -1,0 +1,653 @@
+import { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { Prisma, Role } from '@prisma/client';
+import request from 'supertest';
+import { App } from 'supertest/types';
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.setup';
+import { Clock } from '../src/common/clock';
+import { TestData, TestUser } from './helpers';
+
+/**
+ * SPEC §18 — AUTHORITATIVE ACCEPTANCE TABLE, replayed row by row, in spec order.
+ *
+ * Every assertion goes through the public HTTP API, exactly as the mobile app would:
+ *   P&L               GET /reports/pnl            (all-time custom range)
+ *   Treasury          GET /treasury/balances
+ *   Person balances   GET /people/:id/statement
+ * Each row snapshots all three before and after, and asserts the exact change. Anything a
+ * row does not mention must stay at 0.000 — that is how "once" and "unchanged" are proven.
+ *
+ * Rows whose module is not built yet are `it.todo` and name the module they wait for.
+ * They turn into real tests when that module lands. Nothing here is faked.
+ */
+
+const NOW = new Date('2026-12-31T10:00:00Z');
+const TODAY = '2026-12-31';
+const OFFICE = 'LC | Overhead Costs: (Office)';
+const IGTA_FEE = 'LC | Direct Revenue: iGTa Partner Fee';
+const IGV_REFUNDS =
+  'LC | Direct Revenue: iGV Refunds & Returns (contra account)';
+const ALL_TIME = 'period=custom&dateFrom=2000-01-01&dateTo=2100-12-31';
+
+type Body = Record<string, unknown>;
+type Location = 'BANK_1' | 'BANK_2' | 'PETTY_CASH';
+
+interface Snapshot {
+  revenue: string; // net revenue
+  contra: string;
+  expenses: string; // total expenses
+  loss: string; // Cash Shortage / Theft
+  BANK_1: string;
+  BANK_2: string;
+  PETTY_CASH: string;
+  held: string; // member-held LC funds of the tracked person
+  advance: string; // advance outstanding of the tracked person
+  owedByLc: string; // owed by the LC to the tracked person (personal expenses)
+}
+const ZERO: Snapshot = {
+  revenue: '0.000',
+  contra: '0.000',
+  expenses: '0.000',
+  loss: '0.000',
+  BANK_1: '0.000',
+  BANK_2: '0.000',
+  PETTY_CASH: '0.000',
+  held: '0.000',
+  advance: '0.000',
+  owedByLc: '0.000',
+};
+
+describe('Spec §18 acceptance table', () => {
+  let app: INestApplication<App>;
+  let data: TestData;
+  let acc: Record<string, string>;
+  let vp: TestUser;
+  let fm: TestUser;
+
+  const http = () => request(app.getHttpServer());
+  const post = (path: string, body: Body, user: TestUser = fm) =>
+    http().post(path).set(user.auth).send(body);
+  const postOk = async (
+    path: string,
+    body: Body,
+    user: TestUser = fm,
+    status = 201,
+  ) => (await post(path, body, user).expect(status)).body as Body;
+  const get = async <T = Body>(path: string, user: TestUser = fm) =>
+    (await http().get(path).set(user.auth).expect(200)).body as T;
+
+  /** P&L + treasury + (optionally) one person's balances, all read through the API. */
+  async function snapshot(personId?: string): Promise<Snapshot> {
+    const pnl = await get<{
+      netRevenue: string;
+      contraRevenue: { total: string };
+      totalExpenses: string;
+      costs: { LOSS: { total: string } };
+    }>(`/reports/pnl?${ALL_TIME}`);
+    const treasury = await get<{ locations: Record<Location, string> }>(
+      '/treasury/balances',
+    );
+    let person = { held: '0.000', advance: '0.000', owedByLc: '0.000' };
+    if (personId) {
+      const s = await get<{
+        memberHeldFunds: string;
+        advancesOutstanding: string;
+        owedByLc: { personalExpenses: string };
+      }>(`/people/${personId}/statement`);
+      person = {
+        held: s.memberHeldFunds,
+        advance: s.advancesOutstanding,
+        owedByLc: s.owedByLc.personalExpenses,
+      };
+    }
+    return {
+      revenue: pnl.netRevenue,
+      contra: pnl.contraRevenue.total,
+      expenses: pnl.totalExpenses,
+      loss: pnl.costs.LOSS.total,
+      ...treasury.locations,
+      ...person,
+    };
+  }
+
+  /** Runs `action` and asserts exactly `expected` changed (everything else unchanged). */
+  async function expectChange(
+    action: () => Promise<unknown>,
+    expected: Partial<Snapshot>,
+    personId?: string,
+  ) {
+    const before = await snapshot(personId);
+    await action();
+    const after = await snapshot(personId);
+    const delta = Object.fromEntries(
+      (Object.keys(before) as (keyof Snapshot)[]).map((k) => [
+        k,
+        new Prisma.Decimal(after[k]).minus(before[k]).toFixed(3),
+      ]),
+    );
+    expect(delta).toEqual({ ...ZERO, ...expected });
+  }
+
+  const person = async (type: 'LC_MEMBER' | 'OTHER', fullName: string) =>
+    (await postOk('/people', { type, fullName })) as { id: string };
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(Clock)
+      .useValue({ now: () => NOW })
+      .compile();
+    app = moduleRef.createNestApplication();
+    configureApp(app);
+    await app.init();
+    data = new TestData(app);
+    acc = await data.accounts();
+    vp = await data.user(Role.VP_FINANCE);
+    fm = await data.user(Role.FINANCE_MANAGER);
+    // Money in each location (P&L-neutral loans), so spending rows aren't refused as overdrafts.
+    for (const l of ['BANK_1', 'BANK_2', 'PETTY_CASH'] as const)
+      await data.fund(fm, l);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  // ── Transaction book ─────────────────────────────────────────────
+
+  it('Create new transaction → Defaults to Draft, today’s date and logged-in responsible user', async () => {
+    const tx = await postOk('/transactions', {
+      type: 'EXPENSE',
+      amount: '10',
+      accountId: acc[OFFICE],
+    });
+    expect(tx).toMatchObject({
+      status: 'DRAFT',
+      date: TODAY,
+      responsibleUser: { id: fm.id },
+    });
+  });
+
+  it('VP changes responsible user → Allowed; change is audited', async () => {
+    const tx = await postOk('/transactions', {
+      type: 'EXPENSE',
+      amount: '10',
+      accountId: acc[OFFICE],
+    });
+    await http()
+      .patch(`/transactions/${tx.id as string}`)
+      .set(vp.auth)
+      .send({ responsibleUserId: vp.id })
+      .expect(200);
+    const detail = await get<{
+      responsibleUser: { id: string };
+      auditHistory: { action: string; actor: { id: string } }[];
+    }>(`/transactions/${tx.id as string}`);
+    expect(detail.responsibleUser.id).toBe(vp.id);
+    const change = detail.auditHistory.find(
+      (a) => a.action === 'transaction.responsible_user_changed',
+    );
+    expect(change?.actor.id).toBe(vp.id);
+  });
+
+  it('Finance Manager changes responsible user → Rejected; responsible user remains logged-in user', async () => {
+    const tx = await postOk('/transactions', {
+      type: 'EXPENSE',
+      amount: '10',
+      accountId: acc[OFFICE],
+    });
+    await http()
+      .patch(`/transactions/${tx.id as string}`)
+      .set(fm.auth)
+      .send({ responsibleUserId: vp.id })
+      .expect(403);
+    const detail = await get<{ responsibleUser: { id: string } }>(
+      `/transactions/${tx.id as string}`,
+    );
+    expect(detail.responsibleUser.id).toBe(fm.id);
+  });
+
+  it('Income transaction → Shows payer and optional member receiver/holder; no expense payee field', async () => {
+    const payer = await person('OTHER', 'Participant');
+    const tx = await postOk('/transactions', {
+      type: 'INCOME',
+      amount: '1',
+      accountId: acc[IGTA_FEE],
+      payerId: payer.id,
+    });
+    expect(tx).toHaveProperty('payer.id', payer.id);
+    expect(tx).toHaveProperty('receivedBy', null);
+    expect(tx).not.toHaveProperty('payee');
+    await post('/transactions', {
+      type: 'INCOME',
+      amount: '1',
+      accountId: acc[IGTA_FEE],
+      payeeId: payer.id,
+    }).expect(400);
+  });
+
+  it('Expense transaction → Shows supplier/recipient and who paid; supports treasury or Personal Funds', async () => {
+    const supplier = await person('OTHER', 'Supplier');
+    const member = await person('LC_MEMBER', 'Payer member');
+    const base = {
+      type: 'EXPENSE',
+      amount: '1',
+      accountId: acc[OFFICE],
+      payeeId: supplier.id,
+      status: 'DONE',
+    };
+    const fromBank = await postOk('/transactions', {
+      ...base,
+      paymentSource: 'BANK_1',
+    });
+    const personal = await postOk('/transactions', {
+      ...base,
+      paymentSource: 'PERSONAL_FUNDS',
+      paidByMemberId: member.id,
+    });
+    expect(fromBank).toMatchObject({
+      payee: { id: supplier.id },
+      paidBy: null,
+    });
+    expect(personal).toMatchObject({
+      payee: { id: supplier.id },
+      paidBy: { id: member.id },
+    });
+    expect(personal).not.toHaveProperty('payer');
+  });
+
+  it('Draft or Pending → No actual P&L, treasury or person balance effect', async () => {
+    const m = await person('LC_MEMBER', 'Draft member');
+    const payer = await person('OTHER', 'Draft payer');
+    await expectChange(
+      async () => {
+        await postOk('/transactions', {
+          type: 'INCOME',
+          amount: '500',
+          accountId: acc[IGTA_FEE],
+          paymentSource: 'MEMBER_HELD',
+          receivedByMemberId: m.id,
+          payerId: payer.id,
+        });
+        await postOk('/transactions', {
+          type: 'EXPENSE',
+          amount: '400',
+          accountId: acc[OFFICE],
+          paymentSource: 'PERSONAL_FUNDS',
+          paidByMemberId: m.id,
+          status: 'PENDING',
+        });
+      },
+      {},
+      m.id,
+    );
+  });
+
+  it.todo(
+    'Pending reminder → Does not enter cash-flow forecast automatically  [waits for: Cash-flow forecast module]',
+  );
+
+  it('Done income directly to Bank 1 → Revenue increases once; Bank 1 increases once', async () => {
+    const payer = await person('OTHER', 'Payer');
+    let id = '';
+    await expectChange(
+      async () => {
+        const tx = await postOk('/transactions', {
+          type: 'INCOME',
+          amount: '150',
+          accountId: acc[IGTA_FEE],
+          paymentSource: 'BANK_1',
+          payerId: payer.id,
+          status: 'DONE',
+        });
+        id = tx.id as string;
+        await http()
+          .patch(`/transactions/${id}`)
+          .set(fm.auth)
+          .send({ status: 'DONE' })
+          .expect(409); // not twice
+      },
+      { revenue: '150.000', BANK_1: '150.000' },
+    );
+  });
+
+  it('Done expense from Bank 2 → Expense increases once; Bank 2 decreases once', async () => {
+    const supplier = await person('OTHER', 'Supplier B2');
+    await expectChange(
+      () =>
+        postOk('/transactions', {
+          type: 'EXPENSE',
+          amount: '100',
+          accountId: acc[OFFICE],
+          paymentSource: 'BANK_2',
+          payeeId: supplier.id,
+          status: 'DONE',
+        }),
+      { expenses: '100.000', BANK_2: '-100.000' },
+    );
+  });
+
+  it('Done expense from Petty Cash → Expense increases once; Petty Cash decreases once', async () => {
+    const supplier = await person('OTHER', 'Supplier PC');
+    await expectChange(
+      () =>
+        postOk('/transactions', {
+          type: 'EXPENSE',
+          amount: '35.500',
+          accountId: acc[OFFICE],
+          paymentSource: 'PETTY_CASH',
+          payeeId: supplier.id,
+          status: 'DONE',
+        }),
+      { expenses: '35.500', PETTY_CASH: '-35.500' },
+    );
+  });
+
+  // ── Members, treasury ────────────────────────────────────────────
+
+  let sara: { id: string };
+  let saraExpenseId = '';
+
+  it('Member pays LC expense personally → P&L expense increases; LC treasury unchanged; amount owed to member increases', async () => {
+    sara = await person('LC_MEMBER', 'Sara');
+    const supplier = await person('OTHER', 'Office supplier');
+    await expectChange(
+      async () => {
+        const tx = await postOk('/transactions', {
+          type: 'EXPENSE',
+          amount: '100',
+          accountId: acc[OFFICE],
+          paymentSource: 'PERSONAL_FUNDS',
+          paidByMemberId: sara.id,
+          payeeId: supplier.id,
+          status: 'DONE',
+        });
+        saraExpenseId = tx.id as string;
+      },
+      { expenses: '100.000', owedByLc: '100.000' },
+      sara.id,
+    );
+  });
+
+  it('Reimburse member → Selected treasury decreases; amount owed to member decreases; P&L unchanged', async () => {
+    await expectChange(
+      () =>
+        postOk('/treasury/reimbursements', {
+          memberId: sara.id,
+          fromLocation: 'BANK_1',
+          expenses: [{ transactionId: saraExpenseId }],
+        }),
+      { BANK_1: '-100.000', owedByLc: '-100.000' },
+      sara.id,
+    );
+  });
+
+  let ali: { id: string };
+
+  it('Member collects LC income → P&L income increases; member-held LC funds increase; treasury unchanged', async () => {
+    ali = await person('LC_MEMBER', 'Ali');
+    const payer = await person('OTHER', 'Participant payer');
+    await expectChange(
+      () =>
+        postOk('/transactions', {
+          type: 'INCOME',
+          amount: '150',
+          accountId: acc[IGTA_FEE],
+          paymentSource: 'MEMBER_HELD',
+          receivedByMemberId: ali.id,
+          payerId: payer.id,
+          status: 'DONE',
+        }),
+      { revenue: '150.000', held: '150.000' },
+      ali.id,
+    );
+  });
+
+  it('Member hands over collected money → Member-held balance decreases; selected treasury increases; P&L unchanged', async () => {
+    await expectChange(
+      () =>
+        postOk('/treasury/handovers', {
+          memberId: ali.id,
+          toLocation: 'PETTY_CASH',
+          amount: '150',
+        }),
+      { held: '-150.000', PETTY_CASH: '150.000' },
+      ali.id,
+    );
+  });
+
+  it('Transfer Bank 1 to Bank 2 → Bank 1 decreases and Bank 2 increases; P&L unchanged', async () => {
+    await expectChange(
+      () =>
+        postOk('/treasury/transfers', {
+          fromLocation: 'BANK_1',
+          toLocation: 'BANK_2',
+          amount: '200',
+        }),
+      { BANK_1: '-200.000', BANK_2: '200.000' },
+    );
+  });
+
+  it('Transfer bank to petty cash → Bank decreases and Petty Cash increases; P&L unchanged', async () => {
+    await expectChange(
+      () =>
+        postOk('/treasury/transfers', {
+          fromLocation: 'BANK_2',
+          toLocation: 'PETTY_CASH',
+          amount: '60',
+        }),
+      { BANK_2: '-60.000', PETTY_CASH: '60.000' },
+    );
+  });
+
+  it('Advance to member → Member-held advance increases; no expense until actual spending is recorded', async () => {
+    const m = await person('LC_MEMBER', 'Advance member');
+    const supplier = await person('OTHER', 'Advance supplier');
+    await expectChange(
+      () =>
+        postOk('/treasury/advances', {
+          memberId: m.id,
+          fromLocation: 'PETTY_CASH',
+          amount: '200',
+        }),
+      { advance: '200.000', PETTY_CASH: '-200.000' }, // no expense
+      m.id,
+    );
+    // Only when actual spending is recorded does the expense appear.
+    await expectChange(
+      () =>
+        postOk('/transactions', {
+          type: 'EXPENSE',
+          amount: '120',
+          accountId: acc[OFFICE],
+          paymentSource: 'MEMBER_ADVANCE',
+          paidByMemberId: m.id,
+          payeeId: supplier.id,
+          status: 'DONE',
+        }),
+      { expenses: '120.000', advance: '-120.000' },
+      m.id,
+    );
+  });
+
+  it('Cash shortage 500 book / 450 counted → 50 TND loss appears under Cash Shortage / Theft and Petty Cash decreases by 50', async () => {
+    // Bring Petty Cash to exactly 500 with P&L-neutral moves.
+    const petty = new Prisma.Decimal(
+      (await get<{ locations: Record<Location, string> }>('/treasury/balances'))
+        .locations.PETTY_CASH,
+    );
+    const diff = new Prisma.Decimal(500).minus(petty);
+    if (diff.isPositive()) await data.fund(fm, 'PETTY_CASH', diff.toFixed(3));
+    if (diff.isNegative()) {
+      await postOk('/treasury/transfers', {
+        fromLocation: 'PETTY_CASH',
+        toLocation: 'BANK_1',
+        amount: diff.abs().toFixed(3),
+      });
+    }
+
+    let recId = '';
+    await expectChange(async () => {
+      const rec = await postOk('/treasury/reconciliations', {
+        location: 'PETTY_CASH',
+        countedBalance: '450',
+      });
+      expect(rec).toMatchObject({
+        expectedBalance: '500.000',
+        difference: '-50.000',
+        status: 'UNDER_INVESTIGATION',
+      });
+      recId = rec.id as string;
+    }, {}); // nothing is posted until the VP confirms
+
+    await expectChange(
+      () =>
+        postOk(
+          `/treasury/reconciliations/${recId}/confirm-shortage`,
+          { resolution: 'Confirmed missing' },
+          vp,
+          200,
+        ),
+      { expenses: '50.000', loss: '50.000', PETTY_CASH: '-50.000' },
+    );
+    const pnl = await get<{ costs: { LOSS: { groups: { name: string }[] } } }>(
+      `/reports/pnl?${ALL_TIME}`,
+    );
+    expect(pnl.costs.LOSS.groups.map((g) => g.name)).toContain(
+      'LC | Cash Shortage / Theft',
+    );
+  });
+
+  // ── Exchange collections ─────────────────────────────────────────
+
+  it.todo(
+    'API records outgoing APD → Create one amount-due record; no payment or P&L income assumed  [waits for: Exchange module]',
+  );
+  it.todo(
+    'API records incoming realization → Create one amount-due record; no payment or P&L income assumed  [waits for: Exchange module]',
+  );
+  it.todo(
+    'Incoming iGTa/iGTe fee → Short 250, Mid 320, Long 350 TND  [waits for: Exchange module]',
+  );
+
+  // ── National Committee ───────────────────────────────────────────
+
+  it.todo(
+    'National Committee iGTa/iGTe realization → 35 TND per realization; never 250/320/350  [waits for: National Committee module]',
+  );
+  it.todo(
+    'National Committee iGV realization → 50 TND per realization  [waits for: National Committee module]',
+  );
+  it.todo(
+    'National Committee outgoing APD → oGV 67; oGTa/oGTe Short 80, Mid 90, Long 100 TND  [waits for: National Committee module]',
+  );
+  it.todo(
+    'National Committee fixed amount → 798.18 TND per applicable month, generated once  [waits for: National Committee module]',
+  );
+  it.todo(
+    'Calculate but do not pay NC amount → Payable is visible; no actual P&L expense or treasury reduction  [waits for: National Committee module]',
+  );
+  it.todo(
+    'Pay NC amount → Expense recognized once; selected treasury balance decreases once  [waits for: National Committee module]',
+  );
+
+  // ── Exchange payments ────────────────────────────────────────────
+
+  it.todo(
+    'Participant pays member → Participant income recognized once; member-held funds increase, not bank/cash  [waits for: Exchange module — payment flow]',
+  );
+  it.todo(
+    'Participant payment handover → Member-held balance decreases and selected treasury increases; no second income  [waits for: Exchange module — payment flow]',
+  );
+
+  // ── Planning ─────────────────────────────────────────────────────
+
+  it.todo(
+    'Semester budget → One semester budget by account; only revenue/expense accounts budgeted  [waits for: Semester budget module]',
+  );
+  it.todo(
+    'Event scenario → Three delegation scenarios each calculate revenue, costs and projected P&L; no actual posting  [waits for: Event scenario module]',
+  );
+  it.todo(
+    'Complete To-Do item → Task status changes; no automatic transaction or P&L posting  [waits for: To-Do module]',
+  );
+
+  // ── Reports ──────────────────────────────────────────────────────
+
+  it('P&L report → Includes actual received income and actual paid expenses/losses; excludes reminders, unpaid obligations and internal transfers', async () => {
+    const payer = await person('OTHER', 'P&L payer');
+    const supplier = await person('OTHER', 'P&L supplier');
+    const refunded = await person('OTHER', 'P&L refunded');
+    const done = { status: 'DONE', paymentSource: 'BANK_1' };
+
+    await expectChange(
+      async () => {
+        // Counted: actual income, an actual refund (contra), an actual expense.
+        await postOk('/transactions', {
+          ...done,
+          type: 'INCOME',
+          amount: '300',
+          accountId: acc[IGTA_FEE],
+          payerId: payer.id,
+        });
+        await postOk('/transactions', {
+          ...done,
+          type: 'INCOME',
+          amount: '20',
+          accountId: acc[IGV_REFUNDS],
+          payerId: refunded.id,
+        });
+        await postOk('/transactions', {
+          ...done,
+          type: 'EXPENSE',
+          amount: '80',
+          accountId: acc[OFFICE],
+          payeeId: supplier.id,
+        });
+        // Excluded: a Draft, a Pending reminder, an internal transfer, a loan, and a reversed expense.
+        await postOk('/transactions', {
+          type: 'INCOME',
+          amount: '9000',
+          accountId: acc[IGTA_FEE],
+        });
+        await postOk('/transactions', {
+          type: 'EXPENSE',
+          amount: '8000',
+          accountId: acc[OFFICE],
+          status: 'PENDING',
+        });
+        await postOk('/treasury/transfers', {
+          fromLocation: 'BANK_2',
+          toLocation: 'BANK_1',
+          amount: '70',
+        });
+        await data.fund(fm, 'BANK_2', '500');
+        const wrong = await postOk('/transactions', {
+          ...done,
+          type: 'EXPENSE',
+          amount: '45',
+          accountId: acc[OFFICE],
+          payeeId: supplier.id,
+        });
+        await postOk(
+          `/transactions/${wrong.id as string}/reverse`,
+          { reason: 'Entered by mistake' },
+          fm,
+          200,
+        );
+      },
+      {
+        revenue: '280.000', // 300 income − 20 refund
+        contra: '20.000', // shown separately
+        expenses: '80.000', // the reversed 45 nets to zero
+        BANK_1: '270.000', // +300 −20 −80 +70 (−45 +45)
+        BANK_2: '430.000', // −70 +500 (loan)
+      },
+    );
+
+    const report = await get<Body>(`/reports/pnl?${ALL_TIME}`);
+    expect(JSON.stringify(report)).not.toMatch(
+      /Bank Account|Petty Cash|Internal \|/,
+    );
+  });
+});
