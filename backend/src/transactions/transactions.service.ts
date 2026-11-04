@@ -1,0 +1,670 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  AccountClassification,
+  JournalSourceType,
+  PaymentSource,
+  PersonType,
+  Prisma,
+  Role,
+  TransactionStatus as Status,
+  TransactionType,
+} from '@prisma/client';
+import { AuditService } from '../audit/audit.service';
+import { redact } from '../audit/redact';
+import type { AuthUser } from '../auth/auth.types';
+import { Clock } from '../common/clock';
+import {
+  DateRange,
+  formatDateOnly,
+  parseDateOnly,
+  periodRange,
+  todayIn,
+} from '../common/dates';
+import { LedgerService } from '../ledger/ledger.service';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  CreateTransactionDto,
+  SettableStatus,
+  UpdateTransactionDto,
+} from './dto/transaction.dto';
+import { ListTransactionsQueryDto } from './dto/list-transactions.dto';
+import {
+  buildJournalLines,
+  POSTING_ACCOUNT_KEYS,
+  PostingAccountKey,
+  PostingAccounts,
+} from './posting';
+import {
+  toTransactionView,
+  transactionInclude,
+  TransactionRow,
+  TransactionView,
+} from './transaction.mapper';
+import { checkTransactionRules } from './transaction-rules';
+
+const ENTITY = 'FinancialEvent';
+const EDITABLE: Status[] = [Status.DRAFT, Status.PENDING];
+const ZERO = new Prisma.Decimal(0);
+
+/** The values a transaction will have after a create/update, before it is saved. */
+interface TransactionState {
+  type: TransactionType;
+  amount: string;
+  date: string;
+  accountId: string;
+  description: string | null;
+  paymentSource: PaymentSource | null;
+  counterpartyId: string | null;
+  memberId: string | null;
+}
+
+export interface DailyTotal {
+  date: string;
+  income: string;
+  expense: string;
+  net: string;
+}
+
+export interface TransactionList {
+  items: TransactionView[];
+  page: number;
+  pageSize: number;
+  total: number;
+  range: DateRange | null;
+  dailyTotals: DailyTotal[];
+  totals: Omit<DailyTotal, 'date'>;
+}
+
+interface Actor {
+  user: AuthUser;
+  ip: string | null;
+}
+
+/**
+ * The manual transaction book (spec §4).
+ * Draft and Pending records never touch the ledger. Becoming DONE posts exactly one journal entry
+ * in the same database transaction. A DONE record can't be edited, only reversed with a reason.
+ */
+@Injectable()
+export class TransactionsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly ledger: LedgerService,
+    private readonly audit: AuditService,
+    private readonly clock: Clock,
+  ) {}
+
+  // ───────────────────────── Commands ─────────────────────────
+
+  async create(
+    dto: CreateTransactionDto,
+    actor: Actor,
+  ): Promise<TransactionView> {
+    const responsibleUserId = await this.resolveResponsibleUser(
+      dto.responsibleUserId,
+      actor.user.id,
+      actor,
+      null,
+    );
+    const people = peopleFieldsFor(dto.type, dto);
+    const status: SettableStatus = dto.status ?? Status.DRAFT;
+    const state: TransactionState = {
+      type: dto.type,
+      amount: dto.amount,
+      date: dto.date ?? todayIn(this.clock.now()),
+      accountId: dto.accountId,
+      description: dto.description ?? null,
+      paymentSource: dto.paymentSource ?? null,
+      counterpartyId: people.counterpartyId ?? null,
+      memberId: people.memberId ?? null,
+    };
+    const classification = await this.validate(state, status === Status.DONE);
+
+    return this.prisma.$transaction(async (tx) => {
+      const created = await tx.financialEvent.create({
+        data: {
+          ...toDbFields(state),
+          type: state.type,
+          status,
+          responsibleUserId,
+          createdById: actor.user.id,
+        },
+        include: transactionInclude,
+      });
+      const view = toTransactionView(created);
+      await this.audit.record(
+        {
+          ...this.auditBase(actor, created.id),
+          action: 'transaction.created',
+          after: redact(view),
+        },
+        tx,
+      );
+      if (status === Status.DONE)
+        await this.post(created, classification, actor, tx);
+      return view;
+    });
+  }
+
+  async update(
+    id: string,
+    dto: UpdateTransactionDto,
+    actor: Actor,
+  ): Promise<TransactionView> {
+    const existing = await this.findRow(id);
+    if (!EDITABLE.includes(existing.status)) {
+      throw new ConflictException(
+        `${existing.status} transactions cannot be edited; reverse it instead`,
+      );
+    }
+
+    const responsibleUserId = await this.resolveResponsibleUser(
+      dto.responsibleUserId,
+      existing.responsibleUserId,
+      actor,
+      existing.id,
+    );
+    const people = peopleFieldsFor(existing.type, dto);
+    const status = dto.status ?? (existing.status as SettableStatus);
+    const state: TransactionState = {
+      type: existing.type,
+      amount: dto.amount ?? existing.amount.toFixed(3),
+      date: dto.date ?? formatDateOnly(existing.date),
+      accountId: dto.accountId ?? existing.accountId,
+      description:
+        dto.description !== undefined ? dto.description : existing.description,
+      paymentSource:
+        dto.paymentSource !== undefined
+          ? dto.paymentSource
+          : existing.paymentSource,
+      counterpartyId:
+        people.counterpartyId !== undefined
+          ? people.counterpartyId
+          : existing.counterpartyId,
+      memberId:
+        people.memberId !== undefined ? people.memberId : existing.memberId,
+    };
+    const classification = await this.validate(state, status === Status.DONE);
+
+    return this.prisma.$transaction(async (tx) => {
+      // Conditional update: if two requests race (e.g. both mark it Done), only one wins.
+      const { count } = await tx.financialEvent.updateMany({
+        where: { id, status: { in: EDITABLE } },
+        data: { ...toDbFields(state), status, responsibleUserId },
+      });
+      if (count === 0) {
+        throw new ConflictException(
+          'This transaction was changed by someone else; reload it',
+        );
+      }
+      const updated = await tx.financialEvent.findUniqueOrThrow({
+        where: { id },
+        include: transactionInclude,
+      });
+
+      const before = toTransactionView(existing);
+      const after = toTransactionView(updated);
+      await this.audit.record(
+        {
+          ...this.auditBase(actor, id),
+          action:
+            status !== existing.status
+              ? 'transaction.status_changed'
+              : 'transaction.updated',
+          before: redact(before),
+          after: redact(after),
+        },
+        tx,
+      );
+      if (responsibleUserId !== existing.responsibleUserId) {
+        await this.audit.record(
+          {
+            ...this.auditBase(actor, id),
+            action: 'transaction.responsible_user_changed',
+            before: { responsibleUserId: existing.responsibleUserId },
+            after: { responsibleUserId },
+          },
+          tx,
+        );
+      }
+      if (status === Status.DONE)
+        await this.post(updated, classification, actor, tx);
+      return after;
+    });
+  }
+
+  /** Cancels a DONE transaction with a reversal journal entry; the record becomes VOIDED. */
+  async reverse(
+    id: string,
+    reason: string,
+    actor: Actor,
+  ): Promise<TransactionView> {
+    const existing = await this.findRow(id);
+    if (existing.status !== Status.DONE) {
+      throw new ConflictException(
+        `Only Done transactions can be reversed (this one is ${existing.status})`,
+      );
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.financialEvent.updateMany({
+        where: { id, status: Status.DONE },
+        data: { status: Status.VOIDED },
+      });
+      if (count === 0)
+        throw new ConflictException('This transaction was already reversed');
+
+      const entry = await tx.journalEntry.findFirstOrThrow({
+        where: {
+          sourceType: JournalSourceType.FINANCIAL_EVENT,
+          sourceId: id,
+          reversesEntryId: null,
+        },
+      });
+      await this.ledger.reverseEntry(entry.id, reason, actor.user.id, tx);
+
+      const updated = await tx.financialEvent.findUniqueOrThrow({
+        where: { id },
+        include: transactionInclude,
+      });
+      const after = toTransactionView(updated);
+      await this.audit.record(
+        {
+          ...this.auditBase(actor, id),
+          action: 'transaction.reversed',
+          before: redact(toTransactionView(existing)),
+          after: redact({ ...after, reason }),
+        },
+        tx,
+      );
+      return after;
+    });
+  }
+
+  // ───────────────────────── Queries ─────────────────────────
+
+  async get(id: string) {
+    const row = await this.findRow(id);
+    const [journalEntries, auditHistory] = await Promise.all([
+      this.prisma.journalEntry.findMany({
+        where: { sourceType: JournalSourceType.FINANCIAL_EVENT, sourceId: id },
+        include: {
+          lines: {
+            include: {
+              account: { select: { name: true } },
+              person: { select: { fullName: true } },
+            },
+          },
+        },
+        orderBy: { createdAt: 'asc' },
+      }),
+      this.prisma.auditLog.findMany({
+        where: { entityType: ENTITY, entityId: id },
+        include: { actor: { select: { id: true, fullName: true } } },
+        orderBy: { createdAt: 'asc' },
+      }),
+    ]);
+
+    return {
+      ...toTransactionView(row),
+      journalEntries: journalEntries.map((e) => ({
+        id: e.id,
+        entryDate: formatDateOnly(e.entryDate),
+        description: e.description,
+        reversesEntryId: e.reversesEntryId,
+        reversalReason: e.reversalReason,
+        lines: e.lines.map((l) => ({
+          account: l.account.name,
+          person: l.person?.fullName ?? null,
+          debit: l.debit.toFixed(3),
+          credit: l.credit.toFixed(3),
+        })),
+      })),
+      auditHistory: auditHistory.map((a) => ({
+        action: a.action,
+        actor: a.actor,
+        at: a.createdAt,
+        before: a.before,
+        after: a.after,
+      })),
+    };
+  }
+
+  async list(query: ListTransactionsQueryDto): Promise<TransactionList> {
+    const range = this.resolveRange(query);
+    const where = buildWhere(query, range);
+
+    const [total, rows, totals] = await Promise.all([
+      this.prisma.financialEvent.count({ where }),
+      this.prisma.financialEvent.findMany({
+        where,
+        include: transactionInclude,
+        orderBy: [{ [query.sort]: query.order }, { createdAt: query.order }],
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
+      }),
+      this.dailyTotals(where),
+    ]);
+
+    return {
+      items: rows.map(toTransactionView),
+      page: query.page,
+      pageSize: query.pageSize,
+      total,
+      range,
+      ...totals,
+    };
+  }
+
+  // ───────────────────────── Helpers ─────────────────────────
+
+  /**
+   * Spec §2: the responsible user defaults to the logged-in user and only VP Finance may change it.
+   * A refused attempt is audited (outside any transaction, so the record survives the 403).
+   */
+  private async resolveResponsibleUser(
+    requested: string | undefined,
+    current: string,
+    actor: Actor,
+    eventId: string | null,
+  ): Promise<string> {
+    if (requested === undefined || requested === current) return current;
+
+    if (actor.user.role !== Role.VP_FINANCE) {
+      await this.audit.record({
+        ...this.auditBase(actor, eventId),
+        action: 'transaction.responsible_user_change_denied',
+        before: { responsibleUserId: current },
+        after: { attemptedResponsibleUserId: requested },
+      });
+      throw new ForbiddenException(
+        'Only VP Finance can change the responsible user',
+      );
+    }
+
+    const target = await this.prisma.user.findUnique({
+      where: { id: requested },
+    });
+    if (!target || !target.isActive) {
+      throw new BadRequestException(
+        'The responsible user must be an active user',
+      );
+    }
+    return requested;
+  }
+
+  /** Checks account, people and the §4 rules. Returns the account's classification. */
+  private async validate(
+    state: TransactionState,
+    done: boolean,
+  ): Promise<AccountClassification> {
+    const account = await this.prisma.chartOfAccount.findUnique({
+      where: { id: state.accountId },
+    });
+    if (!account || !account.isPostable || !account.isActive) {
+      throw new BadRequestException(
+        'accountId must be an active, postable Chart of Accounts entry',
+      );
+    }
+
+    const problems = checkTransactionRules({
+      type: state.type,
+      classification: account.classification,
+      paymentSource: state.paymentSource,
+      counterpartyId: state.counterpartyId,
+      memberId: state.memberId,
+      done,
+    });
+
+    const ids = [state.counterpartyId, state.memberId].filter(
+      (x): x is string => !!x,
+    );
+    const persons = await this.prisma.person.findMany({
+      where: { id: { in: ids } },
+    });
+    const byId = new Map(persons.map((p) => [p.id, p]));
+    if (state.counterpartyId && !byId.has(state.counterpartyId)) {
+      problems.push(
+        `${state.type === TransactionType.INCOME ? 'payerId' : 'payeeId'} does not exist`,
+      );
+    }
+    if (state.memberId) {
+      const member = byId.get(state.memberId);
+      const field =
+        state.type === TransactionType.INCOME
+          ? 'receivedByMemberId'
+          : 'paidByMemberId';
+      if (!member) problems.push(`${field} does not exist`);
+      else if (member.type !== PersonType.LC_MEMBER)
+        problems.push(`${field} must be an LC member`);
+    }
+
+    if (problems.length > 0)
+      throw new BadRequestException({ message: problems });
+    return account.classification;
+  }
+
+  private async post(
+    row: TransactionRow,
+    classification: AccountClassification,
+    actor: Actor,
+    tx: Prisma.TransactionClient,
+  ): Promise<void> {
+    const accounts = await loadPostingAccounts(tx);
+    await this.ledger.postEntry(
+      {
+        entryDate: row.date,
+        description: `${row.type === TransactionType.INCOME ? 'Income' : 'Expense'}: ${row.description ?? row.account.name}`,
+        sourceType: JournalSourceType.FINANCIAL_EVENT,
+        sourceId: row.id,
+        createdById: actor.user.id,
+        lines: buildJournalLines(
+          {
+            type: row.type,
+            amount: row.amount,
+            accountId: row.accountId,
+            classification,
+            // validate(…, done=true) guarantees these are present.
+            paymentSource: row.paymentSource as PaymentSource,
+            memberId: row.memberId,
+          },
+          accounts,
+        ),
+      },
+      tx,
+    );
+  }
+
+  /** Income/expense/net per day, counting only DONE records (actual money), refunds as negative income. */
+  private async dailyTotals(
+    where: Prisma.FinancialEventWhereInput,
+  ): Promise<Pick<TransactionList, 'dailyTotals' | 'totals'>> {
+    const [groups, contra] = await Promise.all([
+      this.prisma.financialEvent.groupBy({
+        by: ['date', 'type', 'accountId'],
+        where: { AND: [where, { status: Status.DONE }] },
+        _sum: { amount: true },
+        orderBy: { date: 'asc' },
+      }),
+      this.prisma.chartOfAccount.findMany({
+        where: { classification: AccountClassification.CONTRA_REVENUE },
+        select: { id: true },
+      }),
+    ]);
+    const contraIds = new Set(contra.map((a) => a.id));
+
+    const days = new Map<
+      string,
+      { income: Prisma.Decimal; expense: Prisma.Decimal }
+    >();
+    for (const g of groups) {
+      const day = formatDateOnly(g.date);
+      const t = days.get(day) ?? { income: ZERO, expense: ZERO };
+      const amount = g._sum.amount ?? ZERO;
+      if (g.type === TransactionType.EXPENSE)
+        t.expense = t.expense.plus(amount);
+      else if (contraIds.has(g.accountId)) t.income = t.income.minus(amount);
+      else t.income = t.income.plus(amount);
+      days.set(day, t);
+    }
+
+    let income = ZERO;
+    let expense = ZERO;
+    const dailyTotals = [...days.entries()].map(([date, t]) => {
+      income = income.plus(t.income);
+      expense = expense.plus(t.expense);
+      return { date, ...money(t.income, t.expense) };
+    });
+    return { dailyTotals, totals: money(income, expense) };
+  }
+
+  private resolveRange(query: ListTransactionsQueryDto): DateRange | null {
+    if (query.period && (query.dateFrom || query.dateTo)) {
+      throw new BadRequestException(
+        'Use either period or dateFrom/dateTo, not both',
+      );
+    }
+    if (query.period) return periodRange(query.period, this.clock.now());
+    if (!query.dateFrom && !query.dateTo) return null;
+    const range = {
+      from: query.dateFrom ?? '0001-01-01',
+      to: query.dateTo ?? '9999-12-31',
+    };
+    if (range.from > range.to)
+      throw new BadRequestException('dateFrom must be on or before dateTo');
+    return range;
+  }
+
+  private async findRow(id: string): Promise<TransactionRow> {
+    const row = await this.prisma.financialEvent.findUnique({
+      where: { id },
+      include: transactionInclude,
+    });
+    if (!row) throw new NotFoundException('Transaction not found');
+    return row;
+  }
+
+  private auditBase(actor: Actor, entityId: string | null) {
+    return {
+      actorUserId: actor.user.id,
+      entityType: ENTITY,
+      entityId,
+      ipAddress: actor.ip,
+    };
+  }
+}
+
+// ───────────────────────── Pure helpers ─────────────────────────
+
+/**
+ * Maps the spec's people fields to the generic columns, rejecting the other type's fields.
+ * `undefined` = not sent (keep current value), `null` = clear it.
+ */
+function peopleFieldsFor(
+  type: TransactionType,
+  dto: Pick<
+    CreateTransactionDto,
+    'payerId' | 'receivedByMemberId' | 'payeeId' | 'paidByMemberId'
+  >,
+): { counterpartyId?: string | null; memberId?: string | null } {
+  if (type === TransactionType.INCOME) {
+    if (dto.payeeId !== undefined || dto.paidByMemberId !== undefined) {
+      throw new BadRequestException({
+        message: [
+          'An income has no payee/paidBy fields: use payerId and receivedByMemberId',
+        ],
+      });
+    }
+    return { counterpartyId: dto.payerId, memberId: dto.receivedByMemberId };
+  }
+  if (dto.payerId !== undefined || dto.receivedByMemberId !== undefined) {
+    throw new BadRequestException({
+      message: [
+        'An expense has no payer/receivedBy fields: use payeeId and paidByMemberId',
+      ],
+    });
+  }
+  return { counterpartyId: dto.payeeId, memberId: dto.paidByMemberId };
+}
+
+function toDbFields(state: TransactionState) {
+  return {
+    amount: new Prisma.Decimal(state.amount),
+    date: parseDateOnly(state.date),
+    accountId: state.accountId,
+    description: state.description,
+    paymentSource: state.paymentSource,
+    counterpartyId: state.counterpartyId,
+    memberId: state.memberId,
+  };
+}
+
+function buildWhere(
+  query: ListTransactionsQueryDto,
+  range: DateRange | null,
+): Prisma.FinancialEventWhereInput {
+  const and: Prisma.FinancialEventWhereInput[] = [];
+  if (range)
+    and.push({
+      date: { gte: parseDateOnly(range.from), lte: parseDateOnly(range.to) },
+    });
+  if (query.type) and.push({ type: query.type });
+  if (query.accountId) and.push({ accountId: query.accountId });
+  if (query.responsibleUserId)
+    and.push({ responsibleUserId: query.responsibleUserId });
+  if (query.status?.length) and.push({ status: { in: query.status } });
+  if (query.paymentSource) and.push({ paymentSource: query.paymentSource });
+  if (query.personId) {
+    and.push({
+      OR: [{ counterpartyId: query.personId }, { memberId: query.personId }],
+    });
+  }
+  if (query.hasProof !== undefined) {
+    and.push({ attachments: query.hasProof ? { some: {} } : { none: {} } });
+  }
+  const q = query.q?.trim();
+  if (q) {
+    const contains = { contains: q, mode: 'insensitive' as const };
+    and.push({
+      OR: [
+        { description: contains },
+        { counterparty: { fullName: contains } },
+        { member: { fullName: contains } },
+      ],
+    });
+  }
+  return { AND: and };
+}
+
+async function loadPostingAccounts(
+  tx: Prisma.TransactionClient,
+): Promise<PostingAccounts> {
+  const rows = await tx.chartOfAccount.findMany({
+    where: { systemKey: { in: [...POSTING_ACCOUNT_KEYS] } },
+    select: { id: true, systemKey: true },
+  });
+  const map = new Map<string, string>();
+  for (const r of rows) if (r.systemKey) map.set(r.systemKey, r.id);
+
+  const result = {} as Record<PostingAccountKey, string>;
+  for (const key of POSTING_ACCOUNT_KEYS) {
+    const id = map.get(key);
+    if (!id) throw new Error(`System account ${key} is missing: run the seed`);
+    result[key] = id;
+  }
+  return result;
+}
+
+function money(income: Prisma.Decimal, expense: Prisma.Decimal) {
+  return {
+    income: income.toFixed(3),
+    expense: expense.toFixed(3),
+    net: income.minus(expense).toFixed(3),
+  };
+}

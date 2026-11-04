@@ -1,0 +1,73 @@
+import { INestApplication } from '@nestjs/common';
+import { PersonType, Role } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import { App } from 'supertest/types';
+import { PasswordService } from '../src/auth/password.service';
+import { PrismaService } from '../src/prisma/prisma.service';
+
+export const TEST_PASSWORD = 'a-long-test-password';
+
+export interface TestUser {
+  id: string;
+  email: string;
+  role: Role;
+  token: string;
+  auth: { Authorization: string };
+}
+
+/** Small helpers shared by e2e tests: create users/people directly in the DB and log in over HTTP. */
+export class TestData {
+  private passwordHash?: string;
+
+  constructor(private readonly app: INestApplication<App>) {}
+
+  get prisma(): PrismaService {
+    return this.app.get(PrismaService);
+  }
+
+  async user(role: Role): Promise<TestUser> {
+    this.passwordHash ??= await this.app
+      .get(PasswordService)
+      .hash(TEST_PASSWORD);
+    const email = `${role.toLowerCase()}-${randomUUID()}@test.org`;
+    const user = await this.prisma.user.create({
+      data: {
+        email,
+        fullName: `Test ${role}`,
+        role,
+        passwordHash: this.passwordHash,
+      },
+    });
+    const res = await request(this.app.getHttpServer())
+      .post('/auth/login')
+      .send({ email, password: TEST_PASSWORD })
+      .expect(200);
+    const token = (res.body as { accessToken: string }).accessToken;
+    return {
+      id: user.id,
+      email,
+      role,
+      token,
+      auth: { Authorization: `Bearer ${token}` },
+    };
+  }
+
+  member(fullName = `Member ${randomUUID().slice(0, 8)}`) {
+    return this.prisma.person.create({
+      data: { type: PersonType.LC_MEMBER, fullName },
+    });
+  }
+
+  other(fullName = `Supplier ${randomUUID().slice(0, 8)}`) {
+    return this.prisma.person.create({
+      data: { type: PersonType.OTHER, fullName },
+    });
+  }
+
+  /** Chart of Accounts ids by systemKey or by full name. */
+  async accounts(): Promise<Record<string, string>> {
+    const rows = await this.prisma.chartOfAccount.findMany();
+    return Object.fromEntries(rows.map((a) => [a.systemKey ?? a.name, a.id]));
+  }
+}

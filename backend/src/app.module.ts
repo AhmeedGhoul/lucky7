@@ -6,20 +6,24 @@ import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
+import { ClockModule } from './common/clock';
 import { validateEnv } from './config/env.validation';
 import { HealthModule } from './health/health.module';
 import { LedgerModule } from './ledger/ledger.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { TransactionsModule } from './transactions/transactions.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }), // loads + validates .env
+    ClockModule,
     PrismaModule,
     AuditModule,
     AuthModule,
     UsersModule,
     LedgerModule,
+    TransactionsModule,
     HealthModule,
   ],
   providers: [
