@@ -11,6 +11,8 @@ import {
   Prisma,
 } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
+import { Clock } from '../common/clock';
+import { parseDateOnly, todayIn } from '../common/dates';
 import { PNL_CLASSIFICATIONS } from '../chart-of-accounts/chart-of-accounts.builder';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -60,6 +62,7 @@ export class LedgerService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly clock: Clock,
   ) {}
 
   async postEntry(
@@ -129,7 +132,8 @@ export class LedgerService {
 
       const reversal = await db.journalEntry.create({
         data: {
-          entryDate: new Date(),
+          // Dated today in the LC's timezone (not the server's UTC timestamp).
+          entryDate: parseDateOnly(todayIn(this.clock.now())),
           description: `Reversal: ${original.description}`,
           sourceType: original.sourceType,
           sourceId: original.sourceId,

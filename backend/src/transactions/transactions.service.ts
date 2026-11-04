@@ -126,7 +126,10 @@ export class TransactionsService {
       counterpartyId: people.counterpartyId ?? null,
       memberId: people.memberId ?? null,
     };
-    const classification = await this.validate(state, status === Status.DONE);
+    const classification = await this.validate(state, status === Status.DONE, [
+      state.counterpartyId,
+      state.memberId,
+    ]);
 
     return this.prisma.$transaction(async (tx) => {
       const created = await tx.financialEvent.create({
@@ -192,7 +195,13 @@ export class TransactionsService {
       memberId:
         people.memberId !== undefined ? people.memberId : existing.memberId,
     };
-    const classification = await this.validate(state, status === Status.DONE);
+    // Only people newly set on this record must be active (old drafts stay editable).
+    const classification = await this.validate(state, status === Status.DONE, [
+      state.counterpartyId !== existing.counterpartyId
+        ? state.counterpartyId
+        : null,
+      state.memberId !== existing.memberId ? state.memberId : null,
+    ]);
 
     return this.prisma.$transaction(async (tx) => {
       // Conditional update: if two requests race (e.g. both mark it Done), only one wins.
@@ -427,6 +436,7 @@ export class TransactionsService {
   private async validate(
     state: TransactionState,
     done: boolean,
+    newlyReferenced: (string | null)[] = [],
   ): Promise<AccountClassification> {
     const account = await this.prisma.chartOfAccount.findUnique({
       where: { id: state.accountId },
@@ -467,6 +477,14 @@ export class TransactionsService {
       if (!member) problems.push(`${field} does not exist`);
       else if (member.type !== PersonType.LC_MEMBER)
         problems.push(`${field} must be an LC member`);
+    }
+
+    for (const id of newlyReferenced) {
+      const p = id ? byId.get(id) : undefined;
+      if (p && !p.isActive)
+        problems.push(
+          `${p.fullName} is inactive and cannot be used in new records`,
+        );
     }
 
     if (problems.length > 0)

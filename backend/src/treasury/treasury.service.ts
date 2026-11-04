@@ -49,6 +49,9 @@ import {
   loadMovementAccounts,
   locationOf,
 } from './treasury-accounts';
+import { assertActivePerson } from '../people/person-rules';
+import { PersonStatementService } from '../people/person-statement.service';
+import { remainingToReimburse } from './reimbursements';
 import { TreasuryGuard } from './treasury-guard';
 
 const ENTITY = 'PaymentMovement';
@@ -124,6 +127,7 @@ export class TreasuryService {
     private readonly guard: TreasuryGuard,
     private readonly audit: AuditService,
     private readonly clock: Clock,
+    private readonly statements: PersonStatementService,
   ) {}
 
   // ───────────────────────── Operations ─────────────────────────
@@ -459,51 +463,46 @@ export class TreasuryService {
     };
   }
 
-  /** What one person holds / is owed / owes, plus the expenses still waiting for reimbursement. */
+  /**
+   * What one person holds / is owed / owes, plus the expenses still waiting for reimbursement.
+   * Delegates to the person statement, so both screens always show the same numbers.
+   */
   async memberBalances(personId: string) {
     const person = await this.prisma.person.findUnique({
       where: { id: personId },
     });
     if (!person) throw new NotFoundException('Person not found');
-    const b = async (key: string) =>
-      (await this.ledger.accountBalance(key, { personId })).toFixed(3);
-
-    const expenses = await this.prisma.financialEvent.findMany({
-      where: {
-        memberId: personId,
-        type: TransactionType.EXPENSE,
-        paymentSource: PaymentSource.PERSONAL_FUNDS,
-        status: TransactionStatus.DONE,
-      },
-      include: {
-        account: { select: { name: true } },
-        reimbursementAllocations: {
-          include: { movement: { select: { reversedAt: true } } },
-        },
-      },
-      orderBy: { date: 'asc' },
-    });
-
+    const [b, items] = await Promise.all([
+      this.statements.balances(personId),
+      this.statements.personalExpenseItems(personId),
+    ]);
     return {
       person: { id: person.id, fullName: person.fullName, type: person.type },
-      memberHeldFunds: await b('MEMBER_HELD_FUNDS'),
-      owedByLc: await b('OWED_TO_MEMBERS'),
-      openAdvance: await b('MEMBER_ADVANCES'),
-      loanOwedByLc: await b('LOANS_PAYABLE'),
-      unreimbursedExpenses: expenses
-        .map((e) => {
-          const remaining = remainingToReimburse(e);
-          return {
-            transactionId: e.id,
-            date: formatDateOnly(e.date),
-            account: e.account.name,
-            description: e.description,
-            amount: e.amount.toFixed(3),
-            reimbursed: e.amount.minus(remaining).toFixed(3),
-            remaining: remaining.toFixed(3),
-          };
-        })
-        .filter((e) => new Prisma.Decimal(e.remaining).greaterThan(0)),
+      memberHeldFunds: b.memberHeldFunds.toFixed(3),
+      owedByLc: b.owedForPersonalExpenses.toFixed(3),
+      openAdvance: b.advancesOutstanding.toFixed(3),
+      loanOwedByLc: b.loanOwedByLc.toFixed(3),
+      unreimbursedExpenses: items
+        .filter((i) => i.status !== 'SETTLED')
+        .map(
+          ({
+            transactionId,
+            date,
+            account,
+            description,
+            amount,
+            reimbursed,
+            remaining,
+          }) => ({
+            transactionId,
+            date,
+            account,
+            description,
+            amount,
+            reimbursed,
+            remaining,
+          }),
+        ),
     };
   }
 
@@ -603,6 +602,7 @@ export class TreasuryService {
       return this.record(actor, async (tx) => {
         const lender = await tx.person.findUnique({ where: { id: lenderId } });
         if (!lender) throw new BadRequestException('lenderId does not exist');
+        assertActivePerson(lender, 'lenderId');
         return {
           movement: {
             type,
@@ -726,6 +726,7 @@ export class TreasuryService {
   ): Promise<void> {
     const person = await tx.person.findUnique({ where: { id: personId } });
     if (!person) throw new BadRequestException('memberId does not exist');
+    assertActivePerson(person, 'memberId');
     if (person.type !== PersonType.LC_MEMBER)
       throw new BadRequestException('memberId must be an LC member');
   }
@@ -760,20 +761,6 @@ export class TreasuryService {
       ipAddress: actor.ip,
     };
   }
-}
-
-/** Amount of a personal-funds expense not yet reimbursed (reversed reimbursements don't count). */
-export function remainingToReimburse(e: {
-  amount: Prisma.Decimal;
-  reimbursementAllocations: {
-    amount: Prisma.Decimal;
-    movement: { reversedAt: Date | null };
-  }[];
-}): Prisma.Decimal {
-  const reimbursed = e.reimbursementAllocations
-    .filter((a) => a.movement.reversedAt === null)
-    .reduce((s, a) => s.plus(a.amount), ZERO);
-  return e.amount.minus(reimbursed);
 }
 
 function money(value: string): Prisma.Decimal {

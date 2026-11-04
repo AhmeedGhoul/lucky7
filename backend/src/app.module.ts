@@ -10,6 +10,7 @@ import { ClockModule } from './common/clock';
 import { validateEnv } from './config/env.validation';
 import { HealthModule } from './health/health.module';
 import { LedgerModule } from './ledger/ledger.module';
+import { PeopleModule } from './people/people.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { TransactionsModule } from './transactions/transactions.module';
 import { TreasuryModule } from './treasury/treasury.module';
@@ -26,6 +27,7 @@ import { UsersModule } from './users/users.module';
     LedgerModule,
     TransactionsModule,
     TreasuryModule,
+    PeopleModule,
     HealthModule,
   ],
   providers: [
