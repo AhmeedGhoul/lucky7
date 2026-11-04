@@ -1,0 +1,42 @@
+# FinBardo — project rules
+
+FinBardo is a mobile finance app for an AIESEC Local Committee in Tunisia.
+The spec is `docs/spec.pdf` (v5.0). When the spec and code disagree, the spec wins.
+
+## Repository layout (monorepo)
+- `backend/` — NestJS + TypeScript, Prisma ORM, PostgreSQL (modular monolith)
+- `mobile/` — Flutter app (Android + iOS)
+- `docs/` — specification and project documentation
+
+## Money
+- Money is ALWAYS an exact decimal: Postgres `NUMERIC(14,3)`, Prisma `Decimal`, Dart `decimal` package.
+- Never use float/double (or JS `number`) for money — not in code, DTOs, JSON or tests.
+- Send money over the API as decimal strings (e.g. `"798.180"`).
+- Currency is TND only. There is no currency field or selector.
+
+## Accounting core: double-entry ledger
+- Every Done financial event creates exactly one balanced journal entry (sum of debits = sum of credits),
+  linked to its source record. Do it inside one database transaction.
+- P&L, treasury balances (Bank 1, Bank 2, Petty Cash) and person balances are computed from journal lines.
+  They are never stored as editable fields and never edited by hand.
+- Only Done records post. Draft, Pending, To-Do items, budgets, forecasts, event scenarios,
+  exchange amount-due records and unpaid National Committee payables NEVER post.
+- Posted entries are immutable. A correction is a reversal entry with a reason (plus a new entry if needed),
+  never an UPDATE or DELETE of posted rows.
+- Never count money twice: transfers, handovers and reimbursements have no P&L effect.
+
+## Roles and audit
+- Exactly two roles: `VP_FINANCE` and `FINANCE_MANAGER`.
+- A new record's responsible user defaults to the logged-in user. Only `VP_FINANCE` can change a transaction's responsible user.
+- Enforce permissions on the backend; the mobile app only hides UI.
+- Every write (create, update, status change, reversal) is recorded in the audit log: actor, action, timestamp, before/after, source.
+
+## Tests
+- Every feature ships with tests.
+- The acceptance table in spec section 18 is the source of truth; each row maps to at least one automated test.
+- Ledger tests must check that entries are balanced and that nothing is double-counted.
+
+## Conventions
+- Code, comments and UI text are in English.
+- Work in small steps; at the end of each task, explain what was done and why, in simple terms.
+- Open questions about the spec are tracked in `docs/open-questions.md` (to be created) — don't guess silently.
