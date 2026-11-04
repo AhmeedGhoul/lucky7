@@ -17,6 +17,7 @@ import {
   IsNonNegativeMoney,
 } from '../../common/validators';
 import { LOCATIONS, type TreasuryLocation } from '../locations';
+import { CursorQueryDto } from '../../common/pagination';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
@@ -168,7 +169,8 @@ export class ReasonDto {
   reason: string;
 }
 
-export class HistoryQueryDto {
+/** Location history: a period or dates, plus `limit` / `cursor`. */
+export class HistoryQueryDto extends CursorQueryDto {
   @IsOptional()
   @IsIn(PERIODS)
   period?: Period;
@@ -209,7 +211,8 @@ export class ResolutionDto {
   resolution: string;
 }
 
-export class ListReconciliationsQueryDto {
+/** Newest first, plus `limit` / `cursor`. */
+export class ListReconciliationsQueryDto extends CursorQueryDto {
   @IsOptional()
   @IsIn(LOCATIONS)
   location?: TreasuryLocation;

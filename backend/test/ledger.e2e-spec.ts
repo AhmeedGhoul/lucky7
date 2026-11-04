@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { AppModule } from '../src/app.module';
 import { LedgerService } from '../src/ledger/ledger.service';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { pnlTotals } from './helpers';
 
 /**
  * Spec §3.3 worked examples, posted through the real LedgerService into a real Postgres,
@@ -56,7 +57,7 @@ describe('Ledger (e2e)', () => {
   describe('spec §3.3 examples never double count', () => {
     it('A: member pays 100 personally, then is reimbursed from Bank 1', async () => {
       const sara = await newMember('Sara');
-      const before = await ledger.pnlSummary();
+      const before = await pnlTotals(app);
       const bank1Before = await ledger.accountBalance('BANK_1');
 
       await post(JournalSourceType.FINANCIAL_EVENT, [
@@ -69,7 +70,7 @@ describe('Ledger (e2e)', () => {
         ),
       ).toBe('100.000');
       expect(
-        money((await ledger.pnlSummary()).expenses.minus(before.expenses)),
+        money((await pnlTotals(app)).expenses.minus(before.expenses)),
       ).toBe('100.000');
       expect(money(await ledger.accountBalance('BANK_1'))).toBe(
         money(bank1Before),
@@ -89,13 +90,13 @@ describe('Ledger (e2e)', () => {
       ).toBe('-100.000');
       // Still 100, not 200: the reimbursement has no P&L line.
       expect(
-        money((await ledger.pnlSummary()).expenses.minus(before.expenses)),
+        money((await pnlTotals(app)).expenses.minus(before.expenses)),
       ).toBe('100.000');
     });
 
     it('B: member collects 150 income, then hands it over to Petty Cash', async () => {
       const ali = await newMember('Ali');
-      const before = await ledger.pnlSummary();
+      const before = await pnlTotals(app);
       const pettyBefore = await ledger.accountBalance('PETTY_CASH');
 
       await post(JournalSourceType.FINANCIAL_EVENT, [
@@ -129,14 +130,12 @@ describe('Ledger (e2e)', () => {
       ).toBe('150.000');
       // Income counted once.
       expect(
-        money(
-          (await ledger.pnlSummary()).grossRevenue.minus(before.grossRevenue),
-        ),
+        money((await pnlTotals(app)).grossRevenue.minus(before.grossRevenue)),
       ).toBe('150.000');
     });
 
     it('C: transfer 200 Bank 1 → Bank 2 has no P&L effect; confirmed shortage of 50 is one loss', async () => {
-      const before = await ledger.pnlSummary();
+      const before = await pnlTotals(app);
       const [b1, b2, petty] = await Promise.all(
         ['BANK_1', 'BANK_2', 'PETTY_CASH'].map((k) => ledger.accountBalance(k)),
       );
@@ -151,7 +150,7 @@ describe('Ledger (e2e)', () => {
       expect(money((await ledger.accountBalance('BANK_2')).minus(b2))).toBe(
         '200.000',
       );
-      expect(money((await ledger.pnlSummary()).net)).toBe(money(before.net));
+      expect(money((await pnlTotals(app)).net)).toBe(money(before.net));
 
       await post(JournalSourceType.RECONCILIATION, [
         { accountId: acc.CASH_SHORTAGE, debit: '50' },
@@ -161,7 +160,7 @@ describe('Ledger (e2e)', () => {
         money((await ledger.accountBalance('PETTY_CASH')).minus(petty)),
       ).toBe('-50.000');
       expect(
-        money((await ledger.pnlSummary()).expenses.minus(before.expenses)),
+        money((await pnlTotals(app)).expenses.minus(before.expenses)),
       ).toBe('50.000');
     });
   });
@@ -187,13 +186,13 @@ describe('Ledger (e2e)', () => {
     });
 
     it('a reversal cancels the original exactly once, and is audited', async () => {
-      const before = await ledger.pnlSummary();
+      const before = await pnlTotals(app);
       const entry = await post(JournalSourceType.FINANCIAL_EVENT, [
         { accountId: acc[OFFICE], debit: '30' },
         { accountId: acc.BANK_1, credit: '30' },
       ]);
       await ledger.reverseEntry(entry.id, 'Entered twice by mistake', null);
-      expect(money((await ledger.pnlSummary()).expenses)).toBe(
+      expect(money((await pnlTotals(app)).expenses)).toBe(
         money(before.expenses),
       );
 

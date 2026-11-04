@@ -1,10 +1,11 @@
 import { INestApplication } from '@nestjs/common';
-import { PersonType, Role } from '@prisma/client';
+import { PersonType, Prisma, Role } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { PasswordService } from '../src/auth/password.service';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { PnlService } from '../src/reports/pnl.service';
 
 export const TEST_PASSWORD = 'a-long-test-password';
 
@@ -87,4 +88,29 @@ export class TestData {
       .send({ location, amount, nature: 'LOAN', lenderId: lender.id })
       .expect(201);
   }
+}
+
+/** P&L totals as Decimals, from the production PnlService (the single P&L implementation). */
+export interface PnlTotals {
+  grossRevenue: Prisma.Decimal;
+  netRevenue: Prisma.Decimal;
+  expenses: Prisma.Decimal;
+  net: Prisma.Decimal;
+}
+
+/** Inclusive date range; defaults to "all time". */
+export async function pnlTotals(
+  app: INestApplication,
+  dateFrom = '1900-01-01',
+  dateTo = '9999-12-31',
+): Promise<PnlTotals> {
+  const r = await app
+    .get(PnlService)
+    .report({ period: 'custom', dateFrom, dateTo });
+  return {
+    grossRevenue: new Prisma.Decimal(r.revenue.total),
+    netRevenue: new Prisma.Decimal(r.netRevenue),
+    expenses: new Prisma.Decimal(r.totalExpenses),
+    net: new Prisma.Decimal(r.net),
+  };
 }

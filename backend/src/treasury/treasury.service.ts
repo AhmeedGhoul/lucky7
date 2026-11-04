@@ -30,6 +30,14 @@ import {
 } from '../common/dates';
 import { LedgerService } from '../ledger/ledger.service';
 import type { LineInput } from '../ledger/ledger.validation';
+import {
+  decodeCursor,
+  journalLineKey,
+  journalLineOrder,
+  journalLinesAfter,
+  journalLinesUpTo,
+  toPage,
+} from '../common/pagination';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   AdvanceDto,
@@ -253,6 +261,9 @@ export class TreasuryService {
           'Each expense can appear only once in a reimbursement',
         );
       }
+      // Row-lock the expenses: a concurrent reversal (DONE -> VOIDED) must finish before we read
+      // their status, or we could reimburse an expense that is being cancelled.
+      await tx.$queryRaw`SELECT id FROM financial_events WHERE id IN (${Prisma.join(ids.map((i) => Prisma.sql`${i}::uuid`))}) FOR UPDATE`;
       const events = await tx.financialEvent.findMany({
         where: { id: { in: ids } },
         include: {
@@ -411,35 +422,51 @@ export class TreasuryService {
     };
   }
 
-  /** Every journal line on one location in a date range, with a running balance. */
+  /**
+   * Journal lines on one location in a date range, oldest first, with a running balance.
+   * Cursor-paginated: every total is computed in SQL, so a page never needs the earlier pages.
+   */
   async history(location: TreasuryLocation, query: HistoryQueryDto) {
     const range = this.resolveRange(query);
+    const cursor = query.cursor ? decodeCursor(query.cursor) : undefined;
     const account = await this.prisma.chartOfAccount.findUniqueOrThrow({
       where: { systemKey: location },
     });
-    const opening = await this.ledger.balanceIn(this.prisma, account, {
-      to: parseDateOnly(addDays(range.from, -1)),
-    });
-    const lines = await this.prisma.journalLine.findMany({
-      where: {
-        accountId: account.id,
-        entry: {
-          entryDate: {
-            gte: parseDateOnly(range.from),
-            lte: parseDateOnly(range.to),
-          },
+    const inRange: Prisma.JournalLineWhereInput = {
+      accountId: account.id,
+      entry: {
+        entryDate: {
+          gte: parseDateOnly(range.from),
+          lte: parseDateOnly(range.to),
         },
       },
-      include: { entry: true },
-      orderBy: [
-        { entry: { entryDate: 'asc' } },
-        { entry: { createdAt: 'asc' } },
-      ],
-    });
+    };
+    // Cash accounts are debit-normal: change = debit − credit.
+    const net = async (where: Prisma.JournalLineWhereInput) => {
+      const s = await this.prisma.journalLine.aggregate({
+        where,
+        _sum: { debit: true, credit: true },
+      });
+      return (s._sum.debit ?? ZERO).minus(s._sum.credit ?? ZERO);
+    };
 
-    let balance = opening;
-    const items = lines.map((l) => {
-      const change = l.debit.minus(l.credit); // cash accounts are debit-normal
+    const [opening, rangeChange, before, lines] = await Promise.all([
+      this.ledger.balanceIn(this.prisma, account, {
+        to: parseDateOnly(addDays(range.from, -1)),
+      }),
+      net(inRange),
+      cursor ? net({ AND: [inRange, journalLinesUpTo(cursor)] }) : ZERO,
+      this.prisma.journalLine.findMany({
+        where: cursor ? { AND: [inRange, journalLinesAfter(cursor)] } : inRange,
+        include: { entry: true },
+        orderBy: journalLineOrder,
+        take: query.limit + 1,
+      }),
+    ]);
+
+    let balance = opening.plus(before);
+    const page = toPage(lines, query.limit, journalLineKey, (l) => {
+      const change = l.debit.minus(l.credit);
       balance = balance.plus(change);
       return {
         date: formatDateOnly(l.entry.entryDate),
@@ -458,8 +485,8 @@ export class TreasuryService {
       label: LOCATION_LABELS[location],
       range,
       openingBalance: opening.toFixed(3),
-      closingBalance: balance.toFixed(3),
-      items,
+      closingBalance: opening.plus(rangeChange).toFixed(3),
+      ...page,
     };
   }
 

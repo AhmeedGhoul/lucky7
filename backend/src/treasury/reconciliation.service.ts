@@ -14,6 +14,7 @@ import { redact } from '../audit/redact';
 import { Clock } from '../common/clock';
 import { formatDateOnly, parseDateOnly, todayIn } from '../common/dates';
 import { LedgerService } from '../ledger/ledger.service';
+import { CursorKey, decodeCursor, toPage } from '../common/pagination';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateReconciliationDto,
@@ -35,6 +36,19 @@ const reconciliationInclude = {
 type ReconciliationRow = Prisma.ReconciliationGetPayload<{
   include: typeof reconciliationInclude;
 }>;
+
+/** Rows strictly after the cursor in (date desc, createdAt desc, id desc) order. */
+function olderThan(key: CursorKey): Prisma.ReconciliationWhereInput {
+  const date = parseDateOnly(key.date);
+  const createdAt = new Date(key.createdAt);
+  return {
+    OR: [
+      { date: { lt: date } },
+      { date, createdAt: { lt: createdAt } },
+      { date, createdAt, id: { lt: key.id } },
+    ],
+  };
+}
 
 function toView(r: ReconciliationRow) {
   return {
@@ -195,16 +209,30 @@ export class ReconciliationService {
     });
   }
 
+  /** Newest first, cursor-paginated. */
   async list(query: ListReconciliationsQueryDto) {
+    const filter: Prisma.ReconciliationWhereInput = {
+      status: query.status,
+      cashAccount: query.location ? { systemKey: query.location } : undefined,
+    };
     const rows = await this.prisma.reconciliation.findMany({
-      where: {
-        status: query.status,
-        cashAccount: query.location ? { systemKey: query.location } : undefined,
-      },
+      where: query.cursor
+        ? { AND: [filter, olderThan(decodeCursor(query.cursor))] }
+        : filter,
       include: reconciliationInclude,
-      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+      take: query.limit + 1,
     });
-    return rows.map(toView);
+    return toPage(
+      rows,
+      query.limit,
+      (r) => ({
+        date: formatDateOnly(r.date),
+        createdAt: r.createdAt.toISOString(),
+        id: r.id,
+      }),
+      toView,
+    );
   }
 
   async get(id: string) {

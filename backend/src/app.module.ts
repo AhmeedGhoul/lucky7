@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AuditInterceptor } from './audit/audit.interceptor';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
+import { ApiThrottlerGuard } from './auth/guards/api-throttler.guard';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
 import { ClockModule } from './common/clock';
@@ -21,6 +23,17 @@ import { UsersModule } from './users/users.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }), // loads + validates .env
+    // Global rate limit per IP (H3). Routes may override it with @Throttle().
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => [
+        {
+          name: 'default',
+          ttl: 60_000,
+          limit: config.get<number>('THROTTLE_LIMIT', 300),
+        },
+      ],
+    }),
     ClockModule,
     PrismaModule,
     AuditModule,
@@ -35,7 +48,9 @@ import { UsersModule } from './users/users.module';
     HealthModule,
   ],
   providers: [
-    // Order matters: authenticate first (who are you?), then authorize (are you allowed?).
+    // Order matters: rate limit first (cheap, stops floods before any DB work),
+    // then authenticate (who are you?), then authorize (are you allowed?).
+    { provide: APP_GUARD, useClass: ApiThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     // Records every successful write in the audit log.

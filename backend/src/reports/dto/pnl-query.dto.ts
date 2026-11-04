@@ -1,5 +1,16 @@
-import { Transform } from 'class-transformer';
-import { IsBoolean, IsIn, IsOptional, IsString, IsUUID } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import { DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT } from '../../common/pagination';
 import { PNL_PERIODS, type PnlPeriod } from '../pnl-range';
 
 /** GET /reports/pnl. Format checks for month/year/dates happen in resolvePnlRange (clear messages). */
@@ -35,4 +46,19 @@ export class PnlQueryDto {
   )
   @IsBoolean()
   includeZero?: boolean;
+}
+
+/** Drill-down: the P&L range fields plus `limit` / `cursor` (see common/pagination.ts). */
+export class PnlEntriesQueryDto extends PnlQueryDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  cursor?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(MAX_PAGE_LIMIT)
+  limit: number = DEFAULT_PAGE_LIMIT;
 }

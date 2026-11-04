@@ -11,3 +11,7 @@ process.env.DATABASE_URL = TEST_DATABASE_URL;
 // A fixed secret for tests only (real secrets live in .env, never in code).
 process.env.JWT_ACCESS_SECRET ??=
   'test-only-secret-that-is-long-enough-1234567890';
+
+// The suites send far more requests per minute than real users; security.e2e-spec.ts tests the limits.
+process.env.THROTTLE_LIMIT ??= '100000';
+process.env.REFRESH_LIMIT ??= '100000';

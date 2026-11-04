@@ -8,7 +8,7 @@ import { configureApp } from '../src/app.setup';
 import { Clock } from '../src/common/clock';
 import { LedgerService } from '../src/ledger/ledger.service';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { TestData, TestUser } from './helpers';
+import { TestData, TestUser, pnlTotals } from './helpers';
 
 /** Frozen "now", after every date other test files use, so "as of today" includes everything. */
 const NOW = new Date('2026-12-31T10:00:00Z');
@@ -53,7 +53,7 @@ describe('Treasury (e2e)', () => {
     ledger.accountBalance(key, { personId });
 
   async function snapshot(personId?: string) {
-    const pnl = await ledger.pnlSummary();
+    const pnl = await pnlTotals(app);
     const zero = new Prisma.Decimal(0);
     return {
       revenue: pnl.netRevenue,
@@ -970,6 +970,59 @@ describe('Treasury (e2e)', () => {
         .get('/treasury/locations/SAFE/movements')
         .set(fm.auth)
         .expect(400);
+
+      // Cursor pagination: pages of 2 give the same lines and running balances as one page.
+      const base = `/treasury/locations/BANK_2/movements?dateFrom=${day}&dateTo=${day}&limit=2`;
+      const first = (await http().get(base).set(fm.auth).expect(200))
+        .body as typeof h & { nextCursor: string | null };
+      expect(first.items).toHaveLength(2);
+      expect(first.nextCursor).toEqual(expect.any(String));
+      const second = (
+        await http()
+          .get(`${base}&cursor=${first.nextCursor}`)
+          .set(fm.auth)
+          .expect(200)
+      ).body as typeof first;
+      expect(second.nextCursor).toBeNull();
+      expect([...first.items, ...second.items]).toEqual(h.items);
+      for (const page of [first, second]) {
+        expect(page.openingBalance).toBe(h.openingBalance);
+        expect(page.closingBalance).toBe(h.closingBalance);
+      }
+      await http().get(`${base}&cursor=garbage`).set(fm.auth).expect(400);
+    });
+
+    it('reconciliations list: newest first, cursor-paginated', async () => {
+      const ids: string[] = [];
+      for (const date of ['2026-10-01', '2026-10-02', '2026-10-03']) {
+        const r = await postOk('/treasury/reconciliations', {
+          location: 'PETTY_CASH',
+          countedBalance: '0',
+          date,
+        });
+        ids.push(r.id as string);
+      }
+      const all = (
+        await http()
+          .get('/treasury/reconciliations?location=PETTY_CASH&limit=200')
+          .set(fm.auth)
+          .expect(200)
+      ).body as { items: { id: string; date: string }[] };
+      const walked: { id: string; date: string }[] = [];
+      let cursor: string | null = null;
+      do {
+        const q = `/treasury/reconciliations?location=PETTY_CASH&limit=2${cursor ? `&cursor=${cursor}` : ''}`;
+        const page = (await http().get(q).set(fm.auth).expect(200)).body as {
+          items: { id: string; date: string }[];
+          nextCursor: string | null;
+        };
+        walked.push(...page.items);
+        cursor = page.nextCursor;
+      } while (cursor);
+      expect(walked).toEqual(all.items);
+      const dates = walked.map((r) => r.date);
+      expect(dates).toEqual([...dates].sort().reverse());
+      for (const id of ids) expect(walked.map((r) => r.id)).toContain(id);
     });
   });
 
@@ -1033,8 +1086,8 @@ describe('Treasury (e2e)', () => {
           .get('/treasury/reconciliations?status=UNDER_INVESTIGATION')
           .set(fm.auth)
           .expect(200)
-      ).body as { id: string }[];
-      expect(open.map((o) => o.id)).toContain(surplus.id);
+      ).body as { items: { id: string }[]; nextCursor: string | null };
+      expect(open.items.map((o) => o.id)).toContain(surplus.id);
     });
   });
 

@@ -4,16 +4,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  AccountClassification,
-  JournalSourceType,
-  NormalBalance,
-  Prisma,
-} from '@prisma/client';
+import { JournalSourceType, NormalBalance, Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { Clock } from '../common/clock';
 import { parseDateOnly, todayIn } from '../common/dates';
-import { PNL_CLASSIFICATIONS } from '../chart-of-accounts/chart-of-accounts.builder';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   LedgerValidationError,
@@ -35,14 +29,6 @@ export interface BalanceOptions {
   /** Inclusive entry-date bounds. */
   from?: Date;
   to?: Date;
-}
-
-export interface PnlSummary {
-  grossRevenue: Prisma.Decimal;
-  contraRevenue: Prisma.Decimal;
-  netRevenue: Prisma.Decimal;
-  expenses: Prisma.Decimal;
-  net: Prisma.Decimal;
 }
 
 const entryWithLines = { lines: true } satisfies Prisma.JournalEntryInclude;
@@ -203,45 +189,6 @@ export class LedgerService {
     return account.normalBalance === NormalBalance.DEBIT
       ? debit.minus(credit)
       : credit.minus(debit);
-  }
-
-  /** P&L totals for a date range, computed only from journal lines on P&L accounts. */
-  async pnlSummary(from?: Date, to?: Date): Promise<PnlSummary> {
-    const grouped = await this.prisma.journalLine.groupBy({
-      by: ['accountId'],
-      where: {
-        account: { classification: { in: [...PNL_CLASSIFICATIONS] } },
-        entry: { entryDate: { gte: from, lte: to } },
-      },
-      _sum: { debit: true, credit: true },
-    });
-    const accounts = await this.prisma.chartOfAccount.findMany({
-      where: { id: { in: grouped.map((g) => g.accountId) } },
-      select: { id: true, classification: true },
-    });
-    const classOf = new Map(accounts.map((a) => [a.id, a.classification]));
-
-    let grossRevenue = ZERO;
-    let contraRevenue = ZERO;
-    let expenses = ZERO;
-    for (const g of grouped) {
-      const debit = g._sum.debit ?? ZERO;
-      const credit = g._sum.credit ?? ZERO;
-      const c = classOf.get(g.accountId);
-      if (c === AccountClassification.REVENUE)
-        grossRevenue = grossRevenue.plus(credit.minus(debit));
-      else if (c === AccountClassification.CONTRA_REVENUE)
-        contraRevenue = contraRevenue.plus(debit.minus(credit));
-      else expenses = expenses.plus(debit.minus(credit));
-    }
-    const netRevenue = grossRevenue.minus(contraRevenue);
-    return {
-      grossRevenue,
-      contraRevenue,
-      netRevenue,
-      expenses,
-      net: netRevenue.minus(expenses),
-    };
   }
 
   private async assertAccountsUsable(

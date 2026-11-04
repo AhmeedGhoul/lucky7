@@ -1,13 +1,13 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { Role } from '@prisma/client';
+import { Prisma, Role } from '@prisma/client';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 import { Clock } from '../src/common/clock';
 import { parseDateOnly } from '../src/common/dates';
-import { LedgerService } from '../src/ledger/ledger.service';
+import { PrismaService } from '../src/prisma/prisma.service';
 import { TestData, TestUser } from './helpers';
 
 const NOW = new Date('2026-12-31T10:00:00Z');
@@ -42,7 +42,7 @@ interface Report {
  */
 describe('P&L report (e2e)', () => {
   let app: INestApplication<App>;
-  let ledger: LedgerService;
+  let prisma: PrismaService;
   let data: TestData;
   let acc: Record<string, string>;
   let vp: TestUser;
@@ -83,7 +83,7 @@ describe('P&L report (e2e)', () => {
     app = moduleRef.createNestApplication();
     configureApp(app);
     await app.init();
-    ledger = app.get(LedgerService);
+    prisma = app.get(PrismaService);
     data = new TestData(app);
     acc = await data.accounts();
     vp = await data.user(Role.VP_FINANCE);
@@ -152,16 +152,16 @@ describe('P&L report (e2e)', () => {
     expect(r.net).toBe('336.500');
     expect(r.result).toBe('SURPLUS');
 
-    // Same totals as the ledger's own summary for that range.
-    const s = await ledger.pnlSummary(
-      parseDateOnly('2025-03-01'),
-      parseDateOnly('2025-03-31'),
+    // Independent check: net = credits − debits of every P&L-account line in the range, summed in SQL.
+    const [{ net }] = await prisma.$queryRaw<{ net: Prisma.Decimal }[]>(
+      Prisma.sql`SELECT coalesce(sum(l.credit - l.debit), 0) AS net
+        FROM journal_lines l
+        JOIN journal_entries e ON e.id = l."entryId"
+        JOIN chart_of_accounts a ON a.id = l."accountId"
+        WHERE a.classification NOT IN ('ASSET_CASH', 'CONTROL')
+          AND e."entryDate" BETWEEN ${parseDateOnly('2025-03-01')} AND ${parseDateOnly('2025-03-31')}`,
     );
-    expect([r.netRevenue, r.totalExpenses, r.net]).toEqual([
-      s.netRevenue.toFixed(3),
-      s.expenses.toFixed(3),
-      s.net.toFixed(3),
-    ]);
+    expect(new Prisma.Decimal(net).toFixed(3)).toBe(r.net);
   });
 
   it('never shows treasury or control accounts, and excludes transfers, loans, drafts and pending', async () => {
@@ -258,12 +258,13 @@ describe('P&L report (e2e)', () => {
     const all = (
       await http()
         .get(
-          `/reports/pnl/accounts/${acc[OFFICE]}/entries?period=custom&dateFrom=2025-08-01&dateTo=2026-12-31`,
+          `/reports/pnl/accounts/${acc[OFFICE]}/entries?period=custom&dateFrom=2025-08-01&dateTo=2026-12-31&limit=200`,
         )
         .set(fm.auth)
         .expect(200)
     ).body as {
       total: string;
+      nextCursor: string | null;
       items: {
         amount: string;
         isReversal: boolean;
@@ -271,8 +272,13 @@ describe('P&L report (e2e)', () => {
         sourceId: string;
       }[];
     };
-    const sum = all.items.reduce((s, i) => s + Number(i.amount), 0);
-    expect(Number(all.total)).toBeCloseTo(sum, 3);
+    // One page must hold every line here, otherwise the sum below would be of a truncated list.
+    expect(all.nextCursor).toBeNull();
+    const sum = all.items.reduce(
+      (s, i) => s.plus(i.amount),
+      new Prisma.Decimal(0),
+    );
+    expect(all.total).toBe(sum.toFixed(3));
     const reversal = all.items.find((i) => i.isReversal && i.sourceId === e.id);
     expect(reversal).toMatchObject({
       amount: '-30.000',
@@ -283,6 +289,26 @@ describe('P&L report (e2e)', () => {
       .get(`/reports/pnl/accounts/${acc.BANK_1}/entries`)
       .set(fm.auth)
       .expect(400);
+
+    // Cursor pagination: walking pages of 2 gives the same lines, same order, same total.
+    const base = `/reports/pnl/accounts/${acc[OFFICE]}/entries?period=custom&dateFrom=2025-08-01&dateTo=2026-12-31&limit=2`;
+    const walked: unknown[] = [];
+    let cursor: string | null = null;
+    do {
+      const page = (
+        await http()
+          .get(cursor ? `${base}&cursor=${cursor}` : base)
+          .set(fm.auth)
+          .expect(200)
+      ).body as { total: string; items: unknown[]; nextCursor: string | null };
+      expect(page.items.length).toBeLessThanOrEqual(2);
+      expect(page.total).toBe(all.total); // total is for the whole range, on every page
+      walked.push(...page.items);
+      cursor = page.nextCursor;
+    } while (cursor);
+    expect(walked).toEqual(all.items);
+
+    await http().get(`${base}&cursor=not-a-cursor`).set(fm.auth).expect(400);
   });
 
   it('includeZero lists every P&L account', async () => {

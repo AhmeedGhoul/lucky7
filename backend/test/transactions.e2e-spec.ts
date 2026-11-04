@@ -9,7 +9,7 @@ import { configureApp } from '../src/app.setup';
 import { Clock } from '../src/common/clock';
 import { LedgerService } from '../src/ledger/ledger.service';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { TestData, TestUser } from './helpers';
+import { TestData, TestUser, pnlTotals } from './helpers';
 
 /** Frozen "now": Wednesday 2026-11-04, 11:00 in Tunis. */
 const NOW = new Date('2026-11-04T10:00:00Z');
@@ -76,7 +76,7 @@ describe('Transaction book (e2e)', () => {
 
   /** Snapshot of everything §18 compares: P&L and all balances. */
   async function snapshot(memberId?: string) {
-    const pnl = await ledger.pnlSummary();
+    const pnl = await pnlTotals(app);
     const b = (key: string, personId?: string) =>
       ledger.accountBalance(key, { personId });
     return {

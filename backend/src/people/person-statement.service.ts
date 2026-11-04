@@ -144,25 +144,43 @@ export class PersonStatementService {
       lte: parseDateOnly(asOf),
     };
 
-    const [balances, items, events, movements] = await Promise.all([
-      this.balances(personId, asOf),
-      this.personalExpenseItems(personId, asOf),
-      this.prisma.financialEvent.findMany({
-        where: {
-          OR: [{ counterpartyId: personId }, { memberId: personId }],
-          status: TransactionStatus.DONE,
-          date: range,
-        },
-        include: { account: { select: { classification: true } } },
-      }),
-      this.prisma.paymentMovement.findMany({
-        where: { personId, reversedAt: null, date: range },
-      }),
-    ]);
+    const done = { status: TransactionStatus.DONE, date: range };
+    // Flows in the period, summed in SQL (never by loading every record).
+    const [balances, items, asCounterparty, asMember, movements, contra] =
+      await Promise.all([
+        this.balances(personId, asOf),
+        this.personalExpenseItems(personId, asOf),
+        // Payer / payee, but not also the member on the same record.
+        this.prisma.financialEvent.groupBy({
+          by: ['type', 'paymentSource', 'accountId'],
+          where: {
+            ...done,
+            counterpartyId: personId,
+            OR: [{ memberId: null }, { memberId: { not: personId } }],
+          },
+          _sum: { amount: true },
+        }),
+        this.prisma.financialEvent.groupBy({
+          by: ['type', 'paymentSource', 'accountId'],
+          where: { ...done, memberId: personId },
+          _sum: { amount: true },
+        }),
+        this.prisma.paymentMovement.groupBy({
+          by: ['type', 'nature'],
+          where: { personId, reversedAt: null, date: range },
+          _sum: { amount: true },
+        }),
+        this.prisma.chartOfAccount.findMany({
+          where: { classification: AccountClassification.CONTRA_REVENUE },
+          select: { id: true },
+        }),
+      ]);
 
-    // ── Flows in the period (linked records) ──
-    const ev = (pred: (e: (typeof events)[number]) => boolean) =>
-      sum(events.filter(pred).map((e) => e.amount));
+    type EventGroup = (typeof asMember)[number];
+    const contraIds = new Set(contra.map((a) => a.id));
+    const isRefund = (g: EventGroup) => contraIds.has(g.accountId);
+    const ev = (groups: EventGroup[], pred: (g: EventGroup) => boolean) =>
+      sum(groups.filter(pred).map((g) => g._sum.amount ?? ZERO));
     const mv = (type: M, nature?: MovementNature) =>
       sum(
         movements
@@ -170,30 +188,24 @@ export class PersonStatementService {
             (m) =>
               m.type === type && (nature === undefined || m.nature === nature),
           )
-          .map((m) => m.amount),
+          .map((m) => m._sum.amount ?? ZERO),
       );
-    const isRefund = (e: (typeof events)[number]) =>
-      e.account.classification === AccountClassification.CONTRA_REVENUE;
-    const asCounterparty = (e: (typeof events)[number]) =>
-      e.counterpartyId === personId && e.memberId !== personId;
-    const asMember = (e: (typeof events)[number]) => e.memberId === personId;
 
     const payments = ev(
-      (e) => asCounterparty(e) && e.type === T.INCOME && !isRefund(e),
+      asCounterparty,
+      (g) => g.type === T.INCOME && !isRefund(g),
     );
     const loansGiven = mv(M.DEPOSIT, MovementNature.LOAN);
-    const asPayee = ev((e) => asCounterparty(e) && e.type === T.EXPENSE);
+    const asPayee = ev(asCounterparty, (g) => g.type === T.EXPENSE);
     const refunds = ev(
-      (e) => asCounterparty(e) && e.type === T.INCOME && isRefund(e),
+      asCounterparty,
+      (g) => g.type === T.INCOME && isRefund(g),
     );
     const reimbursements = mv(M.MEMBER_REIMBURSEMENT);
     const advances = mv(M.ADVANCE_TO_MEMBER);
     const loanRepayments = mv(M.WITHDRAWAL, MovementNature.LOAN);
     const expenseFrom = (source: S) =>
-      ev(
-        (e) =>
-          asMember(e) && e.type === T.EXPENSE && e.paymentSource === source,
-      );
+      ev(asMember, (g) => g.type === T.EXPENSE && g.paymentSource === source);
 
     const unsettled = items.filter((i) => i.status !== 'SETTLED');
     const openBalances = [
@@ -245,7 +257,7 @@ export class PersonStatementService {
         fromAdvance: fx(expenseFrom(S.MEMBER_ADVANCE)),
       },
       collectedForLc: fx(
-        ev((e) => asMember(e) && e.type === T.INCOME && !isRefund(e)),
+        ev(asMember, (g) => g.type === T.INCOME && !isRefund(g)),
       ),
       handedOver: fx(mv(M.MEMBER_HANDOVER)),
       advancesReturned: fx(mv(M.ADVANCE_RETURN)),

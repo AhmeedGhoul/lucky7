@@ -50,6 +50,58 @@ export class EnvironmentVariables {
   @Min(1)
   @Max(365)
   REFRESH_TOKEN_TTL_DAYS: number = 30;
+
+  /** Requests allowed per client IP per minute, on every route (login/refresh have their own limits). */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  THROTTLE_LIMIT: number = 300;
+
+  /** POST /auth/refresh calls allowed per client IP per minute. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  REFRESH_LIMIT: number = 10;
+
+  /**
+   * Browser origins allowed by CORS, comma-separated. Empty = deny every cross-origin browser call
+   * (the mobile app is not a browser and does not need CORS).
+   */
+  @IsOptional()
+  @IsString()
+  CORS_ORIGINS: string = '';
+
+  /** Number of reverse proxies in front of the API (0 = none), so req.ip is the real client IP. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(5)
+  TRUST_PROXY: number = 0;
+}
+
+/** The placeholder shipped in .env.example: must never sign tokens in production. */
+export const EXAMPLE_JWT_SECRET =
+  'change-me-to-a-long-random-secret-of-at-least-32-chars';
+const MIN_DISTINCT_SECRET_CHARS = 10;
+
+/** Extra rules that only apply in production. Returns the problems found. */
+function productionProblems(env: EnvironmentVariables): string[] {
+  if (env.NODE_ENV !== 'production') return [];
+  const problems: string[] = [];
+  const secret = env.JWT_ACCESS_SECRET ?? '';
+  if (secret === EXAMPLE_JWT_SECRET || /change-me/i.test(secret)) {
+    problems.push(
+      'JWT_ACCESS_SECRET is the .env.example placeholder; generate one with: openssl rand -base64 48',
+    );
+  } else if (new Set(secret).size < MIN_DISTINCT_SECRET_CHARS) {
+    problems.push(
+      'JWT_ACCESS_SECRET looks too simple (too few distinct characters); generate one with: openssl rand -base64 48',
+    );
+  }
+  return problems;
 }
 
 export function validateEnv(
@@ -59,8 +111,11 @@ export function validateEnv(
     enableImplicitConversion: false,
   });
   const errors = validateSync(env, { skipMissingProperties: false });
-  if (errors.length > 0) {
-    const messages = errors.flatMap((e) => Object.values(e.constraints ?? {}));
+  const messages = [
+    ...errors.flatMap((e) => Object.values(e.constraints ?? {})),
+    ...(errors.length === 0 ? productionProblems(env) : []),
+  ];
+  if (messages.length > 0) {
     throw new Error(
       `Invalid environment configuration:\n- ${messages.join('\n- ')}`,
     );

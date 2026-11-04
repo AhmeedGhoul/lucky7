@@ -2,13 +2,14 @@ import {
   Body,
   Controller,
   Get,
+  Ip,
   Param,
   ParseUUIDPipe,
   Patch,
   Post,
 } from '@nestjs/common';
 import { Role } from '@prisma/client';
-import { Audit } from '../audit/audit.decorator';
+import { AuditedInService } from '../audit/audit.decorator';
 import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -19,6 +20,7 @@ import { UsersService } from './users.service';
 /** App user accounts are configuration: VP Finance only (spec §2). */
 @Controller('users')
 @Roles(Role.VP_FINANCE)
+@AuditedInService() // the service audits inside its DB transaction
 export class UsersController {
   constructor(private readonly users: UsersService) {}
 
@@ -28,18 +30,21 @@ export class UsersController {
   }
 
   @Post()
-  @Audit({ action: 'user.created', entity: 'User' })
-  create(@Body() dto: CreateUserDto): Promise<PublicUser> {
-    return this.users.create(dto);
+  create(
+    @Body() dto: CreateUserDto,
+    @CurrentUser() actor: AuthUser,
+    @Ip() ip: string,
+  ): Promise<PublicUser> {
+    return this.users.create(dto, { id: actor.id, ip });
   }
 
   @Patch(':id')
-  @Audit({ action: 'user.updated', entity: 'User' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateUserDto,
     @CurrentUser() actor: AuthUser,
+    @Ip() ip: string,
   ): Promise<PublicUser> {
-    return this.users.update(id, dto, actor.id);
+    return this.users.update(id, dto, { id: actor.id, ip });
   }
 }
