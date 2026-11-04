@@ -1,5 +1,9 @@
 // Prisma schema for FinBardo.
-// Money columns must always be `Decimal @db.Decimal(14, 3)` — never Float.
+//
+// Rules (see CLAUDE.md):
+// - Money columns are always `Decimal @db.Decimal(14, 3)` — never Float.
+// - No balance is ever stored. P&L, treasury and person balances are computed from journal_lines.
+// - journal_entries / journal_lines are append-only (enforced by database triggers in the migration).
 
 generator client {
   provider = "prisma-client-js"
@@ -10,4 +14,354 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// No models yet — they arrive with the first features (users/auth next).
+// ───────────────────────── Enums ─────────────────────────
+
+enum Role {
+  VP_FINANCE
+  FINANCE_MANAGER
+}
+
+enum PersonType {
+  LC_MEMBER
+  OTHER
+}
+
+enum AccountClassification {
+  REVENUE
+  CONTRA_REVENUE
+  DIRECT_COST
+  EXPENSE
+  OVERHEAD
+  AFFILIATION_FEE
+  LOSS
+  ASSET_CASH // Bank Account 1, Bank Account 2, Petty Cash
+  CONTROL // internal: member-held funds, owed to members, advances, receivables, payables, equity
+}
+
+/// Which side (debit or credit) increases the account. Used to display balances as positive numbers.
+enum NormalBalance {
+  DEBIT
+  CREDIT
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum TransactionStatus {
+  DRAFT
+  PENDING
+  DONE
+  VOIDED // was Done, then reversed
+}
+
+enum PaymentSource {
+  BANK_1
+  BANK_2
+  PETTY_CASH
+  PERSONAL_FUNDS // expense paid by a member from their own pocket -> LC owes the member
+  MEMBER_HELD // income received by a member for the LC -> member holds LC money
+  MEMBER_ADVANCE // expense paid out of an advance the member holds
+}
+
+enum MovementType {
+  TRANSFER // cash location -> cash location
+  MEMBER_HANDOVER // member-held funds -> cash location
+  MEMBER_REIMBURSEMENT // cash location -> member (settles "owed to member")
+  ADVANCE_TO_MEMBER // cash location -> member advance
+  ADVANCE_RETURN // unused advance -> cash location
+}
+
+enum JournalSourceType {
+  OPENING_BALANCE
+  FINANCIAL_EVENT
+  PAYMENT_MOVEMENT
+  RECONCILIATION
+  EXCHANGE_PAYMENT
+  NC_PAYMENT
+}
+
+enum ReconciliationStatus {
+  UNDER_INVESTIGATION
+  CONFIRMED_SHORTAGE
+  RESOLVED_NO_LOSS
+}
+
+enum AuditSource {
+  APP
+  API_SYNC
+  SYSTEM
+}
+
+// ───────────────────────── People & users ─────────────────────────
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  role         Role
+  isActive     Boolean  @default(true)
+  /// Link to the user's LC_MEMBER Person record, if any.
+  personId     String?  @unique @db.Uuid
+  person       Person?  @relation(fields: [personId], references: [id], onDelete: Restrict)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  responsibleFor          FinancialEvent[]  @relation("EventResponsibleUser")
+  createdEvents           FinancialEvent[]  @relation("EventCreatedBy")
+  createdMovements        PaymentMovement[]
+  createdReconciliations  Reconciliation[]  @relation("ReconciliationCreatedBy")
+  reviewedReconciliations Reconciliation[]  @relation("ReconciliationReviewer")
+  attachments             Attachment[]
+  journalEntries          JournalEntry[]
+  auditLogs               AuditLog[]
+
+  @@map("users")
+}
+
+/// An LC member or any other counterparty. Has NO balance columns:
+/// balances come from journal_lines.personId.
+model Person {
+  id        String     @id @default(uuid()) @db.Uuid
+  type      PersonType
+  fullName  String
+  email     String?
+  phone     String?
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  user                 User?
+  eventsAsCounterparty FinancialEvent[]  @relation("EventCounterparty")
+  eventsAsMember       FinancialEvent[]  @relation("EventMember")
+  movements            PaymentMovement[]
+  journalLines         JournalLine[]
+
+  @@index([type, fullName])
+  @@map("persons")
+}
+
+// ───────────────────────── Chart of Accounts ─────────────────────────
+
+model ChartOfAccount {
+  id             String                @id @default(uuid()) @db.Uuid
+  /// Full name, e.g. "LC | Overhead Costs: (Office)".
+  name           String                @unique
+  /// Stable code for accounts the code relies on (BANK_1, PETTY_CASH, OWED_TO_MEMBERS, ...).
+  systemKey      String?               @unique
+  classification AccountClassification
+  normalBalance  NormalBalance
+  /// Group node, e.g. "LC | Overhead Costs".
+  parentId       String?               @db.Uuid
+  parent         ChartOfAccount?       @relation("CoaTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children       ChartOfAccount[]      @relation("CoaTree")
+  /// False for group/header nodes: journal lines cannot use them.
+  isPostable     Boolean               @default(true)
+  /// True only for P&L classes (spec §10).
+  isBudgetable   Boolean               @default(false)
+  /// Journal lines on this account MUST carry a personId.
+  requiresPerson Boolean               @default(false)
+  /// Seeded by the system; cannot be renamed or deleted.
+  isSystem       Boolean               @default(false)
+  isActive       Boolean               @default(true)
+  sortOrder      Int                   @default(0)
+
+  financialEvents FinancialEvent[]
+  movementsFrom   PaymentMovement[] @relation("MovementFrom")
+  movementsTo     PaymentMovement[] @relation("MovementTo")
+  reconciliations Reconciliation[]
+  journalLines    JournalLine[]
+
+  @@map("chart_of_accounts")
+}
+
+// ───────────────────────── Source documents ─────────────────────────
+
+/// The manual transaction book (spec §4). Posts one journal entry when it becomes DONE.
+model FinancialEvent {
+  id                String            @id @default(uuid()) @db.Uuid
+  type              TransactionType
+  /// Always > 0 (CHECK constraint).
+  amount            Decimal           @db.Decimal(14, 3)
+  date              DateTime          @db.Date
+  /// Must match the transaction direction (validated in the service).
+  accountId         String            @db.Uuid
+  account           ChartOfAccount    @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  description       String?
+  /// Required when status = DONE.
+  paymentSource     PaymentSource?
+  /// Payer (income) or supplier/payee (expense).
+  counterpartyId    String?           @db.Uuid
+  counterparty      Person?           @relation("EventCounterparty", fields: [counterpartyId], references: [id], onDelete: Restrict)
+  /// Member who received the income, paid personally, or spent their advance.
+  memberId          String?           @db.Uuid
+  member            Person?           @relation("EventMember", fields: [memberId], references: [id], onDelete: Restrict)
+  responsibleUserId String            @db.Uuid
+  responsibleUser   User              @relation("EventResponsibleUser", fields: [responsibleUserId], references: [id], onDelete: Restrict)
+  status            TransactionStatus @default(DRAFT)
+  /// Set on the corrected copy of a VOIDED event.
+  correctsEventId   String?           @unique @db.Uuid
+  correctsEvent     FinancialEvent?   @relation("EventCorrection", fields: [correctsEventId], references: [id], onDelete: Restrict)
+  correctedBy       FinancialEvent?   @relation("EventCorrection")
+  createdById       String            @db.Uuid
+  createdBy         User              @relation("EventCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  reimbursements PaymentMovement[]
+  attachments    Attachment[]
+
+  @@index([date])
+  @@index([status])
+  @@index([accountId])
+  @@map("financial_events")
+}
+
+/// Treasury and member movements (spec §5.2–5.4, §6). Recorded when they happen and posted
+/// immediately; there is no status. Undo = reversal entry.
+model PaymentMovement {
+  id            String          @id @default(uuid()) @db.Uuid
+  type          MovementType
+  /// Always > 0 (CHECK constraint).
+  amount        Decimal         @db.Decimal(14, 3)
+  date          DateTime        @db.Date
+  /// Cash location the money leaves.
+  fromAccountId String?         @db.Uuid
+  fromAccount   ChartOfAccount? @relation("MovementFrom", fields: [fromAccountId], references: [id], onDelete: Restrict)
+  /// Cash location the money arrives at.
+  toAccountId   String?         @db.Uuid
+  toAccount     ChartOfAccount? @relation("MovementTo", fields: [toAccountId], references: [id], onDelete: Restrict)
+  /// Member for handover / reimbursement / advance.
+  personId      String?         @db.Uuid
+  person        Person?         @relation(fields: [personId], references: [id], onDelete: Restrict)
+  /// E.g. the expense being reimbursed.
+  linkedEventId String?         @db.Uuid
+  linkedEvent   FinancialEvent? @relation(fields: [linkedEventId], references: [id], onDelete: Restrict)
+  description   String?
+  createdById   String          @db.Uuid
+  createdBy     User            @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt     DateTime        @default(now())
+
+  attachments Attachment[]
+
+  @@index([date])
+  @@map("payment_movements")
+}
+
+/// Bank statement / petty cash count (spec §6.3).
+model Reconciliation {
+  id              String               @id @default(uuid()) @db.Uuid
+  /// Bank 1, Bank 2 or Petty Cash.
+  cashAccountId   String               @db.Uuid
+  cashAccount     ChartOfAccount       @relation(fields: [cashAccountId], references: [id], onDelete: Restrict)
+  date            DateTime             @db.Date
+  /// Snapshot of the book balance at count time (a historical fact, not a live balance).
+  expectedBalance Decimal              @db.Decimal(14, 3)
+  countedBalance  Decimal              @db.Decimal(14, 3)
+  /// counted − expected.
+  difference      Decimal              @db.Decimal(14, 3)
+  explanation     String?
+  status          ReconciliationStatus @default(UNDER_INVESTIGATION)
+  resolution      String?
+  reviewerId      String?              @db.Uuid
+  reviewer        User?                @relation("ReconciliationReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+  resolvedAt      DateTime?
+  createdById     String               @db.Uuid
+  createdBy       User                 @relation("ReconciliationCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt       DateTime             @default(now())
+
+  attachments Attachment[]
+
+  @@map("reconciliations")
+}
+
+/// Optional proof / contract. Exactly one owner FK is set (CHECK constraint).
+model Attachment {
+  id                String           @id @default(uuid()) @db.Uuid
+  /// Object key in S3 storage.
+  storageKey        String           @unique
+  fileName          String
+  mimeType          String
+  sizeBytes         Int
+  financialEventId  String?          @db.Uuid
+  financialEvent    FinancialEvent?  @relation(fields: [financialEventId], references: [id], onDelete: Restrict)
+  paymentMovementId String?          @db.Uuid
+  paymentMovement   PaymentMovement? @relation(fields: [paymentMovementId], references: [id], onDelete: Restrict)
+  reconciliationId  String?          @db.Uuid
+  reconciliation    Reconciliation?  @relation(fields: [reconciliationId], references: [id], onDelete: Restrict)
+  uploadedById      String           @db.Uuid
+  uploadedBy        User             @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  createdAt         DateTime         @default(now())
+
+  @@map("attachments")
+}
+
+// ───────────────────────── Ledger ─────────────────────────
+
+/// One balanced entry per real financial event. Append-only.
+model JournalEntry {
+  id              String            @id @default(uuid()) @db.Uuid
+  entryDate       DateTime          @db.Date
+  description     String
+  sourceType      JournalSourceType
+  sourceId        String            @db.Uuid
+  /// Set on a reversal entry. Unique: an entry can be reversed at most once.
+  reversesEntryId String?           @unique @db.Uuid
+  reversesEntry   JournalEntry?     @relation("Reversal", fields: [reversesEntryId], references: [id], onDelete: Restrict)
+  reversedBy      JournalEntry?     @relation("Reversal")
+  /// Required when reversesEntryId is set (CHECK constraint).
+  reversalReason  String?
+  /// Null = system / API sync.
+  createdById     String?           @db.Uuid
+  createdBy       User?             @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt       DateTime          @default(now())
+
+  lines JournalLine[]
+
+  @@index([sourceType, sourceId])
+  @@index([entryDate])
+  @@map("journal_entries")
+}
+
+/// Exactly one of debit / credit is > 0 (CHECK constraint). Append-only.
+model JournalLine {
+  id        String         @id @default(uuid()) @db.Uuid
+  entryId   String         @db.Uuid
+  entry     JournalEntry   @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  accountId String         @db.Uuid
+  account   ChartOfAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  debit     Decimal        @default(0) @db.Decimal(14, 3)
+  credit    Decimal        @default(0) @db.Decimal(14, 3)
+  /// Whose control-account balance this line belongs to.
+  personId  String?        @db.Uuid
+  person    Person?        @relation(fields: [personId], references: [id], onDelete: Restrict)
+
+  @@index([entryId])
+  @@index([accountId])
+  @@index([personId, accountId])
+  @@map("journal_lines")
+}
+
+// ───────────────────────── Audit ─────────────────────────
+
+model AuditLog {
+  id          String      @id @default(uuid()) @db.Uuid
+  /// Null for API sync / system jobs.
+  actorUserId String?     @db.Uuid
+  actor       User?       @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  /// E.g. "financial_event.status_changed".
+  action      String
+  /// E.g. "FinancialEvent".
+  entityType  String
+  entityId    String      @db.Uuid
+  before      Json?
+  after       Json?
+  source      AuditSource @default(APP)
+  createdAt   DateTime    @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
