@@ -25,7 +25,8 @@
     "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\" \"prisma/**/*.ts\"",
     "lint:check": "eslint \"{src,test,prisma}/**/*.ts\"",
     "prisma:seed": "prisma db seed",
-    "user:create": "ts-node prisma/create-user.ts"
+    "user:create": "ts-node prisma/create-user.ts",
+    "seed:demo": "ts-node prisma/seed-demo.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
