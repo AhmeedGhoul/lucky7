@@ -25,10 +25,73 @@ Bank 1, Bank 2, Petty Cash, member-held funds, advances and amounts owed can nev
 ### D4. Mobile app ID (decided 2026-11-05)
 App ID org.aiesec.finbardo (to confirm with the supervisor before any store release; it can never change after publishing).
 
+## Assumed, to confirm
+
+We build on these now so work is not blocked. Each one is configurable: if AIESEC answers
+differently, we change settings, not code. Status of all six: **Assumed, to confirm (2026-11-05)**.
+Question numbers refer to section 5 of `docs/status-report.md`.
+
+### A1. National Committee posting accounts and instalments (answers Q1 below; report Q7)
+**Assumption:** the fixed monthly payment posts to "LC | Entity Affiliation Fee Costs: Fixed Payment".
+Each APD/realization component posts to the matching royalty account ("LC | Entity Affiliation Fee
+Costs: oGV Royalty", … "iGTe Royalty"). A payable can be paid in one or more payments, never more
+than the amount due.
+**Why:** unblocks the NC calculator and payment workflow (§8; §18 rows 22-27).
+**Configurable via:** a product → Chart of Accounts mapping table, editable by VP Finance only, audited.
+**Status:** Assumed, to confirm.
+
+### A2. Exchange participant revenue account (report Q8)
+**Assumption:** a participant payment is income on that product's fee account: "Partner Fee" for
+incoming products (iGV, iGTa, iGTe), "Program Fee" for outgoing products (oGV, oGTa, oGTe).
+**Why:** unblocks exchange payments in manual mode (§7.3; §18 rows 28-29).
+**Configurable via:** the same product → account mapping table as A1 (VP Finance only, audited).
+**Status:** Assumed, to confirm.
+
+### A3. Participant fees for iGV and outgoing products (report Q4)
+**Assumption:** no default value. Until VP Finance sets a fee, a new obligation for these products is
+created with its expected amount "to be set" and flagged for review. The fee is never inferred from
+National Committee rates (spec §7.2, §19).
+**Why:** lets the exchange module ship before the fees are known (§7.2; §18 row 21).
+**Configurable via:** a fee table by product + duration with an effective-from date, seeded with
+iGTa/iGTe Short 250, Mid 320, Long 350 TND; VP Finance only, audited.
+**Status:** Assumed, to confirm.
+
+### A4. Flat 35 TND National Committee rate for iGTa and iGTe (report Q5)
+**Assumption:** 35 TND per realization for both iGTa and iGTe, for every duration (the spec §19
+current rule).
+**Why:** unblocks the incoming NC component (§8.3; §18 row 22; Appendix B).
+**Configurable via:** an NC rate table by product (and optional duration) with an effective-from
+date, seeded with all §8.1–8.3 values; VP Finance only, audited.
+**Status:** Assumed, to confirm.
+
+### A5. Event scenario unit (report Q10)
+**Assumption:** the scenario unit is one delegation, as written in spec §11.
+**Why:** unblocks the event scenario calculator (§11; §18 row 31).
+**Configurable via:** a unit label stored on each event scenario (default "delegation"); the
+formulas do not change.
+**Status:** Assumed, to confirm.
+
+### A6. Exchange data from an EXPA CSV export until API access (answers Q3 below; report Q1-Q3)
+**Assumption:** until EXPA API access is granted, approvals (APD) and realizations are imported from
+an EXPA CSV export. The import uses the same idempotent logic as the future API sync, keyed on the
+stable external participant ID: importing the same file again never duplicates an obligation, never
+erases payment history and never marks anything as paid. Switching to the API later changes only the
+data source.
+**Why:** unblocks amount-due records (§7.1) and the APD/realization counts for the NC calculation
+(§8.4); §18 rows 19-20.
+**Configurable via:** a data-source setting (CSV import now, API later) that feeds one shared sync service.
+**Status:** Assumed, to confirm.
+
 ## Open questions
 
 ### Q1. National Committee payments
 Which specific accounts do per-product royalties and fixed payments post to, and can they be paid in installments?
+→ Working assumption: see A1.
 
 ### Q2. "Related event" (spec §4.3)
 What is an event? The field is not implemented until this is defined.
+
+### Q3. Exchange API access (spec §19)
+Which provider and authentication (EXPA), the stable participant ID, and the exact field names for APD,
+realization, product and duration?
+→ Working assumption: see A6.
