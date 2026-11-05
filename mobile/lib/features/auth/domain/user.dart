@@ -1,0 +1,38 @@
+enum Role {
+  vpFinance('VP_FINANCE'),
+  financeManager('FINANCE_MANAGER');
+
+  const Role(this.apiValue);
+  final String apiValue;
+
+  static Role fromApi(String value) => Role.values.firstWhere(
+    (r) => r.apiValue == value,
+    orElse: () => throw FormatException('Unknown role', value),
+  );
+}
+
+class User {
+  const User({
+    required this.id,
+    required this.email,
+    required this.fullName,
+    required this.role,
+    this.personId,
+  });
+
+  factory User.fromJson(Map<String, dynamic> json) => User(
+    id: json['id'] as String,
+    email: json['email'] as String,
+    fullName: json['fullName'] as String,
+    role: Role.fromApi(json['role'] as String),
+    personId: json['personId'] as String?,
+  );
+
+  final String id;
+  final String email;
+  final String fullName;
+  final Role role;
+  final String? personId;
+
+  bool get isVp => role == Role.vpFinance;
+}

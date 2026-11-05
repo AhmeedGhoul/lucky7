@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- The INTERNET permission is required for development (Flutter tool, hot reload). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Debug only: plain HTTP to the local backend (see res/xml/network_security_config.xml). -->
+    <application
+        android:networkSecurityConfig="@xml/network_security_config"
+        tools:ignore="UnusedAttribute" />
+</manifest>
