@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { mapDbError } from '../prisma-errors';
 
 /**
  * The one error shape every endpoint returns:
@@ -43,6 +44,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
       this.logger.error(
         exception instanceof Error ? exception.stack : exception,
       );
+    } else if (!(exception instanceof HttpException)) {
+      // A DB error mapped to a 4xx: the client's fault, not a server error.
+      this.logger.warn(
+        exception instanceof Error ? exception.message : String(exception),
+      );
     }
     response.status(body.statusCode).json(body);
   }
@@ -74,6 +80,17 @@ export class AllExceptionsFilter implements ExceptionFilter {
       }
       const message = typeof res === 'string' ? res : exception.message;
       return { statusCode, error, message, path, timestamp };
+    }
+
+    const db = mapDbError(exception);
+    if (db) {
+      return {
+        statusCode: db.status,
+        error: toTitle(HttpStatus[db.status]),
+        message: db.message,
+        path,
+        timestamp,
+      };
     }
 
     return {

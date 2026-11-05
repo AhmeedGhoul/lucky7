@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '../common/prisma-errors';
 import {
   BadRequestException,
   ConflictException,
@@ -736,8 +737,9 @@ export class TreasuryService {
       });
     } catch (e) {
       if (
-        e instanceof Prisma.PrismaClientKnownRequestError &&
-        e.code === 'P2002'
+        isUniqueViolation(e, 'payment_movements_opening_balance_once', [
+          'toAccountId',
+        ])
       ) {
         throw new ConflictException(
           'This location already has an opening balance; reverse it first to enter a new one',

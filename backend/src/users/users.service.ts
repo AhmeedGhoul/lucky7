@@ -1,10 +1,10 @@
+import { isUniqueViolation } from '../common/prisma-errors';
 import {
   BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { redact } from '../audit/redact';
 import { PasswordService } from '../auth/password.service';
@@ -64,10 +64,7 @@ export class UsersService {
         return user;
       });
     } catch (e) {
-      if (
-        e instanceof Prisma.PrismaClientKnownRequestError &&
-        e.code === 'P2002'
-      ) {
+      if (isUniqueViolation(e, 'users_email_key', ['email'])) {
         throw new ConflictException('A user with this email already exists');
       }
       throw e;

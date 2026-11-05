@@ -182,6 +182,7 @@ describe('Ledger (e2e)', () => {
       await ledger.postEntry(input);
       await expect(ledger.postEntry(input)).rejects.toMatchObject({
         status: 409,
+        message: 'This source document has already been posted',
       });
     });
 

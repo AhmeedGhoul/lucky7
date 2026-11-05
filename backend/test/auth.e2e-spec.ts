@@ -324,6 +324,27 @@ describe('Auth, roles and audit (e2e)', () => {
     });
   });
 
+  describe('duplicate email', () => {
+    it('creating a user with an existing email is a 409 with a clear message', async () => {
+      const existing = await createUser(Role.FINANCE_MANAGER);
+      const res = await http()
+        .post('/users')
+        .set(bearer(vp.token))
+        .send({
+          email: existing.email,
+          fullName: 'Duplicate',
+          role: 'FINANCE_MANAGER',
+          password: PASSWORD,
+        })
+        .expect(409);
+      expect(res.body).toMatchObject({
+        statusCode: 409,
+        error: 'Conflict',
+        message: 'A user with this email already exists',
+      });
+    });
+  });
+
   describe('audit of user writes', () => {
     it('records actor, action, timestamp and before/after for an update — never the password hash', async () => {
       const target = await createUser(Role.FINANCE_MANAGER);
