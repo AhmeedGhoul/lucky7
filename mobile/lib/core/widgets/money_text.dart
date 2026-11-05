@@ -16,6 +16,7 @@ class MoneyText extends StatelessWidget {
     this.style,
     this.withCurrency = true,
     this.reversed = false,
+    this.neutral = false,
   });
 
   final Decimal amount;
@@ -26,11 +27,14 @@ class MoneyText extends StatelessWidget {
   /// A reversed (cancelled) amount: grey, struck through, never green or red.
   final bool reversed;
 
+  /// No financial effect yet (Draft / Pending): secondary text color, no sign.
+  final bool neutral;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final l10n = context.l10n;
-    final color = reversed
+    final color = reversed || neutral
         ? c.textSecondary
         : !signed || amount == Decimal.zero
         ? null
@@ -38,11 +42,13 @@ class MoneyText extends StatelessWidget {
     final text = Money.format(
       amount,
       withCurrency: withCurrency,
-      signed: signed && !reversed,
+      signed: signed && !reversed && !neutral,
     );
     final plain = Money.format(amount.abs(), withCurrency: false);
     final spoken = reversed
         ? l10n.amountReversed(plain)
+        : neutral
+        ? l10n.amountNeutral(plain)
         : amount < Decimal.zero
         ? l10n.amountNegative(plain)
         : (signed && amount > Decimal.zero

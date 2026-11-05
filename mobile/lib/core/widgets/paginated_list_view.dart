@@ -15,12 +15,16 @@ class PaginatedListView<T> extends ConsumerStatefulWidget {
     required this.itemBuilder,
     this.empty,
     this.separator = true,
+    this.padding,
   });
 
   final NotifierProvider<PaginatedController<T>, PaginatedState<T>> provider;
   final Widget Function(BuildContext context, T item) itemBuilder;
   final Widget? empty;
   final bool separator;
+
+  /// Extra space around the list, e.g. at the bottom so a FAB never covers the last row.
+  final EdgeInsetsGeometry? padding;
 
   @override
   ConsumerState<PaginatedListView<T>> createState() =>
@@ -54,6 +58,7 @@ class _PaginatedListViewState<T> extends ConsumerState<PaginatedListView<T>> {
         onNotification: _onScroll,
         child: ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
+          padding: widget.padding,
           itemCount: state.items.length + (footer ? 1 : 0),
           separatorBuilder: (_, _) => widget.separator
               ? const Divider(height: 1)

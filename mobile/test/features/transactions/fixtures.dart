@@ -1,4 +1,7 @@
 import 'package:dio/dio.dart';
+import 'package:finbardo/core/api/page.dart';
+import 'package:finbardo/features/transactions/domain/daily_groups.dart';
+import 'package:finbardo/features/transactions/domain/transaction_filters.dart';
 import 'package:finbardo/features/auth/domain/user.dart';
 import 'package:finbardo/features/transactions/data/transactions_api.dart';
 import 'package:finbardo/features/transactions/domain/transaction.dart';
@@ -128,9 +131,22 @@ Transaction tx({
 
 /// Returns canned data; records writes.
 class FakeTransactionsApi extends TransactionsApi {
-  FakeTransactionsApi({this.byId = const {}}) : super(Dio());
+  FakeTransactionsApi({
+    this.byId = const {},
+    this.listItems = const [],
+    this.listTotals = const {},
+  }) : super(Dio());
   final Map<String, Transaction> byId;
+  final List<Transaction> listItems;
+  final Map<DateTime, DayTotals> listTotals;
   final writes = <Map<String, dynamic>>[];
+
+  @override
+  Future<TransactionPage> list(
+    TransactionFilters f, {
+    required int page,
+  }) async =>
+      TransactionPage(PageResult(items: listItems, next: null), listTotals);
 
   @override
   Future<Transaction> get(String id) async => byId[id]!;

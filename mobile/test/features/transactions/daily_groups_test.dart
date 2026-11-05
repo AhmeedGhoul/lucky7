@@ -48,9 +48,9 @@ void main() {
         ),
         ['H5', 'a', 'b', 'H4', 'c', 'H3', 'd'],
       );
-      expect((e[0] as DayHeaderEntry).totals.net, dec('69.5'));
-      // A day without Done records shows zero totals.
-      expect((e[5] as DayHeaderEntry).totals.income, Decimal.zero);
+      expect((e[0] as DayHeaderEntry).totals!.net, dec('69.5'));
+      // A day without Done records has no totals (the header hides them).
+      expect((e[5] as DayHeaderEntry).totals, isNull);
     });
 
     test('sorted by amount the list is flat', () {

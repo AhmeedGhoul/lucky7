@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/colors.dart';
 import '../../../core/widgets/money_text.dart';
+import '../../../core/widgets/status_chip.dart';
 import '../domain/transaction.dart';
 
 /// The same icon and color for a transaction type everywhere (list rows, detail header).
@@ -14,6 +15,13 @@ extension TxVisuals on Transaction {
   /// Income green, expense red, refund amber: semantic tokens only.
   Color typeColor(AppColors c) =>
       isRefund ? c.warning : (type == TxType.income ? c.income : c.expense);
+
+  /// Done: the only status with a financial effect.
+  bool get isPosted => status == RecordStatus.done;
+
+  /// The type color when Done, secondary text otherwise (Draft, Pending, reversed).
+  Color typeColorIfPosted(AppColors c) =>
+      isPosted ? typeColor(c) : c.textSecondary;
 }
 
 /// The amount of a transaction, shared by the list row and the detail header so it can
@@ -28,10 +36,12 @@ class TxAmount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Only Done amounts are real money (spec §4.4): Draft / Pending stay neutral.
     final text = MoneyText(
-      tx.signedAmount,
-      signed: !tx.isReversed,
+      tx.isPosted ? tx.signedAmount : tx.amount,
+      signed: tx.isPosted,
       reversed: tx.isReversed,
+      neutral: !tx.isPosted && !tx.isReversed,
       style: style,
     );
     if (context.reduceMotion) return text;

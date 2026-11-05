@@ -41,7 +41,9 @@ sealed class TxListEntry {
 class DayHeaderEntry extends TxListEntry {
   const DayHeaderEntry(this.day, this.totals);
   final DateTime day;
-  final DayTotals totals;
+
+  /// Null when the day has no Done record (the backend sends no totals for it).
+  final DayTotals? totals;
 }
 
 class TxEntry extends TxListEntry {
@@ -62,7 +64,7 @@ List<TxListEntry> groupByDay(
   for (final t in items) {
     if (t.date != current) {
       current = t.date;
-      out.add(DayHeaderEntry(t.date, totals[t.date] ?? DayTotals.zero));
+      out.add(DayHeaderEntry(t.date, totals[t.date]));
     }
     out.add(TxEntry(t));
   }

@@ -22,6 +22,16 @@ import 'transaction_providers.dart';
 import 'tx_labels.dart';
 import 'tx_visuals.dart';
 
+String _sortLabel(AppLocalizations l10n, TxSort s) => switch (s) {
+  TxSort.dateDesc => l10n.sortDateNewest,
+  TxSort.dateAsc => l10n.sortDateOldest,
+  TxSort.amountDesc => l10n.sortAmountHigh,
+  TxSort.amountAsc => l10n.sortAmountLow,
+};
+
+/// Room under the last row so the extended FAB (56 dp + 16 dp margin) never covers it.
+const listBottomPadding = 56.0 + Space.md * 2;
+
 /// The transaction book (spec §4.5): grouped by day with Done-only daily totals,
 /// date chips with previous/next day, filters, search and sort.
 class TransactionsScreen extends ConsumerStatefulWidget {
@@ -75,13 +85,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (final (v, label) in [
-                (TxSort.dateDesc, l10n.sortDateNewest),
-                (TxSort.dateAsc, l10n.sortDateOldest),
-                (TxSort.amountDesc, l10n.sortAmountHigh),
-                (TxSort.amountAsc, l10n.sortAmountLow),
-              ])
-                RadioListTile<TxSort>(value: v, title: Text(label)),
+              for (final v in TxSort.values)
+                RadioListTile<TxSort>(
+                  value: v,
+                  title: Text(_sortLabel(l10n, v)),
+                ),
             ],
           ),
         ),
@@ -106,8 +114,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         title: Text(l10n.tabTransactions),
         actions: [
           IconButton(
-            tooltip: l10n.sortBy,
-            icon: const Icon(Icons.sort),
+            key: const Key('open-sort'),
+            tooltip: l10n.sortTooltip(_sortLabel(l10n, f.sort)),
+            icon: const Icon(Icons.swap_vert),
             onPressed: () => _pickSort(f),
           ),
           IconButton(
@@ -116,7 +125,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             icon: Badge(
               isLabelVisible: f.activeCount > 0,
               label: Text('${f.activeCount}'),
-              child: const Icon(Icons.filter_list),
+              child: const Icon(Icons.tune),
             ),
             onPressed: () async {
               final next = await showFiltersSheet(context, f);
@@ -175,7 +184,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   }
 }
 
-class _DateBar extends StatelessWidget {
+class _DateBar extends StatefulWidget {
   const _DateBar({
     required this.filters,
     required this.onPreset,
@@ -186,7 +195,54 @@ class _DateBar extends StatelessWidget {
   final ValueChanged<int> onShift;
 
   @override
+  State<_DateBar> createState() => _DateBarState();
+}
+
+class _DateBarState extends State<_DateBar> {
+  final _chipKeys = {for (final p in DatePreset.values) p: GlobalKey()};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _reveal(animate: false),
+    );
+  }
+
+  @override
+  void didUpdateWidget(_DateBar old) {
+    super.didUpdateWidget(old);
+    if (old.filters.preset != widget.filters.preset) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+    }
+  }
+
+  /// Scrolls the chip row so the selected chip is fully visible, keeping the row's
+  /// side padding as a margin (the first chip is never cut off).
+  void _reveal({bool animate = true}) {
+    final ctx = _chipKeys[widget.filters.preset]?.currentContext;
+    if (!mounted || ctx == null) return;
+    final duration = animate && !context.reduceMotion
+        ? Motion.medium
+        : Duration.zero;
+    for (final policy in [
+      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    ]) {
+      Scrollable.ensureVisible(
+        ctx,
+        duration: duration,
+        curve: Motion.standard,
+        alignmentPolicy: policy,
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final filters = widget.filters;
+    final onPreset = widget.onPreset;
+    final onShift = widget.onShift;
     final l10n = context.l10n;
     final r = filters.range;
     final label = r.isSingleDay
@@ -197,7 +253,7 @@ class _DateBar extends StatelessWidget {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(
-            horizontal: Space.md,
+            horizontal: Space.sm,
             vertical: Space.xs,
           ),
           child: Row(
@@ -210,7 +266,9 @@ class _DateBar extends StatelessWidget {
                 (DatePreset.custom, l10n.filterCustom),
               ])
                 Padding(
-                  padding: const EdgeInsets.only(right: Space.xs),
+                  key: _chipKeys[p],
+                  // The margin travels with the chip, so ensureVisible keeps it too.
+                  padding: const EdgeInsets.symmetric(horizontal: Space.xxs),
                   child: ChoiceChip(
                     label: Text(text),
                     selected: filters.preset == p,
@@ -271,6 +329,7 @@ class _GroupedList extends ConsumerWidget {
     return PaginatedListView<Transaction>(
       provider: transactionListProvider,
       separator: false,
+      padding: const EdgeInsets.only(bottom: listBottomPadding),
       empty: EmptyState(
         icon: Icons.receipt_long_outlined,
         title: l10n.txEmptyTitle,
@@ -293,12 +352,25 @@ class _GroupedList extends ConsumerWidget {
 class DayHeader extends StatelessWidget {
   const DayHeader(this.day, this.totals, {super.key});
   final DateTime day;
-  final DayTotals totals;
+
+  /// Null = no Done record that day: only the date is shown.
+  final DayTotals? totals;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final c = context.colors;
+    final t = totals;
+    // Only the parts that say something; Net only when there is both money in and out.
+    final parts = t == null
+        ? const <String>[]
+        : [
+            if (t.income != Money.zero) l10n.dayIncome(Money.format(t.income)),
+            if (t.expense != Money.zero)
+              l10n.dayExpense(Money.format(t.expense)),
+            if (t.income != Money.zero && t.expense != Money.zero)
+              l10n.dayNet(Money.format(t.net, signed: true)),
+          ];
     final style = context.text.labelMedium?.copyWith(color: c.textSecondary);
     return Container(
       color: c.surfaceLow,
@@ -312,14 +384,8 @@ class DayHeader extends StatelessWidget {
         spacing: Space.sm,
         children: [
           Text(formatDay(day), style: context.text.titleSmall),
-          Text(
-            [
-              l10n.dayIncome(Money.format(totals.income)),
-              l10n.dayExpense(Money.format(totals.expense)),
-              l10n.dayNet(Money.format(totals.net, signed: true)),
-            ].join(' · '),
-            style: style,
-          ),
+          if (parts.isNotEmpty)
+            Text(parts.join(' · '), key: const Key('day-totals'), style: style),
         ],
       ),
     );
@@ -354,15 +420,15 @@ class TransactionRow extends StatelessWidget {
               width: Sizes.touchTarget - Space.xs,
               height: Sizes.touchTarget - Space.xs,
               decoration: BoxDecoration(
-                color: reversed
-                    ? c.surfaceContainer
-                    : c.tintOf(tx.typeColor(c)),
+                color: tx.isPosted
+                    ? c.tintOf(tx.typeColor(c))
+                    : c.surfaceContainer,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 tx.typeIcon,
                 size: Sizes.iconSm,
-                color: reversed ? c.textSecondary : tx.typeColor(c),
+                color: tx.typeColorIfPosted(c),
               ),
             ),
             const SizedBox(width: Space.sm),

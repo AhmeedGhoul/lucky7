@@ -1353,6 +1353,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'collapsed'**
   String get collapsed;
+
+  /// No description provided for @sortTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort: {sort}'**
+  String sortTooltip(String sort);
 }
 
 class _AppLocalizationsDelegate

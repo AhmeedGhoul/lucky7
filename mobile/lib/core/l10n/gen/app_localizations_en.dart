@@ -724,4 +724,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get collapsed => 'collapsed';
+
+  @override
+  String sortTooltip(String sort) {
+    return 'Sort: $sort';
+  }
 }

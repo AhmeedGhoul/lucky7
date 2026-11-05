@@ -541,5 +541,13 @@
     }
   },
   "expanded": "expanded",
-  "collapsed": "collapsed"
+  "collapsed": "collapsed",
+  "sortTooltip": "Sort: {sort}",
+  "@sortTooltip": {
+    "placeholders": {
+      "sort": {
+        "type": "String"
+      }
+    }
+  }
 }
