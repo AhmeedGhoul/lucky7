@@ -17,6 +17,8 @@ import { remainingToReimburse } from '../treasury/reimbursements';
 import {
   balanceEffects,
   classifyHistoryRow,
+  historySettlement,
+  Settlement,
   PERSON_BALANCE_KEYS,
   PersonBalanceKey,
   PersonBalanceName,
@@ -269,12 +271,21 @@ export class PersonStatementService {
         unsettled: [...unsettled, ...openBalances],
         settled: items.filter((i) => i.status === 'SETTLED'),
       },
-      history: await this.history(personId, range),
+      history: await this.history(personId, range, {
+        balances,
+        expenseStatus: new Map(
+          items.map((i) => [i.transactionId, i.status as Settlement]),
+        ),
+      }),
     };
   }
 
   /** Every journal entry linked to the person in the range, oldest first. */
-  private async history(personId: string, range: { gte?: Date; lte: Date }) {
+  private async history(
+    personId: string,
+    range: { gte?: Date; lte: Date },
+    open: { balances: Balances; expenseStatus: Map<string, Settlement> },
+  ) {
     // Linked records of any status: a VOIDED transaction still shows its posting and reversal.
     const [events, movements] = await Promise.all([
       this.prisma.financialEvent.findMany({
@@ -378,6 +389,10 @@ export class PersonStatementService {
         category,
         amount: fx(sum(entry.lines.map((l) => l.debit))),
         effect: balanceEffects(entry.lines, personId),
+        settlement: historySettlement(kind, {
+          balances: open.balances,
+          personalExpenseStatus: open.expenseStatus.get(entry.sourceId),
+        }),
         hasProof:
           (event?._count.attachments ?? movement?._count.attachments ?? 0) > 0,
       };

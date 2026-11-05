@@ -29,13 +29,16 @@ import 'tx_labels.dart';
 
 /// Create (no [id]) or edit (Draft/Pending only) a transaction (spec §4.1–4.4).
 class TransactionFormScreen extends ConsumerWidget {
-  const TransactionFormScreen({super.key, this.id});
+  const TransactionFormScreen({super.key, this.id, this.person});
   final String? id;
+
+  /// A new transaction with this person prefilled (from a person profile).
+  final PersonRef? person;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    if (id == null) return const TransactionForm();
+    if (id == null) return TransactionForm(person: person);
     final async = ref.watch(transactionDetailProvider(id!));
     return async.when(
       loading: () => Scaffold(
@@ -64,8 +67,12 @@ class TransactionFormScreen extends ConsumerWidget {
 }
 
 class TransactionForm extends ConsumerStatefulWidget {
-  const TransactionForm({super.key, this.initial});
+  const TransactionForm({super.key, this.initial, this.person});
   final Transaction? initial;
+
+  /// Prefill for a new transaction: the person is the payer / payee; an LC member is
+  /// also filled in as the member when the payment source needs one. All stay editable.
+  final PersonRef? person;
 
   @override
   ConsumerState<TransactionForm> createState() => _TransactionFormState();
@@ -85,8 +92,12 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
       widget.initial?.date ?? dayOf(ref.read(clockProvider)());
   late AccountRef? _account = widget.initial?.account;
   late PaymentSource? _source = widget.initial?.paymentSource;
-  late PersonRef? _counterparty = widget.initial?.counterparty;
+  late PersonRef? _counterparty = widget.initial?.counterparty ?? widget.person;
   late PersonRef? _member = widget.initial?.member;
+
+  /// The prefilled LC member, used when the payment source needs a member.
+  PersonRef? get _prefillMember =>
+      widget.person?.isMember == true ? widget.person : null;
   late RecordStatus _status = widget.initial?.status ?? RecordStatus.draft;
   late UserRef? _responsible = widget.initial?.responsibleUser;
 
@@ -113,13 +124,17 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
     if (_source != null && !PaymentSource.allowedFor(t).contains(_source)) {
       _source = null;
     }
-    _counterparty = null;
+    _counterparty = widget.person;
     _member = null;
   });
 
   void _setSource(PaymentSource? s) => setState(() {
     _source = s;
-    if (s == null || !s.needsMember) _member = null;
+    if (s == null || !s.needsMember) {
+      _member = null;
+    } else {
+      _member ??= _prefillMember;
+    }
   });
 
   // Picker validation (the text fields use their own validators).

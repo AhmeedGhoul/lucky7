@@ -20,7 +20,9 @@ import 'package:finbardo/features/treasury/presentation/reconciliation_screens.d
 import 'package:finbardo/features/treasury/presentation/reimbursement_form_screen.dart';
 import 'package:finbardo/features/treasury/presentation/treasury_screen.dart';
 import 'package:finbardo/features/more/presentation/more_screen.dart';
+import 'package:finbardo/features/people/data/people_api.dart';
 import 'package:finbardo/features/people/presentation/people_screen.dart';
+import 'package:finbardo/features/people/presentation/person_profile_screen.dart';
 import 'package:finbardo/features/transactions/data/transactions_api.dart';
 import 'package:finbardo/features/transactions/domain/transaction.dart';
 import 'package:finbardo/features/transactions/presentation/transaction_detail_screen.dart';
@@ -31,6 +33,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../features/people/fixtures.dart';
 import '../features/transactions/fixtures.dart';
 import '../features/treasury/fixtures.dart';
 import 'layout_checks.dart';
@@ -148,6 +151,7 @@ List<Override> overridesFor({FakeTreasuryApi? treasury, User user = vp}) => [
           balances: balancesJson(suspense: '25.000', loans: '1000.000'),
         ),
   ),
+  peopleApiProvider.overrideWithValue(FakePeopleApi()),
   currentUserProvider.overrideWithValue(user),
   isVpProvider.overrideWithValue(user.isVp),
   clockProvider.overrideWithValue(() => DateTime(2026, 11, 5, 10)),
@@ -188,6 +192,8 @@ void main() {
     'detail Reversed': const TransactionDetailScreen(id: 'rev'),
     'transaction form': const TransactionForm(),
     'People': const PeopleScreen(),
+    'person profile (open balances)': const PersonProfileScreen(id: 'p-hamza'),
+    'person profile (all settled)': const PersonProfileScreen(id: 'p-dar'),
     'More': const MoreScreen(),
   };
 
@@ -374,6 +380,11 @@ void main() {
     'movement reverse sheet': (
       const MovementDetailScreen(id: 'mv-transfer'),
       tap('mv-reverse'),
+    ),
+    'add person sheet': (const PeopleScreen(), tap('people-add')),
+    'edit person sheet': (
+      const PersonProfileScreen(id: 'p-hamza'),
+      tap('person-edit'),
     ),
     'confirm shortage sheet': (
       const ReconciliationDetailScreen(id: 'rec-1'),

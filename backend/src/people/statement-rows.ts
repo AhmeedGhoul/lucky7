@@ -140,3 +140,41 @@ export function balanceEffects(
     Object.entries(out).map(([k, v]) => [k, v.toFixed(3)]),
   ) as Record<PersonBalanceName, string>;
 }
+
+export type Settlement = 'SETTLED' | 'UNSETTLED' | 'PARTIAL';
+
+/**
+ * Pure (assumption A7): whether a history row is still open.
+ * - A personal expense uses its own reimbursement status.
+ * - Rows that feed held funds, an advance or a loan stay UNSETTLED while that balance is non-zero.
+ * - Plain payer/payee rows are settled when they post.
+ */
+export function historySettlement(
+  kind: HistoryKind,
+  ctx: {
+    personalExpenseStatus?: Settlement;
+    balances: Record<PersonBalanceName, Prisma.Decimal>;
+  },
+): Settlement {
+  const open = (b: PersonBalanceName): Settlement =>
+    ctx.balances[b].isZero() ? 'SETTLED' : 'UNSETTLED';
+  switch (kind) {
+    case 'PAID_PERSONALLY':
+      return ctx.personalExpenseStatus ?? 'SETTLED';
+    case 'REIMBURSED':
+      return open('owedForPersonalExpenses');
+    case 'COLLECTED_FOR_LC':
+    case 'SPENT_FROM_HELD_FUNDS':
+    case 'HANDED_OVER':
+      return open('memberHeldFunds');
+    case 'ADVANCE_RECEIVED':
+    case 'ADVANCE_RETURNED':
+    case 'SPENT_FROM_ADVANCE':
+      return open('advancesOutstanding');
+    case 'LOAN_GIVEN':
+    case 'LOAN_REPAID':
+      return open('loanOwedByLc');
+    default:
+      return 'SETTLED';
+  }
+}

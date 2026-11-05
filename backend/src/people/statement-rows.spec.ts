@@ -10,6 +10,7 @@ import {
   balanceEffects,
   classifyHistoryRow,
   HistorySource,
+  historySettlement,
 } from './statement-rows';
 
 const tx = (
@@ -132,5 +133,39 @@ describe('balanceEffects', () => {
         'sara',
       ).memberHeldFunds,
     ).toBe('0.000');
+  });
+});
+
+describe('historySettlement', () => {
+  const zero = new Prisma.Decimal(0);
+  const balances = {
+    memberHeldFunds: new Prisma.Decimal('50'),
+    advancesOutstanding: zero,
+    owedForPersonalExpenses: zero,
+    loanOwedByLc: new Prisma.Decimal('100'),
+  };
+  it('personal expense follows its reimbursement status', () => {
+    expect(
+      historySettlement('PAID_PERSONALLY', {
+        balances,
+        personalExpenseStatus: 'PARTIAL',
+      }),
+    ).toBe('PARTIAL');
+  });
+  it('held-funds rows stay open while funds are held', () => {
+    expect(historySettlement('COLLECTED_FOR_LC', { balances })).toBe(
+      'UNSETTLED',
+    );
+    expect(historySettlement('HANDED_OVER', { balances })).toBe('UNSETTLED');
+  });
+  it('advance rows are settled when no advance is open', () => {
+    expect(historySettlement('ADVANCE_RECEIVED', { balances })).toBe('SETTLED');
+  });
+  it('loan rows stay open while the LC owes the loan', () => {
+    expect(historySettlement('LOAN_GIVEN', { balances })).toBe('UNSETTLED');
+  });
+  it('plain payer/payee rows are settled', () => {
+    expect(historySettlement('PAID_TO_LC', { balances })).toBe('SETTLED');
+    expect(historySettlement('PAID_BY_LC', { balances })).toBe('SETTLED');
   });
 });

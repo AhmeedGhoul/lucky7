@@ -91,6 +91,25 @@ data source.
 **Configurable via:** a data-source setting (CSV import now, API later) that feeds one shared sync service.
 **Status:** Assumed, to confirm.
 
+### A7. Settled / unsettled status of a person's history row (spec §5.1)
+**Assumption:** each history row carries a `settlement` status computed by the backend:
+a personal-funds expense uses its own reimbursement status (Settled / Partly settled / Unsettled);
+rows that feed member-held funds (collected income, spending from held funds, handovers), an advance
+(advance, spending from it, return) or a loan stay Unsettled while that balance is non-zero for the
+person, and become Settled when it is back to zero; plain payer / payee rows are Settled when they post.
+**Why:** §5.1 asks for settled and unsettled items in the history; held funds and advances are pooled
+balances, so there is no per-row matching to rely on.
+**Status:** Assumed, to confirm.
+
+### A8. "Owed by the person" on the profile (spec §5.1)
+**Assumption:** the ledger has no separate receivable from a person: what a person owes the LC is the
+LC money they hold (pending handover) plus their outstanding advance. The profile shows these as two
+labeled cards under "Owed to the LC", and the amounts the LC owes them (personal expenses to reimburse,
+loans to repay) as separate cards under "Owed by the LC". The two sides are never netted. Zero cards are
+hidden; when all are zero the profile shows "All settled".
+**Why:** §5.1 "show amounts owed by the person and owed to the person separately".
+**Status:** Assumed, to confirm.
+
 ## Open questions
 
 ### Q1. National Committee payments

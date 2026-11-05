@@ -14,6 +14,8 @@ import {
   UpdatePersonDto,
 } from './dto/people.dto';
 import { PersonStatementService } from './person-statement.service';
+import { toListBalances } from './list-balances';
+import { PERSON_BALANCE_KEYS } from './statement-rows';
 
 const ENTITY = 'Person';
 
@@ -65,8 +67,12 @@ export class PeopleService {
         take: query.pageSize,
       }),
     ]);
+    const balances = await this.listBalances(rows.map((r) => r.id));
     return {
-      items: rows.map(toView),
+      items: rows.map((r) => ({
+        ...toView(r),
+        openBalances: balances.get(r.id),
+      })),
       page: query.page,
       pageSize: query.pageSize,
       total,
@@ -182,6 +188,34 @@ export class PeopleService {
         tx,
       );
     });
+  }
+
+  /** Open balances for a page of people (badge only), from journal lines, in one grouped query. */
+  private async listBalances(ids: string[]) {
+    if (ids.length === 0) return toListBalances([], []);
+    const accounts = await this.prisma.chartOfAccount.findMany({
+      where: { systemKey: { in: Object.keys(PERSON_BALANCE_KEYS) } },
+      select: { id: true, systemKey: true, normalBalance: true },
+    });
+    const byId = new Map(accounts.map((a) => [a.id, a]));
+    const grouped = await this.prisma.journalLine.groupBy({
+      by: ['personId', 'accountId'],
+      where: { personId: { in: ids }, accountId: { in: [...byId.keys()] } },
+      _sum: { debit: true, credit: true },
+    });
+    return toListBalances(
+      ids,
+      grouped.map((g) => {
+        const a = byId.get(g.accountId)!;
+        return {
+          personId: g.personId,
+          systemKey: a.systemKey,
+          normalBalance: a.normalBalance,
+          debit: g._sum.debit,
+          credit: g._sum.credit,
+        };
+      }),
+    );
   }
 
   /** Names of the person's non-zero balances (things that must be settled first). */

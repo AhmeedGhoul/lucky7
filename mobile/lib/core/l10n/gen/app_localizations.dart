@@ -2517,6 +2517,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{Nobody} =1{1 person} other{{count} people}}'**
   String trPeopleCount(int count);
+
+  /// No description provided for @peopleTabMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'LC Members'**
+  String get peopleTabMembers;
+
+  /// No description provided for @peopleTabOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Other Persons'**
+  String get peopleTabOthers;
+
+  /// No description provided for @peopleAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add person'**
+  String get peopleAdd;
+
+  /// No description provided for @peopleEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No people yet'**
+  String get peopleEmptyTitle;
+
+  /// No description provided for @peopleEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add someone with the Add person button.'**
+  String get peopleEmptyBody;
+
+  /// No description provided for @peopleNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody matches your search'**
+  String get peopleNoMatch;
+
+  /// No description provided for @badgeHolds.
+  ///
+  /// In en, this message translates to:
+  /// **'Holds LC money'**
+  String get badgeHolds;
+
+  /// No description provided for @badgeAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Has an advance'**
+  String get badgeAdvance;
+
+  /// No description provided for @badgeLcOwes.
+  ///
+  /// In en, this message translates to:
+  /// **'LC owes them'**
+  String get badgeLcOwes;
+
+  /// No description provided for @personEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit person'**
+  String get personEdit;
+
+  /// No description provided for @personNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New person'**
+  String get personNew;
+
+  /// No description provided for @personName.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get personName;
+
+  /// No description provided for @personNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name'**
+  String get personNameRequired;
+
+  /// No description provided for @personType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get personType;
+
+  /// No description provided for @personEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email (optional)'**
+  String get personEmail;
+
+  /// No description provided for @personEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email'**
+  String get personEmailInvalid;
+
+  /// No description provided for @personPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone (optional)'**
+  String get personPhone;
+
+  /// No description provided for @personSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get personSave;
+
+  /// No description provided for @personSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Person saved'**
+  String get personSaved;
+
+  /// No description provided for @personContactNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No contact details'**
+  String get personContactNone;
+
+  /// No description provided for @stmtOwedToLc.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed to the LC'**
+  String get stmtOwedToLc;
+
+  /// No description provided for @stmtOwedByLc.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed by the LC'**
+  String get stmtOwedByLc;
+
+  /// No description provided for @stmtHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'LC money held, pending handover'**
+  String get stmtHeld;
+
+  /// No description provided for @stmtAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance outstanding'**
+  String get stmtAdvance;
+
+  /// No description provided for @stmtLcOwes.
+  ///
+  /// In en, this message translates to:
+  /// **'The LC owes this person'**
+  String get stmtLcOwes;
+
+  /// No description provided for @stmtLoan.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan the LC must repay'**
+  String get stmtLoan;
+
+  /// No description provided for @stmtAllSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'All settled'**
+  String get stmtAllSettled;
+
+  /// No description provided for @stmtAllSettledBody.
+  ///
+  /// In en, this message translates to:
+  /// **'No LC money held, no open advance, and nothing owed either way.'**
+  String get stmtAllSettledBody;
+
+  /// No description provided for @stmtTotals.
+  ///
+  /// In en, this message translates to:
+  /// **'Totals'**
+  String get stmtTotals;
+
+  /// No description provided for @stmtPaidToLc.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid to the LC'**
+  String get stmtPaidToLc;
+
+  /// No description provided for @stmtReceivedFromLc.
+  ///
+  /// In en, this message translates to:
+  /// **'Received from the LC'**
+  String get stmtReceivedFromLc;
+
+  /// No description provided for @stmtPaidPersonally.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid personally for the LC'**
+  String get stmtPaidPersonally;
+
+  /// No description provided for @stmtHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get stmtHistory;
+
+  /// No description provided for @stmtFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get stmtFilterAll;
+
+  /// No description provided for @stmtFilterSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled'**
+  String get stmtFilterSettled;
+
+  /// No description provided for @stmtFilterUnsettled.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsettled'**
+  String get stmtFilterUnsettled;
+
+  /// No description provided for @stmtNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get stmtNoHistory;
+
+  /// No description provided for @stmtSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled'**
+  String get stmtSettled;
+
+  /// No description provided for @stmtUnsettled.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsettled'**
+  String get stmtUnsettled;
+
+  /// No description provided for @stmtPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly settled'**
+  String get stmtPartial;
+
+  /// No description provided for @stmtReversal.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversal'**
+  String get stmtReversal;
+
+  /// No description provided for @stmtNewTransaction.
+  ///
+  /// In en, this message translates to:
+  /// **'New transaction'**
+  String get stmtNewTransaction;
+
+  /// No description provided for @stmtActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick actions'**
+  String get stmtActions;
+
+  /// No description provided for @stmtReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Balances are computed from posted records and can\'t be edited by hand.'**
+  String get stmtReadOnly;
 }
 
 class _AppLocalizationsDelegate

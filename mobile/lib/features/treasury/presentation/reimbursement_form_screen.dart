@@ -31,7 +31,10 @@ import 'treasury_widgets.dart';
 /// Reimburse a member for expenses they paid personally (spec §5.2 step 5): pick the member,
 /// tick the expense(s), choose where the money comes from. No new expense is recorded.
 class ReimbursementFormScreen extends ConsumerStatefulWidget {
-  const ReimbursementFormScreen({super.key});
+  const ReimbursementFormScreen({super.key, this.member});
+
+  /// Preselected member (from a person profile).
+  final PersonRef? member;
 
   @override
   ConsumerState<ReimbursementFormScreen> createState() =>
@@ -40,7 +43,7 @@ class ReimbursementFormScreen extends ConsumerStatefulWidget {
 
 class _ReimbursementFormState extends ConsumerState<ReimbursementFormScreen> {
   final _formKey = GlobalKey<FormState>();
-  PersonRef? _member;
+  late PersonRef? _member = widget.member;
   Location? _from;
   late final DateTime _date = dayOf(ref.read(clockProvider)());
 

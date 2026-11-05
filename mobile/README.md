@@ -95,6 +95,6 @@ portrait and landscape**.
   Covered today: bottom bar, Login (+ expired banner), Splash, Home, Transactions list, transaction
   detail (Draft, Done, Reversed), transaction form, Treasury (data, empty), location detail (VP, FM),
   every operation form, reimbursement form, movement detail (normal, reversed), reconciliation list /
-  form / detail (open, confirmed, FM), People, More, Users, Design system, and the filters, sort,
+  form / detail (open, confirmed, FM), People, person profile (open balances, all settled), More, Users, Design system, and the filters, sort,
   reverse, Mark-as-Done, account-picker, person-picker, member-positions, location-picker,
-  member-picker, operation-confirm, movement-reverse and confirm-shortage sheets.
+  member-picker, operation-confirm, movement-reverse, confirm-shortage, add-person and edit-person sheets.

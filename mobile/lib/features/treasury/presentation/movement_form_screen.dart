@@ -31,8 +31,18 @@ import 'treasury_widgets.dart';
 /// Transfer, deposit, withdrawal, handover, advance, advance settlement and opening balance
 /// (spec §5.3–5.4, §6.1–6.2). Reimbursements have their own form (they link expenses).
 class MovementFormScreen extends ConsumerStatefulWidget {
-  const MovementFormScreen({super.key, required this.kind, this.location});
+  const MovementFormScreen({
+    super.key,
+    required this.kind,
+    this.location,
+    this.person,
+    this.personLimit,
+  });
   final OperationKind kind;
+
+  /// Preselected member (from a person profile), and what they hold / have open.
+  final PersonRef? person;
+  final Decimal? personLimit;
 
   /// Prefilled location (e.g. opening balance from a location screen).
   final Location? location;
@@ -55,10 +65,10 @@ class _MovementFormState extends ConsumerState<MovementFormScreen> {
   late Location? _location = widget.location;
   Location? _counter;
   OperationNature? _nature;
-  PersonRef? _person;
+  late PersonRef? _person = widget.person;
 
   /// What the picked member holds / has open (handover, advance settlement).
-  Decimal? _limit;
+  late Decimal? _limit = widget.personLimit;
 
   bool _submitted = false;
   bool _sending = false;

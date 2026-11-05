@@ -11,6 +11,7 @@ import '../../features/design_system/presentation/design_system_screen.dart';
 import '../../features/more/presentation/more_screen.dart';
 import '../../features/more/presentation/users_screen.dart';
 import '../../features/people/presentation/people_screen.dart';
+import '../../features/people/presentation/person_profile_screen.dart';
 import '../../features/transactions/presentation/transaction_detail_screen.dart';
 import '../../features/transactions/presentation/transaction_form_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
@@ -22,7 +23,6 @@ import '../../features/treasury/presentation/movement_detail_screen.dart';
 import '../../features/treasury/presentation/movement_form_screen.dart';
 import '../../features/treasury/presentation/reconciliation_screens.dart';
 import '../../features/treasury/presentation/reimbursement_form_screen.dart';
-import '../widgets/placeholder_screen.dart';
 import 'app_shell.dart';
 import 'guards.dart';
 import 'routes.dart';
@@ -75,8 +75,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'new',
                     parentNavigatorKey: _rootKey,
-                    pageBuilder: (_, s) =>
-                        fadeThroughPage(s, const TransactionFormScreen()),
+                    pageBuilder: (_, s) => fadeThroughPage(
+                      s,
+                      TransactionFormScreen(
+                        person: s.extra is PersonPrefill
+                            ? (s.extra! as PersonPrefill).person.ref
+                            : null,
+                      ),
+                    ),
                   ),
                   GoRoute(
                     path: ':id',
@@ -126,13 +132,21 @@ final routerProvider = Provider<GoRouter>((ref) {
                       final location = Location.tryApi(
                         s.uri.queryParameters['location'],
                       );
+                      // From a person profile: that person is preselected.
+                      final prefill = s.extra is PersonPrefill
+                          ? s.extra! as PersonPrefill
+                          : null;
                       return fadeThroughPage(
                         s,
                         kind == OperationKind.reimbursement
-                            ? const ReimbursementFormScreen()
+                            ? ReimbursementFormScreen(
+                                member: prefill?.person.ref,
+                              )
                             : MovementFormScreen(
                                 kind: kind,
                                 location: location,
+                                person: prefill?.person.ref,
+                                personLimit: prefill?.limit,
                               ),
                       );
                     },
@@ -187,10 +201,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: ':id',
                     pageBuilder: (context, s) => fadeThroughPage(
                       s,
-                      PlaceholderScreen.detail(
-                        kind: PlaceholderKind.person,
-                        id: s.pathParameters['id']!,
-                      ),
+                      PersonProfileScreen(id: s.pathParameters['id']!),
                     ),
                   ),
                 ],

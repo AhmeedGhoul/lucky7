@@ -1422,4 +1422,138 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get peopleTabMembers => 'LC Members';
+
+  @override
+  String get peopleTabOthers => 'Other Persons';
+
+  @override
+  String get peopleAdd => 'Add person';
+
+  @override
+  String get peopleEmptyTitle => 'No people yet';
+
+  @override
+  String get peopleEmptyBody => 'Add someone with the Add person button.';
+
+  @override
+  String get peopleNoMatch => 'Nobody matches your search';
+
+  @override
+  String get badgeHolds => 'Holds LC money';
+
+  @override
+  String get badgeAdvance => 'Has an advance';
+
+  @override
+  String get badgeLcOwes => 'LC owes them';
+
+  @override
+  String get personEdit => 'Edit person';
+
+  @override
+  String get personNew => 'New person';
+
+  @override
+  String get personName => 'Full name';
+
+  @override
+  String get personNameRequired => 'Enter a name';
+
+  @override
+  String get personType => 'Type';
+
+  @override
+  String get personEmail => 'Email (optional)';
+
+  @override
+  String get personEmailInvalid => 'Enter a valid email';
+
+  @override
+  String get personPhone => 'Phone (optional)';
+
+  @override
+  String get personSave => 'Save';
+
+  @override
+  String get personSaved => 'Person saved';
+
+  @override
+  String get personContactNone => 'No contact details';
+
+  @override
+  String get stmtOwedToLc => 'Owed to the LC';
+
+  @override
+  String get stmtOwedByLc => 'Owed by the LC';
+
+  @override
+  String get stmtHeld => 'LC money held, pending handover';
+
+  @override
+  String get stmtAdvance => 'Advance outstanding';
+
+  @override
+  String get stmtLcOwes => 'The LC owes this person';
+
+  @override
+  String get stmtLoan => 'Loan the LC must repay';
+
+  @override
+  String get stmtAllSettled => 'All settled';
+
+  @override
+  String get stmtAllSettledBody =>
+      'No LC money held, no open advance, and nothing owed either way.';
+
+  @override
+  String get stmtTotals => 'Totals';
+
+  @override
+  String get stmtPaidToLc => 'Paid to the LC';
+
+  @override
+  String get stmtReceivedFromLc => 'Received from the LC';
+
+  @override
+  String get stmtPaidPersonally => 'Paid personally for the LC';
+
+  @override
+  String get stmtHistory => 'History';
+
+  @override
+  String get stmtFilterAll => 'All';
+
+  @override
+  String get stmtFilterSettled => 'Settled';
+
+  @override
+  String get stmtFilterUnsettled => 'Unsettled';
+
+  @override
+  String get stmtNoHistory => 'Nothing here yet';
+
+  @override
+  String get stmtSettled => 'Settled';
+
+  @override
+  String get stmtUnsettled => 'Unsettled';
+
+  @override
+  String get stmtPartial => 'Partly settled';
+
+  @override
+  String get stmtReversal => 'Reversal';
+
+  @override
+  String get stmtNewTransaction => 'New transaction';
+
+  @override
+  String get stmtActions => 'Quick actions';
+
+  @override
+  String get stmtReadOnly =>
+      'Balances are computed from posted records and can\'t be edited by hand.';
 }
