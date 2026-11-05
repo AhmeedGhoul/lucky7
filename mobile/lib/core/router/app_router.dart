@@ -11,6 +11,8 @@ import '../../features/design_system/presentation/design_system_screen.dart';
 import '../../features/more/presentation/more_screen.dart';
 import '../../features/more/presentation/users_screen.dart';
 import '../../features/people/presentation/people_screen.dart';
+import '../../features/transactions/presentation/transaction_detail_screen.dart';
+import '../../features/transactions/presentation/transaction_form_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
 import '../../features/treasury/presentation/treasury_screen.dart';
 import '../widgets/placeholder_screen.dart';
@@ -62,15 +64,29 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: Routes.transactions,
                 pageBuilder: (_, s) => tabPage(s, const TransactionsScreen()),
                 routes: [
+                  // Before ':id', so "new" is not read as an id.
+                  GoRoute(
+                    path: 'new',
+                    parentNavigatorKey: _rootKey,
+                    pageBuilder: (_, s) =>
+                        fadeThroughPage(s, const TransactionFormScreen()),
+                  ),
                   GoRoute(
                     path: ':id',
                     pageBuilder: (context, s) => fadeThroughPage(
                       s,
-                      PlaceholderScreen.detail(
-                        kind: PlaceholderKind.transaction,
-                        id: s.pathParameters['id']!,
-                      ),
+                      TransactionDetailScreen(id: s.pathParameters['id']!),
                     ),
+                    routes: [
+                      GoRoute(
+                        path: 'edit',
+                        parentNavigatorKey: _rootKey,
+                        pageBuilder: (_, s) => fadeThroughPage(
+                          s,
+                          TransactionFormScreen(id: s.pathParameters['id']),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

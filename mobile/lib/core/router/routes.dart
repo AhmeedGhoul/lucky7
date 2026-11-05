@@ -4,7 +4,9 @@ abstract final class Routes {
   static const login = '/login';
   static const dashboard = '/dashboard';
   static const transactions = '/transactions';
+  static const transactionNew = '/transactions/new';
   static String transaction(String id) => '/transactions/$id';
+  static String transactionEdit(String id) => '/transactions/$id/edit';
   static const treasury = '/treasury';
   static const people = '/people';
   static String person(String id) => '/people/$id';

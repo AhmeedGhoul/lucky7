@@ -128,6 +128,9 @@ class AppColors extends ThemeExtension<AppColors> {
     skeleton: Color(0xFF252D3A),
   );
 
+  /// A subtle background tint of [c] over [surface] (hero headers, banners).
+  Color tintOf(Color c) => Color.alphaBlend(c.withValues(alpha: 0.12), surface);
+
   /// Every (foreground, background, minimum ratio) pair the UI uses. Tested for contrast.
   List<(String, Color, Color, double)> get usedPairs => [
     ('onPrimary/primary (button text)', onPrimary, primary, 4.5),
@@ -150,6 +153,17 @@ class AppColors extends ThemeExtension<AppColors> {
       ('info', info, bg, 4.5),
       ('brand (large text / icons)', brand, bg, 3),
       ('outline (field borders)', outline, bg, 3),
+    ],
+    // Tinted hero headers (income / expense / refund) and the reversal banner.
+    for (final (name, accent) in [
+      ('income', income),
+      ('expense', expense),
+      ('warning', warning),
+      ('error', error),
+    ]) ...[
+      ('textPrimary on $name tint', textPrimary, tintOf(accent), 4.5),
+      ('textSecondary on $name tint', textSecondary, tintOf(accent), 4.5),
+      ('$name on $name tint', accent, tintOf(accent), 4.5),
     ],
   ];
 

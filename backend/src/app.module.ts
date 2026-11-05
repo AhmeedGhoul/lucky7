@@ -8,6 +8,7 @@ import { AuthModule } from './auth/auth.module';
 import { ApiThrottlerGuard } from './auth/guards/api-throttler.guard';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
+import { ChartOfAccountsModule } from './chart-of-accounts/chart-of-accounts.module';
 import { ClockModule } from './common/clock';
 import { validateEnv } from './config/env.validation';
 import { HealthModule } from './health/health.module';
@@ -41,6 +42,7 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     LedgerModule,
     TransactionsModule,
+    ChartOfAccountsModule,
     TreasuryModule,
     PeopleModule,
     SemestersModule,

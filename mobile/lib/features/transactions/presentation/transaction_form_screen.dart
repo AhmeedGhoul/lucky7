@@ -1,0 +1,501 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/l10n/l10n.dart';
+import '../../../core/money/money.dart';
+import '../../../core/router/routes.dart';
+import '../../../core/theme/theme_context.dart';
+import '../../../core/theme/tokens/dimens.dart';
+import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_text_field.dart';
+import '../../../core/widgets/error_text.dart';
+import '../../../core/widgets/feedback.dart';
+import '../../../core/widgets/money_input.dart';
+import '../../../core/widgets/states.dart';
+import '../../../core/widgets/status_chip.dart';
+import '../../auth/presentation/session_controller.dart';
+import '../data/transactions_api.dart';
+import '../domain/dates.dart';
+import '../domain/money_impact.dart';
+import '../domain/transaction.dart';
+import 'pickers.dart';
+import 'transaction_providers.dart';
+import 'tx_labels.dart';
+
+/// Create (no [id]) or edit (Draft/Pending only) a transaction (spec §4.1–4.4).
+class TransactionFormScreen extends ConsumerWidget {
+  const TransactionFormScreen({super.key, this.id});
+  final String? id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    if (id == null) return const TransactionForm();
+    final async = ref.watch(transactionDetailProvider(id!));
+    return async.when(
+      loading: () => Scaffold(
+        appBar: AppBar(title: Text(l10n.txEdit)),
+        body: const SkeletonList(count: 6),
+      ),
+      error: (e, _) => Scaffold(
+        appBar: AppBar(title: Text(l10n.txEdit)),
+        body: ErrorState(
+          error: e,
+          onRetry: () => ref.invalidate(transactionDetailProvider(id!)),
+        ),
+      ),
+      data: (tx) => tx.isEditable
+          ? TransactionForm(initial: tx)
+          : Scaffold(
+              appBar: AppBar(title: Text(l10n.txEdit)),
+              body: EmptyState(
+                icon: Icons.lock_outline,
+                title: l10n.txNotEditable,
+                message: l10n.txNotEditableBody,
+              ),
+            ),
+    );
+  }
+}
+
+class TransactionForm extends ConsumerStatefulWidget {
+  const TransactionForm({super.key, this.initial});
+  final Transaction? initial;
+
+  @override
+  ConsumerState<TransactionForm> createState() => _TransactionFormState();
+}
+
+class _TransactionFormState extends ConsumerState<TransactionForm> {
+  final _formKey = GlobalKey<FormState>();
+  late final _amount = TextEditingController(
+    text: widget.initial == null ? '' : Money.toApi(widget.initial!.amount),
+  );
+  late final _description = TextEditingController(
+    text: widget.initial?.description ?? '',
+  );
+
+  late TxType _type = widget.initial?.type ?? TxType.income;
+  late DateTime _date =
+      widget.initial?.date ?? dayOf(ref.read(clockProvider)());
+  late AccountRef? _account = widget.initial?.account;
+  late PaymentSource? _source = widget.initial?.paymentSource;
+  late PersonRef? _counterparty = widget.initial?.counterparty;
+  late PersonRef? _member = widget.initial?.member;
+  late RecordStatus _status = widget.initial?.status ?? RecordStatus.draft;
+  late UserRef? _responsible = widget.initial?.responsibleUser;
+
+  bool _submitted = false;
+  bool _saving = false;
+  String? _serverError;
+
+  bool get _editing => widget.initial != null;
+  bool get _refund => _type == TxType.income && (_account?.isRefund ?? false);
+  bool get _done => _status == RecordStatus.done;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  void _setType(TxType t) => setState(() {
+    if (t == _type) return;
+    _type = t;
+    // The account list and the people fields depend on the type.
+    _account = null;
+    if (_source != null && !PaymentSource.allowedFor(t).contains(_source)) {
+      _source = null;
+    }
+    _counterparty = null;
+    _member = null;
+  });
+
+  void _setSource(PaymentSource? s) => setState(() {
+    _source = s;
+    if (s == null || !s.needsMember) _member = null;
+  });
+
+  // Picker validation (the text fields use their own validators).
+  String? get _accountError =>
+      _submitted && _account == null ? context.l10n.txAccountRequired : null;
+  String? get _sourceError => _submitted && _done && _source == null
+      ? context.l10n.txSourceRequired
+      : null;
+  String? get _counterpartyError => _submitted && _done && _counterparty == null
+      ? context.l10n.txPersonRequired
+      : null;
+  String? get _memberError =>
+      _submitted && _done && (_source?.needsMember ?? false) && _member == null
+      ? context.l10n.txMemberRequired
+      : null;
+
+  bool get _pickersValid =>
+      _account != null &&
+      (!_done ||
+          (_source != null &&
+              _counterparty != null &&
+              (!_source!.needsMember || _member != null)));
+
+  Map<String, dynamic> _body(String? myId) {
+    final income = _type == TxType.income;
+    final initial = widget.initial;
+    final body = <String, dynamic>{
+      if (!_editing) 'type': _type.apiValue,
+      'amount': Money.toApi(Money.tryParseInput(_amount.text)!),
+      'date': toApiDate(_date),
+      'accountId': _account!.id,
+      'description': _description.text.trim().isEmpty
+          ? null
+          : _description.text.trim(),
+      'paymentSource': _source?.apiValue,
+      income ? 'payerId' : 'payeeId': _counterparty?.id,
+      income ? 'receivedByMemberId' : 'paidByMemberId': _member?.id,
+      'status': _status.apiValue,
+    };
+    // Only VP Finance may change it; the backend refuses (and audits) anything else.
+    final responsibleId = _responsible?.id;
+    final defaultId = initial?.responsibleUser.id ?? myId;
+    if (ref.read(isVpProvider) &&
+        responsibleId != null &&
+        responsibleId != defaultId) {
+      body['responsibleUserId'] = responsibleId;
+    }
+    if (!_editing) body.removeWhere((_, v) => v == null);
+    return body;
+  }
+
+  Future<void> _save() async {
+    setState(() {
+      _submitted = true;
+      _serverError = null;
+    });
+    final fieldsOk = _formKey.currentState!.validate();
+    if (!fieldsOk || !_pickersValid) return;
+    final l10n = context.l10n;
+
+    if (_done) {
+      final impact = moneyImpact(
+        type: _type,
+        amount: Money.tryParseInput(_amount.text)!,
+        account: _account!,
+        source: _source,
+        memberName: _member?.fullName,
+      );
+      final ok = await showConfirmSheet(
+        context,
+        title: l10n.txMarkDoneTitle,
+        message: l10n.txMarkDoneBody(l10n.impactText(impact)),
+        confirmLabel: l10n.txMarkDone,
+      );
+      if (!ok || !mounted) return;
+    }
+
+    setState(() => _saving = true);
+    final api = ref.read(transactionsApiProvider);
+    final me = ref.read(currentUserProvider);
+    try {
+      final saved = _editing
+          ? await api.update(widget.initial!.id, _body(me?.id))
+          : await api.create(_body(me?.id));
+      if (!mounted) return;
+      refreshTransactions(ref, saved.id);
+      AppSnackbar.success(context, l10n.txSaved);
+      if (_editing) {
+        context.pop();
+      } else {
+        context.pushReplacement(Routes.transaction(saved.id));
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _serverError = appExceptionMessage(l10n, e);
+      });
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final d = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (d != null) setState(() => _date = dayOf(d));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final isVp = ref.watch(isVpProvider);
+    final me = ref.watch(currentUserProvider);
+    final responsible =
+        _responsible ??
+        (me == null ? null : UserRef(id: me.id, fullName: me.fullName));
+
+    return Scaffold(
+      appBar: AppBar(title: Text(_editing ? l10n.txEdit : l10n.txNew)),
+      body: SafeArea(
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(Space.md),
+            children: [
+              if (_serverError != null) ...[
+                _ErrorBanner(_serverError!),
+                const SizedBox(height: Space.md),
+              ],
+              SegmentedButton<TxType>(
+                key: const Key('tx-type'),
+                segments: [
+                  ButtonSegment(
+                    value: TxType.income,
+                    label: Text(l10n.txTypeIncome),
+                    icon: const Icon(Icons.south_west),
+                  ),
+                  ButtonSegment(
+                    value: TxType.expense,
+                    label: Text(l10n.txTypeExpense),
+                    icon: const Icon(Icons.north_east),
+                  ),
+                ],
+                selected: {_type},
+                onSelectionChanged: _editing ? null : (s) => _setType(s.first),
+              ),
+              const SizedBox(height: Space.md),
+              MoneyInput(key: const Key('tx-amount'), controller: _amount),
+              const SizedBox(height: Space.md),
+              _PickerField(
+                key: const Key('tx-date'),
+                label: l10n.txDate,
+                value: formatDay(_date),
+                icon: Icons.calendar_today_outlined,
+                onTap: _pickDate,
+              ),
+              const SizedBox(height: Space.md),
+              _PickerField(
+                key: const Key('tx-account'),
+                label: l10n.txAccount,
+                value: _account?.shortName,
+                helper: _refund ? l10n.txRefund : null,
+                error: _accountError,
+                icon: Icons.account_tree_outlined,
+                onTap: () async {
+                  final a = await pickAccount(context, _type);
+                  if (a != null) setState(() => _account = a);
+                },
+              ),
+              const SizedBox(height: Space.md),
+              // Rebuilt when the type or refund flag changes, so a cleared source shows as empty.
+              KeyedSubtree(
+                key: ValueKey((_type, _refund)),
+                child: DropdownButtonFormField<PaymentSource>(
+                  key: const Key('tx-source'),
+                  initialValue: _source,
+                  decoration: InputDecoration(
+                    labelText: l10n.sourceFieldLabel(_type, refund: _refund),
+                    errorText: _sourceError,
+                  ),
+                  items: [
+                    for (final s in PaymentSource.allowedFor(_type))
+                      DropdownMenuItem(
+                        value: s,
+                        child: Text(
+                          l10n.sourceLabel(s, _type, refund: _refund),
+                        ),
+                      ),
+                  ],
+                  onChanged: _setSource,
+                ),
+              ),
+              const SizedBox(height: Space.md),
+              _PickerField(
+                key: const Key('tx-counterparty'),
+                label: l10n.counterpartyLabel(_type, refund: _refund),
+                value: _counterparty?.fullName,
+                error: _counterpartyError,
+                icon: Icons.person_outline,
+                onClear: _counterparty == null
+                    ? null
+                    : () => setState(() => _counterparty = null),
+                onTap: () async {
+                  final p = await pickPerson(
+                    context,
+                    title: l10n.counterpartyLabel(_type, refund: _refund),
+                  );
+                  if (p != null) setState(() => _counterparty = p);
+                },
+              ),
+              if (_source?.needsMember ?? false) ...[
+                const SizedBox(height: Space.md),
+                _PickerField(
+                  key: const Key('tx-member'),
+                  label: l10n.memberLabel(_type, refund: _refund),
+                  value: _member?.fullName,
+                  error: _memberError,
+                  icon: Icons.badge_outlined,
+                  onTap: () async {
+                    final p = await pickPerson(
+                      context,
+                      title: l10n.memberLabel(_type, refund: _refund),
+                      membersOnly: true,
+                    );
+                    if (p != null) setState(() => _member = p);
+                  },
+                ),
+              ],
+              const SizedBox(height: Space.md),
+              Text(l10n.txStatus, style: context.text.labelLarge),
+              const SizedBox(height: Space.xs),
+              SegmentedButton<RecordStatus>(
+                key: const Key('tx-status'),
+                segments: [
+                  ButtonSegment(
+                    value: RecordStatus.draft,
+                    label: Text(l10n.statusDraft),
+                  ),
+                  ButtonSegment(
+                    value: RecordStatus.pending,
+                    label: Text(l10n.statusPending),
+                  ),
+                  ButtonSegment(
+                    value: RecordStatus.done,
+                    label: Text(l10n.statusDone),
+                  ),
+                ],
+                selected: {_status},
+                onSelectionChanged: (s) => setState(() => _status = s.first),
+              ),
+              if (_done) ...[
+                const SizedBox(height: Space.xs),
+                Text(
+                  l10n.txDoneNeeds,
+                  style: context.text.bodySmall?.copyWith(
+                    color: context.colors.textSecondary,
+                  ),
+                ),
+              ],
+              const SizedBox(height: Space.md),
+              _PickerField(
+                key: const Key('tx-responsible'),
+                label: l10n.txResponsible,
+                value: responsible?.fullName,
+                helper: isVp ? null : l10n.txResponsibleLocked,
+                icon: isVp
+                    ? Icons.manage_accounts_outlined
+                    : Icons.lock_outline,
+                onTap: isVp
+                    ? () async {
+                        final u = await pickUser(
+                          context,
+                          title: l10n.txResponsible,
+                        );
+                        if (u != null) setState(() => _responsible = u);
+                      }
+                    : null,
+              ),
+              const SizedBox(height: Space.md),
+              AppTextField(
+                key: const Key('tx-description'),
+                label: l10n.txDescription,
+                controller: _description,
+                textInputAction: TextInputAction.done,
+              ),
+              const SizedBox(height: Space.md),
+              _PickerField(
+                key: const Key('tx-proof'),
+                label: l10n.txProof,
+                value: l10n.txProofComingSoon,
+                icon: Icons.attach_file,
+                onTap: null,
+              ),
+              const SizedBox(height: Space.lg),
+              AppButton(
+                key: const Key('tx-save'),
+                label: l10n.txSave,
+                expand: true,
+                loading: _saving,
+                onPressed: _saving ? null : _save,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A read-only field that opens a picker. With no [onTap] it is shown disabled.
+class _PickerField extends StatelessWidget {
+  const _PickerField({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.onTap,
+    this.helper,
+    this.error,
+    this.onClear,
+  });
+  final String label;
+  final String? value;
+  final IconData icon;
+  final VoidCallback? onTap;
+  final String? helper;
+  final String? error;
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(Radii.sm),
+    child: InputDecorator(
+      isEmpty: value == null,
+      decoration: InputDecoration(
+        labelText: label,
+        helperText: helper,
+        errorText: error,
+        enabled: onTap != null,
+        prefixIcon: Icon(icon),
+        suffixIcon: onClear != null
+            ? IconButton(
+                icon: const Icon(Icons.clear),
+                tooltip: context.l10n.personClear,
+                onPressed: onClear,
+              )
+            : (onTap != null ? const Icon(Icons.arrow_drop_down) : null),
+      ),
+      child: value == null ? null : Text(value!),
+    ),
+  );
+}
+
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner(this.message);
+  final String message;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(Space.sm),
+        decoration: BoxDecoration(
+          color: c.surfaceContainer,
+          border: Border.all(color: c.error),
+          borderRadius: BorderRadius.circular(Radii.sm),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.error_outline, color: c.error),
+            const SizedBox(width: Space.sm),
+            Expanded(child: Text(message, style: context.text.bodyMedium)),
+          ],
+        ),
+      ),
+    );
+  }
+}

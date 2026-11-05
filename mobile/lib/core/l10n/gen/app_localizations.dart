@@ -409,7 +409,7 @@ abstract class AppLocalizations {
   /// No description provided for @statusVoided.
   ///
   /// In en, this message translates to:
-  /// **'Voided'**
+  /// **'Reversed'**
   String get statusVoided;
 
   /// No description provided for @statusSemantics.
@@ -495,6 +495,864 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Information'**
   String get snackInfo;
+
+  /// No description provided for @txNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New transaction'**
+  String get txNew;
+
+  /// No description provided for @txEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit transaction'**
+  String get txEdit;
+
+  /// No description provided for @txSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get txSave;
+
+  /// No description provided for @txSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction saved'**
+  String get txSaved;
+
+  /// No description provided for @txTypeIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get txTypeIncome;
+
+  /// No description provided for @txTypeExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get txTypeExpense;
+
+  /// No description provided for @txTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get txTypeLabel;
+
+  /// No description provided for @txRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund / Discount'**
+  String get txRefund;
+
+  /// No description provided for @txDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get txDate;
+
+  /// No description provided for @txAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get txAccount;
+
+  /// No description provided for @txAccountRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an account'**
+  String get txAccountRequired;
+
+  /// No description provided for @txAccountSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search accounts'**
+  String get txAccountSearch;
+
+  /// No description provided for @txAccountNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No account matches'**
+  String get txAccountNone;
+
+  /// No description provided for @txPaymentSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment source'**
+  String get txPaymentSource;
+
+  /// No description provided for @txPaymentSourceIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the money went'**
+  String get txPaymentSourceIncome;
+
+  /// No description provided for @txPaymentSourceRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the money came from'**
+  String get txPaymentSourceRefund;
+
+  /// No description provided for @txPaymentSourceExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Who paid / from where'**
+  String get txPaymentSourceExpense;
+
+  /// No description provided for @srcBank1.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank 1'**
+  String get srcBank1;
+
+  /// No description provided for @srcBank2.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank 2'**
+  String get srcBank2;
+
+  /// No description provided for @srcPettyCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Petty Cash'**
+  String get srcPettyCash;
+
+  /// No description provided for @srcCollectedByMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected by a member'**
+  String get srcCollectedByMember;
+
+  /// No description provided for @srcRefundFromMemberHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'From money a member holds'**
+  String get srcRefundFromMemberHeld;
+
+  /// No description provided for @srcPersonalFunds.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid personally by a member'**
+  String get srcPersonalFunds;
+
+  /// No description provided for @srcMemberHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'From money a member holds'**
+  String get srcMemberHeld;
+
+  /// No description provided for @srcMemberAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'From a member\'s advance'**
+  String get srcMemberAdvance;
+
+  /// No description provided for @txPayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Who paid'**
+  String get txPayer;
+
+  /// No description provided for @txRefundedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded to'**
+  String get txRefundedTo;
+
+  /// No description provided for @txReceivedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Member who received it'**
+  String get txReceivedBy;
+
+  /// No description provided for @txPayee.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipient / supplier'**
+  String get txPayee;
+
+  /// No description provided for @txPaidBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Member who paid'**
+  String get txPaidBy;
+
+  /// No description provided for @txMemberRefundedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Member who paid the refund'**
+  String get txMemberRefundedFrom;
+
+  /// No description provided for @txPersonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a person'**
+  String get txPersonRequired;
+
+  /// No description provided for @txMemberRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the member'**
+  String get txMemberRequired;
+
+  /// No description provided for @txSourceRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a payment source'**
+  String get txSourceRequired;
+
+  /// No description provided for @txDoneNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'A Done record needs every field below; save it as Draft or Pending to finish later.'**
+  String get txDoneNeeds;
+
+  /// No description provided for @txStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get txStatus;
+
+  /// No description provided for @txResponsible.
+  ///
+  /// In en, this message translates to:
+  /// **'Responsible user'**
+  String get txResponsible;
+
+  /// No description provided for @txResponsibleLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Only VP Finance can change this'**
+  String get txResponsibleLocked;
+
+  /// No description provided for @txDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (optional)'**
+  String get txDescription;
+
+  /// No description provided for @txProof.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt / proof'**
+  String get txProof;
+
+  /// No description provided for @txProofComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploads are coming soon'**
+  String get txProofComingSoon;
+
+  /// No description provided for @txNotEditable.
+  ///
+  /// In en, this message translates to:
+  /// **'This record can\'t be edited'**
+  String get txNotEditable;
+
+  /// No description provided for @txNotEditableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Done records are final. Reverse it instead, then create a corrected one.'**
+  String get txNotEditableBody;
+
+  /// No description provided for @txReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed'**
+  String get txReversed;
+
+  /// No description provided for @txStatusReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed'**
+  String get txStatusReversed;
+
+  /// No description provided for @personSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search people'**
+  String get personSearch;
+
+  /// No description provided for @personQuickAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add \"{name}\"'**
+  String personQuickAdd(String name);
+
+  /// No description provided for @personAddAsMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Add as LC member'**
+  String get personAddAsMember;
+
+  /// No description provided for @personAddAsOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Add as other person'**
+  String get personAddAsOther;
+
+  /// No description provided for @personNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody found'**
+  String get personNone;
+
+  /// No description provided for @personClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get personClear;
+
+  /// No description provided for @choose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get choose;
+
+  /// No description provided for @filterToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get filterToday;
+
+  /// No description provided for @filterYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get filterYesterday;
+
+  /// No description provided for @filterThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get filterThisWeek;
+
+  /// No description provided for @filterThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get filterThisMonth;
+
+  /// No description provided for @filterCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get filterCustom;
+
+  /// No description provided for @filterPreviousDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous day'**
+  String get filterPreviousDay;
+
+  /// No description provided for @filterNextDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Next day'**
+  String get filterNextDay;
+
+  /// No description provided for @filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get filters;
+
+  /// No description provided for @filtersApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get filtersApply;
+
+  /// No description provided for @filtersReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get filtersReset;
+
+  /// No description provided for @filterAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any'**
+  String get filterAny;
+
+  /// No description provided for @filterPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Payer / payee'**
+  String get filterPerson;
+
+  /// No description provided for @filterProof.
+  ///
+  /// In en, this message translates to:
+  /// **'Proof'**
+  String get filterProof;
+
+  /// No description provided for @filterProofYes.
+  ///
+  /// In en, this message translates to:
+  /// **'With proof'**
+  String get filterProofYes;
+
+  /// No description provided for @filterProofNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Without proof'**
+  String get filterProofNo;
+
+  /// No description provided for @filterResponsibleMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Me'**
+  String get filterResponsibleMe;
+
+  /// No description provided for @search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by person or description'**
+  String get search;
+
+  /// No description provided for @sortBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get sortBy;
+
+  /// No description provided for @sortDateNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Date (newest first)'**
+  String get sortDateNewest;
+
+  /// No description provided for @sortDateOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Date (oldest first)'**
+  String get sortDateOldest;
+
+  /// No description provided for @sortAmountHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (highest first)'**
+  String get sortAmountHigh;
+
+  /// No description provided for @sortAmountLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (lowest first)'**
+  String get sortAmountLow;
+
+  /// No description provided for @dayIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'In {amount}'**
+  String dayIncome(String amount);
+
+  /// No description provided for @dayExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Out {amount}'**
+  String dayExpense(String amount);
+
+  /// No description provided for @dayNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net {amount}'**
+  String dayNet(String amount);
+
+  /// No description provided for @txEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions'**
+  String get txEmptyTitle;
+
+  /// No description provided for @txEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing for these filters. Change the dates or add a transaction.'**
+  String get txEmptyBody;
+
+  /// No description provided for @txDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get txDetails;
+
+  /// No description provided for @txMoneyImpact.
+  ///
+  /// In en, this message translates to:
+  /// **'Money impact'**
+  String get txMoneyImpact;
+
+  /// No description provided for @txMoneyImpactNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No money moves until it is Done.'**
+  String get txMoneyImpactNone;
+
+  /// No description provided for @txHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get txHistory;
+
+  /// No description provided for @txJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal entries'**
+  String get txJournal;
+
+  /// No description provided for @txMarkDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as Done'**
+  String get txMarkDone;
+
+  /// No description provided for @txMarkDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as Done?'**
+  String get txMarkDoneTitle;
+
+  /// No description provided for @txMarkDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This records the money movement and can\'t be edited afterwards:\n{impact}'**
+  String txMarkDoneBody(String impact);
+
+  /// No description provided for @txMarkedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as Done'**
+  String get txMarkedDone;
+
+  /// No description provided for @txReverse.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse'**
+  String get txReverse;
+
+  /// No description provided for @txReverseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse this transaction?'**
+  String get txReverseTitle;
+
+  /// No description provided for @txReverseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A reversal entry cancels its money impact. The original stays in the history.'**
+  String get txReverseBody;
+
+  /// No description provided for @txReverseReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get txReverseReason;
+
+  /// No description provided for @txReverseReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A reason is required'**
+  String get txReverseReasonRequired;
+
+  /// No description provided for @txReversedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction reversed'**
+  String get txReversedDone;
+
+  /// No description provided for @impLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}'**
+  String impLocation(String name);
+
+  /// No description provided for @impMemberHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Held by {name}'**
+  String impMemberHeld(String name);
+
+  /// No description provided for @impMemberAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance to {name}'**
+  String impMemberAdvance(String name);
+
+  /// No description provided for @impOwedToMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed to {name}'**
+  String impOwedToMember(String name);
+
+  /// No description provided for @aMember.
+  ///
+  /// In en, this message translates to:
+  /// **'a member'**
+  String get aMember;
+
+  /// No description provided for @auditCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Created'**
+  String get auditCreate;
+
+  /// No description provided for @auditUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated'**
+  String get auditUpdate;
+
+  /// No description provided for @auditStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status changed'**
+  String get auditStatus;
+
+  /// No description provided for @auditReverse.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed'**
+  String get auditReverse;
+
+  /// No description provided for @auditOther.
+  ///
+  /// In en, this message translates to:
+  /// **'{action}'**
+  String auditOther(String action);
+
+  /// No description provided for @auditBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{action} by {name} · {when}'**
+  String auditBy(String action, String name, String when);
+
+  /// No description provided for @txTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} · {account}'**
+  String txTitle(String type, String account);
+
+  /// No description provided for @txFlowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Money flow'**
+  String get txFlowTitle;
+
+  /// No description provided for @flowNotChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Not chosen yet'**
+  String get flowNotChosen;
+
+  /// No description provided for @flowHeldNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Held for the LC until it is handed over'**
+  String get flowHeldNote;
+
+  /// No description provided for @flowOwesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The LC owes {name}'**
+  String flowOwesNote(String name);
+
+  /// No description provided for @flowAdvanceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'From {name}\'s advance'**
+  String flowAdvanceNote(String name);
+
+  /// No description provided for @flowHeldSpendNote.
+  ///
+  /// In en, this message translates to:
+  /// **'From money {name} holds for the LC'**
+  String flowHeldSpendNote(String name);
+
+  /// No description provided for @flowRefundNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Money going out of the LC'**
+  String get flowRefundNote;
+
+  /// No description provided for @flowPaidPersonally.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} paid {to}'**
+  String flowPaidPersonally(String from, String to);
+
+  /// No description provided for @semIncomeToLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} paid {amount} into {to}'**
+  String semIncomeToLocation(String from, String amount, String to);
+
+  /// No description provided for @semIncomeHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} paid {amount}, held by {to} for the LC'**
+  String semIncomeHeld(String from, String amount, String to);
+
+  /// No description provided for @semExpenseFromLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} paid from {from} to {to}'**
+  String semExpenseFromLocation(String amount, String from, String to);
+
+  /// No description provided for @semPaidPersonally.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} paid {to} {amount} personally. The LC owes {from}'**
+  String semPaidPersonally(String from, String to, String amount);
+
+  /// No description provided for @semFromHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} paid {to} {amount} from money held for the LC'**
+  String semFromHeld(String from, String to, String amount);
+
+  /// No description provided for @semFromAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} paid {to} {amount} from their advance'**
+  String semFromAdvance(String from, String to, String amount);
+
+  /// No description provided for @semRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} refunded from {from} to {to}'**
+  String semRefund(String amount, String from, String to);
+
+  /// No description provided for @amountReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} dinars, reversed'**
+  String amountReversed(String amount);
+
+  /// No description provided for @txReversedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed by {name} · {when}'**
+  String txReversedBy(String name, String when);
+
+  /// No description provided for @txReversedNoActor.
+  ///
+  /// In en, this message translates to:
+  /// **'This transaction was reversed'**
+  String get txReversedNoActor;
+
+  /// No description provided for @txReasonMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No reason recorded'**
+  String get txReasonMissing;
+
+  /// No description provided for @txReversedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Its money impact was cancelled by a reversal entry.'**
+  String get txReversedHint;
+
+  /// No description provided for @txAccounting.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounting details'**
+  String get txAccounting;
+
+  /// No description provided for @txAccountingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal entries, for advanced users'**
+  String get txAccountingHint;
+
+  /// No description provided for @txDebit.
+  ///
+  /// In en, this message translates to:
+  /// **'Debit'**
+  String get txDebit;
+
+  /// No description provided for @txCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit'**
+  String get txCredit;
+
+  /// No description provided for @txReversalEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversal entry'**
+  String get txReversalEntry;
+
+  /// No description provided for @txNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get txNote;
+
+  /// No description provided for @txProofAttached.
+  ///
+  /// In en, this message translates to:
+  /// **'Attached'**
+  String get txProofAttached;
+
+  /// No description provided for @txBalanceEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Effect on balances: {impact}'**
+  String txBalanceEffect(String impact);
+
+  /// No description provided for @auditCreatedAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Created as {status}'**
+  String auditCreatedAs(String status);
+
+  /// No description provided for @auditEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited'**
+  String get auditEdited;
+
+  /// No description provided for @auditStatusFromTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} → {to}'**
+  String auditStatusFromTo(String from, String to);
+
+  /// No description provided for @auditReversedReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed · {reason}'**
+  String auditReversedReason(String reason);
+
+  /// No description provided for @auditResponsibleChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Responsible user changed'**
+  String get auditResponsibleChanged;
+
+  /// No description provided for @auditMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {when}'**
+  String auditMeta(String name, String when);
+
+  /// No description provided for @expandSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {state}'**
+  String expandSemantics(String title, String state);
+
+  /// No description provided for @expanded.
+  ///
+  /// In en, this message translates to:
+  /// **'expanded'**
+  String get expanded;
+
+  /// No description provided for @collapsed.
+  ///
+  /// In en, this message translates to:
+  /// **'collapsed'**
+  String get collapsed;
 }
 
 class _AppLocalizationsDelegate

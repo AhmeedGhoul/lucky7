@@ -73,7 +73,7 @@
   "statusDraft": "Draft",
   "statusPending": "Pending",
   "statusDone": "Done",
-  "statusVoided": "Voided",
+  "statusVoided": "Reversed",
   "statusSemantics": "Status: {status}",
   "@statusSemantics": {
     "placeholders": {
@@ -115,5 +115,431 @@
   "personTypeOther": "Other person",
   "snackSuccess": "Success",
   "snackError": "Error",
-  "snackInfo": "Information"
+  "snackInfo": "Information",
+  "txNew": "New transaction",
+  "txEdit": "Edit transaction",
+  "txSave": "Save",
+  "txSaved": "Transaction saved",
+  "txTypeIncome": "Income",
+  "txTypeExpense": "Expense",
+  "txTypeLabel": "Type",
+  "txRefund": "Refund / Discount",
+  "txDate": "Date",
+  "txAccount": "Account",
+  "txAccountRequired": "Choose an account",
+  "txAccountSearch": "Search accounts",
+  "txAccountNone": "No account matches",
+  "txPaymentSource": "Payment source",
+  "txPaymentSourceIncome": "Where the money went",
+  "txPaymentSourceRefund": "Where the money came from",
+  "txPaymentSourceExpense": "Who paid / from where",
+  "srcBank1": "Bank 1",
+  "srcBank2": "Bank 2",
+  "srcPettyCash": "Petty Cash",
+  "srcCollectedByMember": "Collected by a member",
+  "srcRefundFromMemberHeld": "From money a member holds",
+  "srcPersonalFunds": "Paid personally by a member",
+  "srcMemberHeld": "From money a member holds",
+  "srcMemberAdvance": "From a member's advance",
+  "txPayer": "Who paid",
+  "txRefundedTo": "Refunded to",
+  "txReceivedBy": "Member who received it",
+  "txPayee": "Recipient / supplier",
+  "txPaidBy": "Member who paid",
+  "txMemberRefundedFrom": "Member who paid the refund",
+  "txPersonRequired": "Choose a person",
+  "txMemberRequired": "Choose the member",
+  "txSourceRequired": "Choose a payment source",
+  "txDoneNeeds": "A Done record needs every field below; save it as Draft or Pending to finish later.",
+  "txStatus": "Status",
+  "txResponsible": "Responsible user",
+  "txResponsibleLocked": "Only VP Finance can change this",
+  "txDescription": "Description (optional)",
+  "txProof": "Receipt / proof",
+  "txProofComingSoon": "Uploads are coming soon",
+  "txNotEditable": "This record can't be edited",
+  "txNotEditableBody": "Done records are final. Reverse it instead, then create a corrected one.",
+  "txReversed": "Reversed",
+  "txStatusReversed": "Reversed",
+  "personSearch": "Search people",
+  "personQuickAdd": "Add \"{name}\"",
+  "@personQuickAdd": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "personAddAsMember": "Add as LC member",
+  "personAddAsOther": "Add as other person",
+  "personNone": "Nobody found",
+  "personClear": "Clear",
+  "choose": "Choose",
+  "filterToday": "Today",
+  "filterYesterday": "Yesterday",
+  "filterThisWeek": "This week",
+  "filterThisMonth": "This month",
+  "filterCustom": "Custom",
+  "filterPreviousDay": "Previous day",
+  "filterNextDay": "Next day",
+  "filters": "Filters",
+  "filtersApply": "Apply",
+  "filtersReset": "Reset",
+  "filterAny": "Any",
+  "filterPerson": "Payer / payee",
+  "filterProof": "Proof",
+  "filterProofYes": "With proof",
+  "filterProofNo": "Without proof",
+  "filterResponsibleMe": "Me",
+  "search": "Search by person or description",
+  "sortBy": "Sort",
+  "sortDateNewest": "Date (newest first)",
+  "sortDateOldest": "Date (oldest first)",
+  "sortAmountHigh": "Amount (highest first)",
+  "sortAmountLow": "Amount (lowest first)",
+  "dayIncome": "In {amount}",
+  "@dayIncome": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayExpense": "Out {amount}",
+  "@dayExpense": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dayNet": "Net {amount}",
+  "@dayNet": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "txEmptyTitle": "No transactions",
+  "txEmptyBody": "Nothing for these filters. Change the dates or add a transaction.",
+  "txDetails": "Details",
+  "txMoneyImpact": "Money impact",
+  "txMoneyImpactNone": "No money moves until it is Done.",
+  "txHistory": "History",
+  "txJournal": "Journal entries",
+  "txMarkDone": "Mark as Done",
+  "txMarkDoneTitle": "Mark as Done?",
+  "txMarkDoneBody": "This records the money movement and can't be edited afterwards:\n{impact}",
+  "@txMarkDoneBody": {
+    "placeholders": {
+      "impact": {
+        "type": "String"
+      }
+    }
+  },
+  "txMarkedDone": "Marked as Done",
+  "txReverse": "Reverse",
+  "txReverseTitle": "Reverse this transaction?",
+  "txReverseBody": "A reversal entry cancels its money impact. The original stays in the history.",
+  "txReverseReason": "Reason",
+  "txReverseReasonRequired": "A reason is required",
+  "txReversedDone": "Transaction reversed",
+  "impLocation": "{name}",
+  "@impLocation": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "impMemberHeld": "Held by {name}",
+  "@impMemberHeld": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "impMemberAdvance": "Advance to {name}",
+  "@impMemberAdvance": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "impOwedToMember": "Owed to {name}",
+  "@impOwedToMember": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "aMember": "a member",
+  "auditCreate": "Created",
+  "auditUpdate": "Updated",
+  "auditStatus": "Status changed",
+  "auditReverse": "Reversed",
+  "auditOther": "{action}",
+  "@auditOther": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "auditBy": "{action} by {name} · {when}",
+  "@auditBy": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "txTitle": "{type} · {account}",
+  "@txTitle": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "txFlowTitle": "Money flow",
+  "flowNotChosen": "Not chosen yet",
+  "flowHeldNote": "Held for the LC until it is handed over",
+  "flowOwesNote": "The LC owes {name}",
+  "@flowOwesNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "flowAdvanceNote": "From {name}'s advance",
+  "@flowAdvanceNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "flowHeldSpendNote": "From money {name} holds for the LC",
+  "@flowHeldSpendNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "flowRefundNote": "Money going out of the LC",
+  "flowPaidPersonally": "{from} paid {to}",
+  "@flowPaidPersonally": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "semIncomeToLocation": "{from} paid {amount} into {to}",
+  "@semIncomeToLocation": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "semIncomeHeld": "{from} paid {amount}, held by {to} for the LC",
+  "@semIncomeHeld": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "semExpenseFromLocation": "{amount} paid from {from} to {to}",
+  "@semExpenseFromLocation": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "semPaidPersonally": "{from} paid {to} {amount} personally. The LC owes {from}",
+  "@semPaidPersonally": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "semFromHeld": "{from} paid {to} {amount} from money held for the LC",
+  "@semFromHeld": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "semFromAdvance": "{from} paid {to} {amount} from their advance",
+  "@semFromAdvance": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "semRefund": "{amount} refunded from {from} to {to}",
+  "@semRefund": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "amountReversed": "{amount} dinars, reversed",
+  "@amountReversed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "txReversedBy": "Reversed by {name} · {when}",
+  "@txReversedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "txReversedNoActor": "This transaction was reversed",
+  "txReasonMissing": "No reason recorded",
+  "txReversedHint": "Its money impact was cancelled by a reversal entry.",
+  "txAccounting": "Accounting details",
+  "txAccountingHint": "Journal entries, for advanced users",
+  "txDebit": "Debit",
+  "txCredit": "Credit",
+  "txReversalEntry": "Reversal entry",
+  "txNote": "Note",
+  "txProofAttached": "Attached",
+  "txBalanceEffect": "Effect on balances: {impact}",
+  "@txBalanceEffect": {
+    "placeholders": {
+      "impact": {
+        "type": "String"
+      }
+    }
+  },
+  "auditCreatedAs": "Created as {status}",
+  "@auditCreatedAs": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "auditEdited": "Edited",
+  "auditStatusFromTo": "{from} → {to}",
+  "@auditStatusFromTo": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "auditReversedReason": "Reversed · {reason}",
+  "@auditReversedReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "auditResponsibleChanged": "Responsible user changed",
+  "auditMeta": "{name} · {when}",
+  "@auditMeta": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "expandSemantics": "{title}, {state}",
+  "@expandSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "expanded": "expanded",
+  "collapsed": "collapsed"
 }
