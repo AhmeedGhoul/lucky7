@@ -97,7 +97,36 @@ Future<void> pumpVariant(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  await settle(tester);
+}
+
+/// pumpAndSettle, but tolerant of endless animations (spinners, a blinking cursor):
+/// after 2 s it just stops waiting.
+Future<void> settle(WidgetTester tester) async {
+  try {
+    await tester.pumpAndSettle(
+      const Duration(milliseconds: 100),
+      EnginePhase.sendSemanticsUpdate,
+      const Duration(seconds: 2),
+    );
+  } on FlutterError {
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+}
+
+/// Scrolls [finder] into view (lazy lists build it on the way), then taps it.
+Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      finder,
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+  } else {
+    await tester.ensureVisible(finder);
+  }
+  await settle(tester);
+  await tester.tap(finder);
 }
 
 /// Fails on layout overflow (reported as a FlutterError) and on any text line that
@@ -198,4 +227,33 @@ Dio fakeDio(Map<String, Map<String, dynamic>> json) {
     ),
   );
   return dio;
+}
+
+/// Renders [screen] at every variant (plus landscape) and checks the layout, at the top and
+/// scrolled to the bottom. [open] runs after each pump to reach a sheet or dialog (tap the
+/// trigger, settle); the check then covers what it opened. Adding a screen to the matrix:
+///
+///     testWidgets('My screen', (t) => checkAllVariants(t, 'My screen', const MyScreen()));
+Future<void> checkAllVariants(
+  WidgetTester tester,
+  String name,
+  Widget screen, {
+  List<Override> overrides = const [],
+  Future<void> Function(WidgetTester tester)? open,
+  List<Variant>? only,
+}) async {
+  for (final v in only ?? [...variants, ...landscape]) {
+    await pumpVariant(tester, v, screen, overrides: overrides);
+    if (open != null) {
+      await open(tester);
+      await settle(tester);
+    }
+    expectCleanLayout(tester, v, name);
+    final scrollables = find.byType(Scrollable);
+    if (scrollables.evaluate().isNotEmpty) {
+      await tester.drag(scrollables.last, const Offset(0, -3000));
+      await settle(tester);
+      expectCleanLayout(tester, v, '$name (scrolled)');
+    }
+  }
 }

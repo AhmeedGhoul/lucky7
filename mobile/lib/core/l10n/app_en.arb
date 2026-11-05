@@ -567,5 +567,527 @@
       }
     }
   },
-  "txComplete": "Complete"
+  "txComplete": "Complete",
+  "locBank1": "Bank Account 1",
+  "locBank2": "Bank Account 2",
+  "locPettyCash": "Petty Cash",
+  "trTotal": "Treasury total",
+  "trTotalExplain": "Bank Account 1 + Bank Account 2 + Petty Cash. Money held by people is not included.",
+  "trBankCaption": "Bank account",
+  "trPettyCashCaption": "Cash box — not a bank account",
+  "trBookBalance": "Book balance {amount}",
+  "@trBookBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "trActions": "Operations",
+  "trEmptyTitle": "Nothing recorded yet",
+  "trEmptyBody": "All three locations are at zero. VP Finance starts by setting each opening balance (open a location).",
+  "trPeopleTitle": "Held by people — not in treasury",
+  "trPeopleExplain": "These balances are tracked per person and are never added to the treasury total.",
+  "trHeldTitle": "Money held by members",
+  "trOwedTitle": "Owed to members",
+  "trAdvancesTitle": "Outstanding advances",
+  "trHeldExplain": "LC money members collected and have not handed over yet.",
+  "trOwedExplain": "Expenses members paid with their own money that the LC has not reimbursed yet.",
+  "trAdvancesExplain": "LC money given to members before they spend it, not yet settled.",
+  "trNobody": "Nobody right now.",
+  "trSuspenseTitle": "Treasury corrections (suspense)",
+  "trSuspenseBody": "Corrections recorded with a reason but not explained by a transaction yet. Find the cause, then record the real transaction and reverse the correction.",
+  "trLoansTitle": "Loans payable",
+  "trLoansBody": "Money borrowed by the LC and not repaid yet. It is not income.",
+  "trNotInTotal": "{amount} — shown for control, not part of the treasury total.",
+  "@trNotInTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "opTransfer": "Transfer",
+  "opDeposit": "Deposit",
+  "opWithdrawal": "Withdrawal",
+  "opHandover": "Handover",
+  "opReimburse": "Reimburse",
+  "opAdvance": "Advance",
+  "opAdvanceReturn": "Advance return",
+  "opAdvanceSettle": "Settle advance",
+  "opOpeningBalance": "Opening balance",
+  "opReconcile": "Reconcile",
+  "mvLoanReceived": "Loan received",
+  "mvLoanRepaid": "Loan repaid",
+  "mvCorrectionIn": "Correction (in)",
+  "mvCorrectionOut": "Correction (out)",
+  "natureTransfer": "Transfer between LC locations",
+  "natureLoan": "Loan received",
+  "natureLoanRepayment": "Loan repayment",
+  "natureCorrection": "Correction",
+  "natureTransferHelp": "Moving LC money from one location to another.",
+  "natureLoanHelp": "Someone lends money to the LC. It is not income.",
+  "natureLoanRepaymentHelp": "The LC repays a loan. It is not an expense.",
+  "natureCorrectionHelp": "An unexplained difference. Needs a reason; kept in suspense until explained.",
+  "flowSuspense": "Treasury corrections",
+  "flowOpeningEquity": "Opening balance",
+  "flowTransfer": "{amount} moves from {from} to {to}.",
+  "@flowTransfer": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "flowHandover": "{member} hands over {amount} into {to}.",
+  "@flowHandover": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "flowReimburse": "{amount} leaves {from} to reimburse {member}.",
+  "@flowReimburse": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "flowAdvance": "{amount} leaves {from} as an advance to {member}.",
+  "@flowAdvance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "flowAdvanceReturn": "{member} returns {amount} of unused advance into {to}.",
+  "@flowAdvanceReturn": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "flowOpening": "{location} starts at {amount}.",
+  "@flowOpening": {
+    "placeholders": {
+      "location": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "flowLoanIn": "{lender} lends {amount}, received into {to}.",
+  "@flowLoanIn": {
+    "placeholders": {
+      "lender": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "flowLoanOut": "{amount} leaves {from} to repay {lender}.",
+  "@flowLoanOut": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "lender": {
+        "type": "String"
+      }
+    }
+  },
+  "flowCorrectionIn": "A {amount} correction increases {to}.",
+  "@flowCorrectionIn": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "flowCorrectionOut": "A {amount} correction decreases {from}.",
+  "@flowCorrectionOut": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "effectHeldDown": "Money held by {member} goes down by {amount}.",
+  "@effectHeldDown": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "effectOwedDown": "The amount owed to {member} goes down by {amount}.",
+  "@effectOwedDown": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "effectAdvanceUp": "{member}'s outstanding advance goes up by {amount}. It is not an expense.",
+  "@effectAdvanceUp": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "effectAdvanceDown": "{member}'s outstanding advance goes down by {amount}.",
+  "@effectAdvanceDown": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "effectLoanUp": "The loan owed to {lender} goes up by {amount}.",
+  "@effectLoanUp": {
+    "placeholders": {
+      "lender": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "effectLoanDown": "The loan owed to {lender} goes down by {amount}.",
+  "@effectLoanDown": {
+    "placeholders": {
+      "lender": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmTitle": "Confirm: {operation}",
+  "@confirmTitle": {
+    "placeholders": {
+      "operation": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmNoPnl": "No effect on profit & loss: this only moves money that is already recorded.",
+  "confirmSend": "Confirm and record",
+  "d3Title": "Not enough money",
+  "d3Body": "Insufficient {what}: the book shows {book}, you asked for {requested}. Balances can never go below zero.",
+  "@d3Body": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "book": {
+        "type": "String"
+      },
+      "requested": {
+        "type": "String"
+      }
+    }
+  },
+  "bookHintTitle": "Income or expense?",
+  "bookHintBody": "Real income and expenses are recorded in the transaction book, not here.",
+  "bookHintAction": "Open the transaction book",
+  "introTransfer": "Move money between Bank Account 1, Bank Account 2 and Petty Cash.",
+  "introDeposit": "Money entering a location that is not income: a transfer, a loan or a correction.",
+  "introWithdrawal": "Money leaving a location that is not an expense: a transfer, a loan repayment or a correction.",
+  "introHandover": "A member hands over LC money they collected. It was already counted as income.",
+  "introAdvance": "Give LC money to a member before they spend it. It becomes an expense only when they record what they spent.",
+  "introAdvanceReturn": "Return unused advance money to a location.",
+  "introOpening": "The starting balance of this location. It can be set once; to change it, reverse it first.",
+  "introReimburse": "Pay back a member for expenses they paid with their own money. The expenses are already in profit & loss.",
+  "settleExpensesTitle": "Expenses paid from the advance",
+  "settleExpensesBody": "Record each one in the transaction book as a Done expense with payment source \"Member advance\". Then return the unused money here.",
+  "settleRecordExpense": "Record an expense",
+  "opMember": "Member",
+  "opMemberRequired": "Choose a member",
+  "opLender": "Lender",
+  "opLenderRequired": "Choose the lender",
+  "opFrom": "From",
+  "opTo": "To",
+  "opLocationIn": "Into",
+  "opLocationOut": "Out of",
+  "opLocationRequired": "Choose a location",
+  "opCounterFrom": "Coming from",
+  "opCounterTo": "Going to",
+  "opNature": "What is it?",
+  "opNatureRequired": "Choose what it is",
+  "opReason": "Reason",
+  "opReasonRequired": "A correction needs a reason",
+  "opHolds": "Holds {amount}",
+  "@opHolds": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "opAdvanceOpen": "Open advance {amount}",
+  "@opAdvanceOpen": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "opOwed": "Owed {amount}",
+  "@opOwed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "opMoreThanHeld": "At most {amount} (what the member holds)",
+  "@opMoreThanHeld": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "opMoreThanAdvance": "At most {amount} (the open advance)",
+  "@opMoreThanAdvance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "opNobodyHolds": "No member holds LC money right now.",
+  "opNobodyAdvance": "No member has an open advance.",
+  "opNobodyOwed": "The LC owes no member right now.",
+  "opContinue": "Continue",
+  "opDone": "Recorded",
+  "pickSameLocation": "Already chosen as the other location",
+  "locBookBalance": "Current book balance",
+  "locReconcile": "Reconcile this location",
+  "locHistory": "Movements",
+  "locThisMonth": "This month",
+  "locAllTime": "All time",
+  "locNoMovements": "No movements",
+  "locNoMovementsMonth": "Nothing moved here this month.",
+  "locNoMovementsAll": "Nothing has moved here yet.",
+  "locBalanceAfter": "Balance {amount}",
+  "@locBalanceAfter": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "srcTransaction": "Transaction",
+  "srcMovement": "Treasury",
+  "srcReconciliation": "Reconciliation",
+  "srcOther": "Other",
+  "srcReversal": "Reversal",
+  "openingIsSet": "Opening balance is set.",
+  "openingNotSet": "No opening balance yet",
+  "openingVpNote": "Enter the balance this location had when FinBardo started. It can be set once.",
+  "openingSet": "Set opening balance",
+  "openingFmNote": "Only VP Finance can set the opening balance. Ask them to set it before reconciling.",
+  "mvTitle": "Movement",
+  "mvReverseTitle": "Reverse this movement?",
+  "mvReverseBody": "A reversal entry cancels it; the original stays in the history.",
+  "mvReversed": "Movement reversed",
+  "mvReversedAt": "Reversed on {when}",
+  "@mvReversedAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "mvReversedNoActor": "This movement was reversed",
+  "mvFlowSemantics": "From {from} to {to}",
+  "@mvFlowSemantics": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "mvAllocation": "Reimbursed expense",
+  "mvOpenExpense": "Open",
+  "mvRecordedBy": "Recorded by",
+  "mvEventCreated": "Recorded",
+  "mvEventReversed": "Reversed",
+  "reasonRequired": "Required",
+  "reimbExpenses": "Expenses being reimbursed",
+  "reimbNone": "No unreimbursed expenses for this member.",
+  "reimbPickOne": "Tick at least one expense",
+  "reimbStillOwed": "Still owed {amount}",
+  "@reimbStillOwed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "reimbAmount": "Amount to reimburse",
+  "reimbMoreThanOwed": "At most {amount} (still owed)",
+  "@reimbMoreThanOwed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "reimbTotal": "Total",
+  "recListTitle": "Reconciliations",
+  "recNew": "New check",
+  "recTitle": "Reconciliation",
+  "recEmptyTitle": "No checks yet",
+  "recEmptyBody": "Compare a bank statement or a cash count with the book.",
+  "recIntro": "Compare the book with a bank statement or a physical cash count. A difference is never written off silently: it stays under investigation until VP Finance decides.",
+  "recLocation": "Location",
+  "recExpected": "Expected (book)",
+  "recCounted": "Counted / statement",
+  "recCountedCash": "Counted cash",
+  "recCountedStatement": "Statement balance",
+  "recDifference": "Difference",
+  "recExplanation": "Explanation",
+  "recEvidence": "Evidence",
+  "recSave": "Save check",
+  "recSaved": "Check saved",
+  "recMatch": "Matches the book",
+  "recMatchBody": "Nothing to investigate. It is closed as no loss.",
+  "recShortage": "Shortage of {amount}",
+  "@recShortage": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recShortageBankBody": "Saved as under investigation. Nothing is posted until VP Finance decides.",
+  "recShortageCashBody": "Saved as under investigation. If VP Finance confirms it, a {amount} Cash Shortage / Theft loss is posted and Petty Cash goes down by {amount}.",
+  "@recShortageCashBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recSurplus": "Surplus of {amount}",
+  "@recSurplus": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recSurplusBody": "Saved as under investigation until VP Finance decides.",
+  "recUnderInvestigation": "Under investigation",
+  "recConfirmedShortage": "Confirmed shortage",
+  "recResolvedNoLoss": "Resolved, no loss",
+  "recReviewer": "Reviewer",
+  "recReviewedBy": "Reviewed by {name}",
+  "@recReviewedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recResolution": "Resolution",
+  "recResolvedAt": "Decided on",
+  "recFmNoteTitle": "Waiting for VP Finance",
+  "recFmNoteBody": "Only VP Finance can confirm a shortage or close this check.",
+  "recConfirmTitle": "Confirm the shortage?",
+  "recConfirmBody": "This posts a {amount} Cash Shortage / Theft loss and lowers {location} by {amount}. It cannot be undone except by a reversal.",
+  "@recConfirmBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+  "recConfirmAction": "Confirm shortage",
+  "recResolveTitle": "Close with no loss?",
+  "recResolveBody": "The difference was explained. Nothing is posted.",
+  "recResolveAction": "Resolve, no loss",
+  "recDecided": "Decision saved",
+  "trPeopleCount": "{count, plural, =0{Nobody} =1{1 person} other{{count} people}}",
+  "@trPeopleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

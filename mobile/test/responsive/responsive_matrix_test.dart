@@ -2,7 +2,23 @@ import 'package:finbardo/core/api/providers.dart';
 import 'package:finbardo/core/l10n/l10n.dart';
 import 'package:finbardo/core/router/app_shell.dart';
 import 'package:finbardo/core/widgets/app_navigation_bar.dart';
+import 'package:finbardo/features/auth/domain/session.dart';
+import 'package:finbardo/features/auth/domain/user.dart';
+import 'package:finbardo/features/auth/presentation/login_screen.dart';
 import 'package:finbardo/features/auth/presentation/session_controller.dart';
+import 'package:finbardo/features/auth/presentation/splash_screen.dart';
+import 'package:finbardo/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:finbardo/features/design_system/presentation/design_system_screen.dart';
+import 'package:finbardo/features/more/presentation/users_screen.dart';
+import 'package:finbardo/features/treasury/data/treasury_api.dart';
+import 'package:finbardo/features/treasury/domain/operation.dart';
+import 'package:finbardo/features/treasury/domain/treasury.dart';
+import 'package:finbardo/features/treasury/presentation/location_screen.dart';
+import 'package:finbardo/features/treasury/presentation/movement_detail_screen.dart';
+import 'package:finbardo/features/treasury/presentation/movement_form_screen.dart';
+import 'package:finbardo/features/treasury/presentation/reconciliation_screens.dart';
+import 'package:finbardo/features/treasury/presentation/reimbursement_form_screen.dart';
+import 'package:finbardo/features/treasury/presentation/treasury_screen.dart';
 import 'package:finbardo/features/more/presentation/more_screen.dart';
 import 'package:finbardo/features/people/presentation/people_screen.dart';
 import 'package:finbardo/features/transactions/data/transactions_api.dart';
@@ -16,6 +32,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../features/transactions/fixtures.dart';
+import '../features/treasury/fixtures.dart';
 import 'layout_checks.dart';
 
 /// Realistic data from the demo (long names, member-held funds, reversal).
@@ -112,7 +129,10 @@ final pending = Transaction.fromJson(
   ),
 );
 
-List<Override> get overrides => [
+List<Override> get overrides => overridesFor();
+
+/// The shared overrides, with an optional treasury fake and user.
+List<Override> overridesFor({FakeTreasuryApi? treasury, User user = vp}) => [
   transactionsApiProvider.overrideWithValue(
     FakeTransactionsApi(
       byId: {
@@ -121,8 +141,15 @@ List<Override> get overrides => [
       listItems: [reversed, draft, pending, done],
     ),
   ),
-  currentUserProvider.overrideWithValue(vp),
-  isVpProvider.overrideWithValue(true),
+  treasuryApiProvider.overrideWithValue(
+    treasury ??
+        FakeTreasuryApi(
+          // Non-zero suspense and loans so their cards are covered too.
+          balances: balancesJson(suspense: '25.000', loans: '1000.000'),
+        ),
+  ),
+  currentUserProvider.overrideWithValue(user),
+  isVpProvider.overrideWithValue(user.isVp),
   clockProvider.overrideWithValue(() => DateTime(2026, 11, 5, 10)),
   dioProvider.overrideWithValue(
     fakeDio({
@@ -141,6 +168,16 @@ List<Override> get overrides => [
   ),
 ];
 
+/// A session that stays in [initial] and never touches storage or the network.
+class FakeSession extends SessionController {
+  FakeSession(this.initial);
+  final SessionState initial;
+  @override
+  SessionState build() => initial;
+  @override
+  Future<void> restore() async {}
+}
+
 void main() {
   setUpAll(loadAppFonts);
 
@@ -155,21 +192,209 @@ void main() {
   };
 
   for (final MapEntry(key: name, value: screen) in screens.entries) {
-    testWidgets('$name: no overflow, no mid-word wrap (all sizes)', (
+    testWidgets(
+      '$name: no overflow, no mid-word wrap (all sizes)',
+      (tester) => checkAllVariants(tester, name, screen, overrides: overrides),
+    );
+  }
+
+  // Auth and placeholder screens.
+  final auth = <String, (Widget, SessionState)>{
+    'Login': (const LoginScreen(), const SignedOut()),
+    'Login (session expired banner)': (
+      const LoginScreen(),
+      const SignedOut(expired: true),
+    ),
+    'Splash': (const SplashScreen(), const SessionUnknown()),
+  };
+  for (final MapEntry(key: name, value: (screen, state)) in auth.entries) {
+    testWidgets(
+      '$name: no overflow, no mid-word wrap (all sizes)',
+      (tester) => checkAllVariants(
+        tester,
+        name,
+        screen,
+        overrides: [
+          ...overrides,
+          sessionProvider.overrideWith(() => FakeSession(state)),
+        ],
+      ),
+    );
+  }
+  for (final MapEntry(key: name, value: screen) in {
+    'Dashboard': const DashboardScreen(),
+    'Treasury': const TreasuryScreen(),
+    'Users': const UsersScreen(),
+    'Design system': const DesignSystemScreen(),
+  }.entries) {
+    testWidgets(
+      '$name: no overflow, no mid-word wrap (all sizes)',
+      (tester) => checkAllVariants(tester, name, screen, overrides: overrides),
+    );
+  }
+
+  // ── Treasury (spec §3.2, §5.2–5.4, §6) ──
+  final treasury = <String, Widget>{
+    'Treasury location (Petty Cash)': const LocationScreen(
+      location: Location.pettyCash,
+    ),
+    for (final k in OperationKind.values)
+      if (k != OperationKind.reimbursement)
+        'operation form ${k.name}': MovementFormScreen(kind: k),
+    'reimbursement form': const ReimbursementFormScreen(),
+    'movement detail': const MovementDetailScreen(id: 'mv-transfer'),
+    'movement detail (reversed)': const MovementDetailScreen(id: 'mv-reversed'),
+    'reconciliation list': const ReconciliationsScreen(),
+    'reconciliation form': const ReconciliationFormScreen(
+      location: Location.pettyCash,
+    ),
+    'reconciliation detail (open)': const ReconciliationDetailScreen(
+      id: 'rec-1',
+    ),
+    'reconciliation detail (confirmed)': const ReconciliationDetailScreen(
+      id: 'rec-2',
+    ),
+  };
+  for (final MapEntry(key: name, value: screen) in treasury.entries) {
+    testWidgets(
+      '$name: no overflow, no mid-word wrap (all sizes)',
+      (tester) => checkAllVariants(tester, name, screen, overrides: overrides),
+    );
+  }
+  // Finance Manager, location without an opening balance.
+  testWidgets(
+    'Treasury location (FM, no opening balance): no overflow, no mid-word wrap',
+    (tester) => checkAllVariants(
       tester,
-    ) async {
-      for (final v in [...variants, ...landscape]) {
-        await pumpVariant(tester, v, screen, overrides: overrides);
-        expectCleanLayout(tester, v, name);
-        // The bottom of the page is reachable (scrollable at any size).
-        final scrollables = find.byType(Scrollable);
-        if (scrollables.evaluate().isNotEmpty) {
-          await tester.drag(scrollables.first, const Offset(0, -3000));
-          await tester.pumpAndSettle();
-          expectCleanLayout(tester, v, '$name (scrolled)');
-        }
-      }
-    });
+      'Treasury location (FM)',
+      const LocationScreen(location: Location.pettyCash),
+      overrides: overridesFor(
+        user: fm,
+        treasury: FakeTreasuryApi(
+          balances: balancesJson(
+            petty: '0.000',
+            opening: {'BANK_1': true, 'BANK_2': true, 'PETTY_CASH': false},
+          ),
+        ),
+      ),
+    ),
+  );
+  testWidgets(
+    'Treasury (empty): no overflow, no mid-word wrap',
+    (tester) => checkAllVariants(
+      tester,
+      'Treasury (empty)',
+      const TreasuryScreen(),
+      overrides: overridesFor(
+        treasury: FakeTreasuryApi(
+          balances: balancesJson(
+            bank1: '0.000',
+            bank2: '0.000',
+            petty: '0.000',
+            opening: {'BANK_1': false, 'BANK_2': false, 'PETTY_CASH': false},
+          ),
+        ),
+      ),
+    ),
+  );
+  testWidgets(
+    'reconciliation detail (FM): no overflow, no mid-word wrap',
+    (tester) => checkAllVariants(
+      tester,
+      'reconciliation detail (FM)',
+      const ReconciliationDetailScreen(id: 'rec-1'),
+      overrides: overridesFor(user: fm),
+    ),
+  );
+
+  // Bottom sheets, opened the way people open them.
+  Future<void> Function(WidgetTester) tap(String key) =>
+      (t) => tapVisible(t, find.byKey(Key(key)));
+  Future<void> Function(WidgetTester) type(String key, String text) =>
+      (t) async {
+        await t.enterText(find.byKey(Key(key)), text);
+        await settle(t);
+      };
+  Future<void> Function(WidgetTester) steps(
+    List<Future<void> Function(WidgetTester)> all,
+  ) => (t) async {
+    for (final step in all) {
+      await step(t);
+      await settle(t);
+    }
+  };
+  final sheets = <String, (Widget, Future<void> Function(WidgetTester))>{
+    'filters sheet': (const TransactionsScreen(), tap('open-filters')),
+    'sort sheet': (const TransactionsScreen(), tap('open-sort')),
+    'reverse sheet': (
+      const TransactionDetailScreen(id: 'done'),
+      tap('tx-reverse'),
+    ),
+    'Mark as Done confirm': (
+      const TransactionDetailScreen(id: 'pend'),
+      tap('tx-mark-done'),
+    ),
+    'account picker': (const TransactionForm(), tap('tx-account')),
+    'person picker': (const TransactionForm(), tap('tx-counterparty')),
+    'member positions sheet': (const TreasuryScreen(), tap('people-held')),
+    'location picker': (
+      const MovementFormScreen(kind: OperationKind.transfer),
+      tap('op-from'),
+    ),
+    'member with held funds picker': (
+      const MovementFormScreen(kind: OperationKind.handover),
+      tap('op-member'),
+    ),
+    'transfer confirm sheet': (
+      const MovementFormScreen(kind: OperationKind.transfer),
+      steps([
+        tap('op-from'),
+        tap('pick-BANK_1'),
+        tap('op-to'),
+        tap('pick-PETTY_CASH'),
+        type('op-amount', '1250.500'),
+        tap('op-continue'),
+      ]),
+    ),
+    'handover confirm sheet': (
+      const MovementFormScreen(kind: OperationKind.handover),
+      steps([
+        tap('op-member'),
+        tap('position-p-aziz'),
+        tap('op-to'),
+        tap('pick-BANK_2'),
+        type('op-amount', '577'),
+        tap('op-continue'),
+      ]),
+    ),
+    'reimbursement form (expense ticked)': (
+      const ReimbursementFormScreen(),
+      steps([tap('op-member'), tap('position-p-amira'), tap('reimb-tx-paper')]),
+    ),
+    'movement reverse sheet': (
+      const MovementDetailScreen(id: 'mv-transfer'),
+      tap('mv-reverse'),
+    ),
+    'confirm shortage sheet': (
+      const ReconciliationDetailScreen(id: 'rec-1'),
+      tap('rec-confirm-shortage'),
+    ),
+    'reconciliation shortage (typed)': (
+      const ReconciliationFormScreen(location: Location.pettyCash),
+      type('rec-counted', '450'),
+    ),
+  };
+  for (final MapEntry(key: name, value: (screen, open)) in sheets.entries) {
+    testWidgets(
+      '$name: no overflow, no mid-word wrap (all sizes)',
+      (tester) => checkAllVariants(
+        tester,
+        name,
+        screen,
+        overrides: overrides,
+        open: open,
+      ),
+    );
   }
 
   testWidgets('bottom bar: one-line labels, icons on one line, equal widths', (

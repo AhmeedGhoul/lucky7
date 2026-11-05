@@ -82,6 +82,19 @@ portrait and landscape**.
 - **Scrollable bodies**: every screen body scrolls, so landscape and 2.0× text stay usable.
 - **Safe areas**: bottom bars use `SafeArea(top: false)` (gesture and 3-button bars); lists leave
   room for the FAB plus the bottom inset.
-- **Tests**: add every new screen to `test/responsive/responsive_matrix_test.dart`. It renders each
-  screen at every width × text size × theme (plus landscape) with the real Lato font and fails on
-  overflow, on a word broken across lines, and on misaligned nav icons.
+- **Tests**: add every new screen **and bottom sheet** to `test/responsive/responsive_matrix_test.dart`
+  in the same task. It renders each one at every width × text size × theme (plus landscape) with the
+  real Lato font, at the top and scrolled to the bottom, and fails on overflow (naming the widget),
+  on a word broken across lines, and on misaligned nav icons. One line per screen:
+  ```dart
+  testWidgets('Treasury', (t) => checkAllVariants(t, 'Treasury', const TreasuryScreen()));
+  // A sheet: open it first.
+  testWidgets('filters sheet', (t) => checkAllVariants(t, 'filters sheet',
+      const TransactionsScreen(), open: (t) => tapVisible(t, find.byKey(const Key('open-filters')))));
+  ```
+  Covered today: bottom bar, Login (+ expired banner), Splash, Home, Transactions list, transaction
+  detail (Draft, Done, Reversed), transaction form, Treasury (data, empty), location detail (VP, FM),
+  every operation form, reimbursement form, movement detail (normal, reversed), reconciliation list /
+  form / detail (open, confirmed, FM), People, More, Users, Design system, and the filters, sort,
+  reverse, Mark-as-Done, account-picker, person-picker, member-positions, location-picker,
+  member-picker, operation-confirm, movement-reverse and confirm-shortage sheets.

@@ -8,6 +8,13 @@ abstract final class Routes {
   static String transaction(String id) => '/transactions/$id';
   static String transactionEdit(String id) => '/transactions/$id/edit';
   static const treasury = '/treasury';
+  static String treasuryLocation(String location) =>
+      '/treasury/location/$location';
+  static String treasuryOperation(String kind) => '/treasury/new/$kind';
+  static String movement(String id) => '/treasury/movements/$id';
+  static const reconciliations = '/treasury/reconciliations';
+  static const reconciliationNew = '/treasury/reconciliations/new';
+  static String reconciliation(String id) => '/treasury/reconciliations/$id';
   static const people = '/people';
   static String person(String id) => '/people/$id';
   static const more = '/more';

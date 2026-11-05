@@ -16,6 +16,7 @@ class PaginatedListView<T> extends ConsumerStatefulWidget {
     this.empty,
     this.separator = true,
     this.padding,
+    this.header,
   });
 
   final NotifierProvider<PaginatedController<T>, PaginatedState<T>> provider;
@@ -25,6 +26,9 @@ class PaginatedListView<T> extends ConsumerStatefulWidget {
 
   /// Extra space around the list, e.g. at the bottom so a FAB never covers the last row.
   final EdgeInsetsGeometry? padding;
+
+  /// Scrolls with the list, above the first row (also shown above the empty/error states).
+  final Widget? header;
 
   @override
   ConsumerState<PaginatedListView<T>> createState() =>
@@ -44,14 +48,32 @@ class _PaginatedListViewState<T> extends ConsumerState<PaginatedListView<T>> {
     final state = ref.watch(widget.provider);
     final controller = ref.read(widget.provider.notifier);
 
+    final header = widget.header;
+    // Header above a full-height state; the state scrolls itself when space is short.
+    Widget withHeader(Widget child) => header == null
+        ? child
+        : CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverPadding(
+                padding: widget.padding ?? EdgeInsets.zero,
+                sliver: SliverToBoxAdapter(child: header),
+              ),
+              SliverFillRemaining(child: child),
+            ],
+          );
+
     final Widget body;
     if (state.loadingFirst && state.items.isEmpty) {
-      body = const SkeletonList();
+      body = withHeader(const SkeletonList());
     } else if (state.error != null) {
-      body = ErrorState(error: state.error!, onRetry: controller.refresh);
+      body = withHeader(
+        ErrorState(error: state.error!, onRetry: controller.refresh),
+      );
     } else if (state.isEmpty) {
-      body = widget.empty ?? const EmptyState();
+      body = withHeader(widget.empty ?? const EmptyState());
     } else {
+      final offset = header == null ? 0 : 1;
       final footer =
           state.loadingMore || state.loadMoreError != null || state.hasMore;
       body = NotificationListener<ScrollNotification>(
@@ -59,11 +81,13 @@ class _PaginatedListViewState<T> extends ConsumerState<PaginatedListView<T>> {
         child: ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: widget.padding,
-          itemCount: state.items.length + (footer ? 1 : 0),
-          separatorBuilder: (_, _) => widget.separator
+          itemCount: offset + state.items.length + (footer ? 1 : 0),
+          separatorBuilder: (_, i) => widget.separator && i >= offset
               ? const Divider(height: 1)
               : const SizedBox.shrink(),
-          itemBuilder: (context, i) {
+          itemBuilder: (context, index) {
+            if (index < offset) return header!;
+            final i = index - offset;
             if (i < state.items.length) {
               return widget.itemBuilder(context, state.items[i]);
             }

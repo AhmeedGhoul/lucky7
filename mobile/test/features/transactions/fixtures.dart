@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:finbardo/core/api/page.dart';
+import 'package:finbardo/features/transactions/domain/account_node.dart';
 import 'package:finbardo/features/transactions/domain/daily_groups.dart';
 import 'package:finbardo/features/transactions/domain/transaction_filters.dart';
 import 'package:finbardo/features/auth/domain/user.dart';
@@ -147,6 +148,40 @@ class FakeTransactionsApi extends TransactionsApi {
     required int page,
   }) async =>
       TransactionPage(PageResult(items: listItems, next: null), listTotals);
+
+  @override
+  Future<List<AccountNode>> accounts(TxType? type) async => [
+    AccountNode.fromJson(const {
+      'id': 'g-dr',
+      'name': 'LC | Direct Revenue',
+      'classification': 'REVENUE',
+      'isPostable': false,
+      'children': [
+        {
+          'id': 'acc-fee',
+          'name': 'LC | Direct Revenue: iGTa Partner Fee',
+          'classification': 'REVENUE',
+          'isPostable': true,
+        },
+        {
+          'id': 'acc-refund',
+          'name': 'LC | Direct Revenue: iGV Refunds & Returns (contra account)',
+          'classification': 'CONTRA_REVENUE',
+          'isPostable': true,
+          'isRefund': true,
+        },
+      ],
+    }),
+  ];
+
+  @override
+  Future<List<PersonRef>> searchPeople(
+    String q, {
+    bool membersOnly = false,
+  }) async => const [
+    PersonRef(id: 'p1', fullName: 'AIESEC in Tunisia (National Committee)'),
+    PersonRef(id: 'p2', fullName: 'Amira Ben Salah', isMember: true),
+  ];
 
   @override
   Future<Transaction> get(String id) async => byId[id]!;

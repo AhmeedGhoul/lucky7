@@ -570,7 +570,8 @@ class _ReverseSheetState extends State<_ReverseSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Padding(
+    // Scrolls when it doesn't fit above the keyboard (large text, landscape).
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         Space.lg,
         0,

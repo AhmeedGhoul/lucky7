@@ -1383,6 +1383,1140 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Complete'**
   String get txComplete;
+
+  /// No description provided for @locBank1.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank Account 1'**
+  String get locBank1;
+
+  /// No description provided for @locBank2.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank Account 2'**
+  String get locBank2;
+
+  /// No description provided for @locPettyCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Petty Cash'**
+  String get locPettyCash;
+
+  /// No description provided for @trTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Treasury total'**
+  String get trTotal;
+
+  /// No description provided for @trTotalExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank Account 1 + Bank Account 2 + Petty Cash. Money held by people is not included.'**
+  String get trTotalExplain;
+
+  /// No description provided for @trBankCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank account'**
+  String get trBankCaption;
+
+  /// No description provided for @trPettyCashCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash box — not a bank account'**
+  String get trPettyCashCaption;
+
+  /// No description provided for @trBookBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Book balance {amount}'**
+  String trBookBalance(String amount);
+
+  /// No description provided for @trActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Operations'**
+  String get trActions;
+
+  /// No description provided for @trEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing recorded yet'**
+  String get trEmptyTitle;
+
+  /// No description provided for @trEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'All three locations are at zero. VP Finance starts by setting each opening balance (open a location).'**
+  String get trEmptyBody;
+
+  /// No description provided for @trPeopleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Held by people — not in treasury'**
+  String get trPeopleTitle;
+
+  /// No description provided for @trPeopleExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'These balances are tracked per person and are never added to the treasury total.'**
+  String get trPeopleExplain;
+
+  /// No description provided for @trHeldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Money held by members'**
+  String get trHeldTitle;
+
+  /// No description provided for @trOwedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed to members'**
+  String get trOwedTitle;
+
+  /// No description provided for @trAdvancesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Outstanding advances'**
+  String get trAdvancesTitle;
+
+  /// No description provided for @trHeldExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'LC money members collected and have not handed over yet.'**
+  String get trHeldExplain;
+
+  /// No description provided for @trOwedExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses members paid with their own money that the LC has not reimbursed yet.'**
+  String get trOwedExplain;
+
+  /// No description provided for @trAdvancesExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'LC money given to members before they spend it, not yet settled.'**
+  String get trAdvancesExplain;
+
+  /// No description provided for @trNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody right now.'**
+  String get trNobody;
+
+  /// No description provided for @trSuspenseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Treasury corrections (suspense)'**
+  String get trSuspenseTitle;
+
+  /// No description provided for @trSuspenseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Corrections recorded with a reason but not explained by a transaction yet. Find the cause, then record the real transaction and reverse the correction.'**
+  String get trSuspenseBody;
+
+  /// No description provided for @trLoansTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Loans payable'**
+  String get trLoansTitle;
+
+  /// No description provided for @trLoansBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Money borrowed by the LC and not repaid yet. It is not income.'**
+  String get trLoansBody;
+
+  /// No description provided for @trNotInTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} — shown for control, not part of the treasury total.'**
+  String trNotInTotal(String amount);
+
+  /// No description provided for @opTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get opTransfer;
+
+  /// No description provided for @opDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit'**
+  String get opDeposit;
+
+  /// No description provided for @opWithdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal'**
+  String get opWithdrawal;
+
+  /// No description provided for @opHandover.
+  ///
+  /// In en, this message translates to:
+  /// **'Handover'**
+  String get opHandover;
+
+  /// No description provided for @opReimburse.
+  ///
+  /// In en, this message translates to:
+  /// **'Reimburse'**
+  String get opReimburse;
+
+  /// No description provided for @opAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance'**
+  String get opAdvance;
+
+  /// No description provided for @opAdvanceReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance return'**
+  String get opAdvanceReturn;
+
+  /// No description provided for @opAdvanceSettle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle advance'**
+  String get opAdvanceSettle;
+
+  /// No description provided for @opOpeningBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening balance'**
+  String get opOpeningBalance;
+
+  /// No description provided for @opReconcile.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconcile'**
+  String get opReconcile;
+
+  /// No description provided for @mvLoanReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan received'**
+  String get mvLoanReceived;
+
+  /// No description provided for @mvLoanRepaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan repaid'**
+  String get mvLoanRepaid;
+
+  /// No description provided for @mvCorrectionIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Correction (in)'**
+  String get mvCorrectionIn;
+
+  /// No description provided for @mvCorrectionOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Correction (out)'**
+  String get mvCorrectionOut;
+
+  /// No description provided for @natureTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer between LC locations'**
+  String get natureTransfer;
+
+  /// No description provided for @natureLoan.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan received'**
+  String get natureLoan;
+
+  /// No description provided for @natureLoanRepayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan repayment'**
+  String get natureLoanRepayment;
+
+  /// No description provided for @natureCorrection.
+  ///
+  /// In en, this message translates to:
+  /// **'Correction'**
+  String get natureCorrection;
+
+  /// No description provided for @natureTransferHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving LC money from one location to another.'**
+  String get natureTransferHelp;
+
+  /// No description provided for @natureLoanHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone lends money to the LC. It is not income.'**
+  String get natureLoanHelp;
+
+  /// No description provided for @natureLoanRepaymentHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The LC repays a loan. It is not an expense.'**
+  String get natureLoanRepaymentHelp;
+
+  /// No description provided for @natureCorrectionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'An unexplained difference. Needs a reason; kept in suspense until explained.'**
+  String get natureCorrectionHelp;
+
+  /// No description provided for @flowSuspense.
+  ///
+  /// In en, this message translates to:
+  /// **'Treasury corrections'**
+  String get flowSuspense;
+
+  /// No description provided for @flowOpeningEquity.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening balance'**
+  String get flowOpeningEquity;
+
+  /// No description provided for @flowTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} moves from {from} to {to}.'**
+  String flowTransfer(String amount, String from, String to);
+
+  /// No description provided for @flowHandover.
+  ///
+  /// In en, this message translates to:
+  /// **'{member} hands over {amount} into {to}.'**
+  String flowHandover(String member, String amount, String to);
+
+  /// No description provided for @flowReimburse.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} leaves {from} to reimburse {member}.'**
+  String flowReimburse(String amount, String from, String member);
+
+  /// No description provided for @flowAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} leaves {from} as an advance to {member}.'**
+  String flowAdvance(String amount, String from, String member);
+
+  /// No description provided for @flowAdvanceReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'{member} returns {amount} of unused advance into {to}.'**
+  String flowAdvanceReturn(String member, String amount, String to);
+
+  /// No description provided for @flowOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'{location} starts at {amount}.'**
+  String flowOpening(String location, String amount);
+
+  /// No description provided for @flowLoanIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{lender} lends {amount}, received into {to}.'**
+  String flowLoanIn(String lender, String amount, String to);
+
+  /// No description provided for @flowLoanOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} leaves {from} to repay {lender}.'**
+  String flowLoanOut(String amount, String from, String lender);
+
+  /// No description provided for @flowCorrectionIn.
+  ///
+  /// In en, this message translates to:
+  /// **'A {amount} correction increases {to}.'**
+  String flowCorrectionIn(String amount, String to);
+
+  /// No description provided for @flowCorrectionOut.
+  ///
+  /// In en, this message translates to:
+  /// **'A {amount} correction decreases {from}.'**
+  String flowCorrectionOut(String amount, String from);
+
+  /// No description provided for @effectHeldDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Money held by {member} goes down by {amount}.'**
+  String effectHeldDown(String member, String amount);
+
+  /// No description provided for @effectOwedDown.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount owed to {member} goes down by {amount}.'**
+  String effectOwedDown(String member, String amount);
+
+  /// No description provided for @effectAdvanceUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{member}\'s outstanding advance goes up by {amount}. It is not an expense.'**
+  String effectAdvanceUp(String member, String amount);
+
+  /// No description provided for @effectAdvanceDown.
+  ///
+  /// In en, this message translates to:
+  /// **'{member}\'s outstanding advance goes down by {amount}.'**
+  String effectAdvanceDown(String member, String amount);
+
+  /// No description provided for @effectLoanUp.
+  ///
+  /// In en, this message translates to:
+  /// **'The loan owed to {lender} goes up by {amount}.'**
+  String effectLoanUp(String lender, String amount);
+
+  /// No description provided for @effectLoanDown.
+  ///
+  /// In en, this message translates to:
+  /// **'The loan owed to {lender} goes down by {amount}.'**
+  String effectLoanDown(String lender, String amount);
+
+  /// No description provided for @confirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm: {operation}'**
+  String confirmTitle(String operation);
+
+  /// No description provided for @confirmNoPnl.
+  ///
+  /// In en, this message translates to:
+  /// **'No effect on profit & loss: this only moves money that is already recorded.'**
+  String get confirmNoPnl;
+
+  /// No description provided for @confirmSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm and record'**
+  String get confirmSend;
+
+  /// No description provided for @d3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough money'**
+  String get d3Title;
+
+  /// No description provided for @d3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient {what}: the book shows {book}, you asked for {requested}. Balances can never go below zero.'**
+  String d3Body(String what, String book, String requested);
+
+  /// No description provided for @bookHintTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Income or expense?'**
+  String get bookHintTitle;
+
+  /// No description provided for @bookHintBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Real income and expenses are recorded in the transaction book, not here.'**
+  String get bookHintBody;
+
+  /// No description provided for @bookHintAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the transaction book'**
+  String get bookHintAction;
+
+  /// No description provided for @introTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Move money between Bank Account 1, Bank Account 2 and Petty Cash.'**
+  String get introTransfer;
+
+  /// No description provided for @introDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Money entering a location that is not income: a transfer, a loan or a correction.'**
+  String get introDeposit;
+
+  /// No description provided for @introWithdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'Money leaving a location that is not an expense: a transfer, a loan repayment or a correction.'**
+  String get introWithdrawal;
+
+  /// No description provided for @introHandover.
+  ///
+  /// In en, this message translates to:
+  /// **'A member hands over LC money they collected. It was already counted as income.'**
+  String get introHandover;
+
+  /// No description provided for @introAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Give LC money to a member before they spend it. It becomes an expense only when they record what they spent.'**
+  String get introAdvance;
+
+  /// No description provided for @introAdvanceReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Return unused advance money to a location.'**
+  String get introAdvanceReturn;
+
+  /// No description provided for @introOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'The starting balance of this location. It can be set once; to change it, reverse it first.'**
+  String get introOpening;
+
+  /// No description provided for @introReimburse.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay back a member for expenses they paid with their own money. The expenses are already in profit & loss.'**
+  String get introReimburse;
+
+  /// No description provided for @settleExpensesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses paid from the advance'**
+  String get settleExpensesTitle;
+
+  /// No description provided for @settleExpensesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Record each one in the transaction book as a Done expense with payment source \"Member advance\". Then return the unused money here.'**
+  String get settleExpensesBody;
+
+  /// No description provided for @settleRecordExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Record an expense'**
+  String get settleRecordExpense;
+
+  /// No description provided for @opMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get opMember;
+
+  /// No description provided for @opMemberRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a member'**
+  String get opMemberRequired;
+
+  /// No description provided for @opLender.
+  ///
+  /// In en, this message translates to:
+  /// **'Lender'**
+  String get opLender;
+
+  /// No description provided for @opLenderRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the lender'**
+  String get opLenderRequired;
+
+  /// No description provided for @opFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get opFrom;
+
+  /// No description provided for @opTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get opTo;
+
+  /// No description provided for @opLocationIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Into'**
+  String get opLocationIn;
+
+  /// No description provided for @opLocationOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of'**
+  String get opLocationOut;
+
+  /// No description provided for @opLocationRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a location'**
+  String get opLocationRequired;
+
+  /// No description provided for @opCounterFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming from'**
+  String get opCounterFrom;
+
+  /// No description provided for @opCounterTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Going to'**
+  String get opCounterTo;
+
+  /// No description provided for @opNature.
+  ///
+  /// In en, this message translates to:
+  /// **'What is it?'**
+  String get opNature;
+
+  /// No description provided for @opNatureRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what it is'**
+  String get opNatureRequired;
+
+  /// No description provided for @opReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get opReason;
+
+  /// No description provided for @opReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A correction needs a reason'**
+  String get opReasonRequired;
+
+  /// No description provided for @opHolds.
+  ///
+  /// In en, this message translates to:
+  /// **'Holds {amount}'**
+  String opHolds(String amount);
+
+  /// No description provided for @opAdvanceOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open advance {amount}'**
+  String opAdvanceOpen(String amount);
+
+  /// No description provided for @opOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed {amount}'**
+  String opOwed(String amount);
+
+  /// No description provided for @opMoreThanHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {amount} (what the member holds)'**
+  String opMoreThanHeld(String amount);
+
+  /// No description provided for @opMoreThanAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {amount} (the open advance)'**
+  String opMoreThanAdvance(String amount);
+
+  /// No description provided for @opNobodyHolds.
+  ///
+  /// In en, this message translates to:
+  /// **'No member holds LC money right now.'**
+  String get opNobodyHolds;
+
+  /// No description provided for @opNobodyAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'No member has an open advance.'**
+  String get opNobodyAdvance;
+
+  /// No description provided for @opNobodyOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'The LC owes no member right now.'**
+  String get opNobodyOwed;
+
+  /// No description provided for @opContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get opContinue;
+
+  /// No description provided for @opDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded'**
+  String get opDone;
+
+  /// No description provided for @pickSameLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Already chosen as the other location'**
+  String get pickSameLocation;
+
+  /// No description provided for @locBookBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Current book balance'**
+  String get locBookBalance;
+
+  /// No description provided for @locReconcile.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconcile this location'**
+  String get locReconcile;
+
+  /// No description provided for @locHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Movements'**
+  String get locHistory;
+
+  /// No description provided for @locThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get locThisMonth;
+
+  /// No description provided for @locAllTime.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get locAllTime;
+
+  /// No description provided for @locNoMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'No movements'**
+  String get locNoMovements;
+
+  /// No description provided for @locNoMovementsMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing moved here this month.'**
+  String get locNoMovementsMonth;
+
+  /// No description provided for @locNoMovementsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has moved here yet.'**
+  String get locNoMovementsAll;
+
+  /// No description provided for @locBalanceAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance {amount}'**
+  String locBalanceAfter(String amount);
+
+  /// No description provided for @srcTransaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction'**
+  String get srcTransaction;
+
+  /// No description provided for @srcMovement.
+  ///
+  /// In en, this message translates to:
+  /// **'Treasury'**
+  String get srcMovement;
+
+  /// No description provided for @srcReconciliation.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconciliation'**
+  String get srcReconciliation;
+
+  /// No description provided for @srcOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get srcOther;
+
+  /// No description provided for @srcReversal.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversal'**
+  String get srcReversal;
+
+  /// No description provided for @openingIsSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening balance is set.'**
+  String get openingIsSet;
+
+  /// No description provided for @openingNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'No opening balance yet'**
+  String get openingNotSet;
+
+  /// No description provided for @openingVpNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the balance this location had when FinBardo started. It can be set once.'**
+  String get openingVpNote;
+
+  /// No description provided for @openingSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set opening balance'**
+  String get openingSet;
+
+  /// No description provided for @openingFmNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only VP Finance can set the opening balance. Ask them to set it before reconciling.'**
+  String get openingFmNote;
+
+  /// No description provided for @mvTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement'**
+  String get mvTitle;
+
+  /// No description provided for @mvReverseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse this movement?'**
+  String get mvReverseTitle;
+
+  /// No description provided for @mvReverseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A reversal entry cancels it; the original stays in the history.'**
+  String get mvReverseBody;
+
+  /// No description provided for @mvReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement reversed'**
+  String get mvReversed;
+
+  /// No description provided for @mvReversedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed on {when}'**
+  String mvReversedAt(String when);
+
+  /// No description provided for @mvReversedNoActor.
+  ///
+  /// In en, this message translates to:
+  /// **'This movement was reversed'**
+  String get mvReversedNoActor;
+
+  /// No description provided for @mvFlowSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'From {from} to {to}'**
+  String mvFlowSemantics(String from, String to);
+
+  /// No description provided for @mvAllocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Reimbursed expense'**
+  String get mvAllocation;
+
+  /// No description provided for @mvOpenExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get mvOpenExpense;
+
+  /// No description provided for @mvRecordedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded by'**
+  String get mvRecordedBy;
+
+  /// No description provided for @mvEventCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded'**
+  String get mvEventCreated;
+
+  /// No description provided for @mvEventReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed'**
+  String get mvEventReversed;
+
+  /// No description provided for @reasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get reasonRequired;
+
+  /// No description provided for @reimbExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses being reimbursed'**
+  String get reimbExpenses;
+
+  /// No description provided for @reimbNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No unreimbursed expenses for this member.'**
+  String get reimbNone;
+
+  /// No description provided for @reimbPickOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick at least one expense'**
+  String get reimbPickOne;
+
+  /// No description provided for @reimbStillOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Still owed {amount}'**
+  String reimbStillOwed(String amount);
+
+  /// No description provided for @reimbAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount to reimburse'**
+  String get reimbAmount;
+
+  /// No description provided for @reimbMoreThanOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {amount} (still owed)'**
+  String reimbMoreThanOwed(String amount);
+
+  /// No description provided for @reimbTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get reimbTotal;
+
+  /// No description provided for @recListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconciliations'**
+  String get recListTitle;
+
+  /// No description provided for @recNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New check'**
+  String get recNew;
+
+  /// No description provided for @recTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconciliation'**
+  String get recTitle;
+
+  /// No description provided for @recEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No checks yet'**
+  String get recEmptyTitle;
+
+  /// No description provided for @recEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare a bank statement or a cash count with the book.'**
+  String get recEmptyBody;
+
+  /// No description provided for @recIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare the book with a bank statement or a physical cash count. A difference is never written off silently: it stays under investigation until VP Finance decides.'**
+  String get recIntro;
+
+  /// No description provided for @recLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get recLocation;
+
+  /// No description provided for @recExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected (book)'**
+  String get recExpected;
+
+  /// No description provided for @recCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted / statement'**
+  String get recCounted;
+
+  /// No description provided for @recCountedCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted cash'**
+  String get recCountedCash;
+
+  /// No description provided for @recCountedStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement balance'**
+  String get recCountedStatement;
+
+  /// No description provided for @recDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference'**
+  String get recDifference;
+
+  /// No description provided for @recExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Explanation'**
+  String get recExplanation;
+
+  /// No description provided for @recEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Evidence'**
+  String get recEvidence;
+
+  /// No description provided for @recSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save check'**
+  String get recSave;
+
+  /// No description provided for @recSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Check saved'**
+  String get recSaved;
+
+  /// No description provided for @recMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches the book'**
+  String get recMatch;
+
+  /// No description provided for @recMatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to investigate. It is closed as no loss.'**
+  String get recMatchBody;
+
+  /// No description provided for @recShortage.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortage of {amount}'**
+  String recShortage(String amount);
+
+  /// No description provided for @recShortageBankBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as under investigation. Nothing is posted until VP Finance decides.'**
+  String get recShortageBankBody;
+
+  /// No description provided for @recShortageCashBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as under investigation. If VP Finance confirms it, a {amount} Cash Shortage / Theft loss is posted and Petty Cash goes down by {amount}.'**
+  String recShortageCashBody(String amount);
+
+  /// No description provided for @recSurplus.
+  ///
+  /// In en, this message translates to:
+  /// **'Surplus of {amount}'**
+  String recSurplus(String amount);
+
+  /// No description provided for @recSurplusBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as under investigation until VP Finance decides.'**
+  String get recSurplusBody;
+
+  /// No description provided for @recUnderInvestigation.
+  ///
+  /// In en, this message translates to:
+  /// **'Under investigation'**
+  String get recUnderInvestigation;
+
+  /// No description provided for @recConfirmedShortage.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed shortage'**
+  String get recConfirmedShortage;
+
+  /// No description provided for @recResolvedNoLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved, no loss'**
+  String get recResolvedNoLoss;
+
+  /// No description provided for @recReviewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewer'**
+  String get recReviewer;
+
+  /// No description provided for @recReviewedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewed by {name}'**
+  String recReviewedBy(String name);
+
+  /// No description provided for @recResolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution'**
+  String get recResolution;
+
+  /// No description provided for @recResolvedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Decided on'**
+  String get recResolvedAt;
+
+  /// No description provided for @recFmNoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for VP Finance'**
+  String get recFmNoteTitle;
+
+  /// No description provided for @recFmNoteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only VP Finance can confirm a shortage or close this check.'**
+  String get recFmNoteBody;
+
+  /// No description provided for @recConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the shortage?'**
+  String get recConfirmTitle;
+
+  /// No description provided for @recConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This posts a {amount} Cash Shortage / Theft loss and lowers {location} by {amount}. It cannot be undone except by a reversal.'**
+  String recConfirmBody(String amount, String location);
+
+  /// No description provided for @recConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm shortage'**
+  String get recConfirmAction;
+
+  /// No description provided for @recResolveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close with no loss?'**
+  String get recResolveTitle;
+
+  /// No description provided for @recResolveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The difference was explained. Nothing is posted.'**
+  String get recResolveBody;
+
+  /// No description provided for @recResolveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve, no loss'**
+  String get recResolveAction;
+
+  /// No description provided for @recDecided.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision saved'**
+  String get recDecided;
+
+  /// No description provided for @trPeopleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nobody} =1{1 person} other{{count} people}}'**
+  String trPeopleCount(int count);
 }
 
 class _AppLocalizationsDelegate

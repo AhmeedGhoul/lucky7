@@ -745,4 +745,681 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get txComplete => 'Complete';
+
+  @override
+  String get locBank1 => 'Bank Account 1';
+
+  @override
+  String get locBank2 => 'Bank Account 2';
+
+  @override
+  String get locPettyCash => 'Petty Cash';
+
+  @override
+  String get trTotal => 'Treasury total';
+
+  @override
+  String get trTotalExplain =>
+      'Bank Account 1 + Bank Account 2 + Petty Cash. Money held by people is not included.';
+
+  @override
+  String get trBankCaption => 'Bank account';
+
+  @override
+  String get trPettyCashCaption => 'Cash box — not a bank account';
+
+  @override
+  String trBookBalance(String amount) {
+    return 'Book balance $amount';
+  }
+
+  @override
+  String get trActions => 'Operations';
+
+  @override
+  String get trEmptyTitle => 'Nothing recorded yet';
+
+  @override
+  String get trEmptyBody =>
+      'All three locations are at zero. VP Finance starts by setting each opening balance (open a location).';
+
+  @override
+  String get trPeopleTitle => 'Held by people — not in treasury';
+
+  @override
+  String get trPeopleExplain =>
+      'These balances are tracked per person and are never added to the treasury total.';
+
+  @override
+  String get trHeldTitle => 'Money held by members';
+
+  @override
+  String get trOwedTitle => 'Owed to members';
+
+  @override
+  String get trAdvancesTitle => 'Outstanding advances';
+
+  @override
+  String get trHeldExplain =>
+      'LC money members collected and have not handed over yet.';
+
+  @override
+  String get trOwedExplain =>
+      'Expenses members paid with their own money that the LC has not reimbursed yet.';
+
+  @override
+  String get trAdvancesExplain =>
+      'LC money given to members before they spend it, not yet settled.';
+
+  @override
+  String get trNobody => 'Nobody right now.';
+
+  @override
+  String get trSuspenseTitle => 'Treasury corrections (suspense)';
+
+  @override
+  String get trSuspenseBody =>
+      'Corrections recorded with a reason but not explained by a transaction yet. Find the cause, then record the real transaction and reverse the correction.';
+
+  @override
+  String get trLoansTitle => 'Loans payable';
+
+  @override
+  String get trLoansBody =>
+      'Money borrowed by the LC and not repaid yet. It is not income.';
+
+  @override
+  String trNotInTotal(String amount) {
+    return '$amount — shown for control, not part of the treasury total.';
+  }
+
+  @override
+  String get opTransfer => 'Transfer';
+
+  @override
+  String get opDeposit => 'Deposit';
+
+  @override
+  String get opWithdrawal => 'Withdrawal';
+
+  @override
+  String get opHandover => 'Handover';
+
+  @override
+  String get opReimburse => 'Reimburse';
+
+  @override
+  String get opAdvance => 'Advance';
+
+  @override
+  String get opAdvanceReturn => 'Advance return';
+
+  @override
+  String get opAdvanceSettle => 'Settle advance';
+
+  @override
+  String get opOpeningBalance => 'Opening balance';
+
+  @override
+  String get opReconcile => 'Reconcile';
+
+  @override
+  String get mvLoanReceived => 'Loan received';
+
+  @override
+  String get mvLoanRepaid => 'Loan repaid';
+
+  @override
+  String get mvCorrectionIn => 'Correction (in)';
+
+  @override
+  String get mvCorrectionOut => 'Correction (out)';
+
+  @override
+  String get natureTransfer => 'Transfer between LC locations';
+
+  @override
+  String get natureLoan => 'Loan received';
+
+  @override
+  String get natureLoanRepayment => 'Loan repayment';
+
+  @override
+  String get natureCorrection => 'Correction';
+
+  @override
+  String get natureTransferHelp =>
+      'Moving LC money from one location to another.';
+
+  @override
+  String get natureLoanHelp =>
+      'Someone lends money to the LC. It is not income.';
+
+  @override
+  String get natureLoanRepaymentHelp =>
+      'The LC repays a loan. It is not an expense.';
+
+  @override
+  String get natureCorrectionHelp =>
+      'An unexplained difference. Needs a reason; kept in suspense until explained.';
+
+  @override
+  String get flowSuspense => 'Treasury corrections';
+
+  @override
+  String get flowOpeningEquity => 'Opening balance';
+
+  @override
+  String flowTransfer(String amount, String from, String to) {
+    return '$amount moves from $from to $to.';
+  }
+
+  @override
+  String flowHandover(String member, String amount, String to) {
+    return '$member hands over $amount into $to.';
+  }
+
+  @override
+  String flowReimburse(String amount, String from, String member) {
+    return '$amount leaves $from to reimburse $member.';
+  }
+
+  @override
+  String flowAdvance(String amount, String from, String member) {
+    return '$amount leaves $from as an advance to $member.';
+  }
+
+  @override
+  String flowAdvanceReturn(String member, String amount, String to) {
+    return '$member returns $amount of unused advance into $to.';
+  }
+
+  @override
+  String flowOpening(String location, String amount) {
+    return '$location starts at $amount.';
+  }
+
+  @override
+  String flowLoanIn(String lender, String amount, String to) {
+    return '$lender lends $amount, received into $to.';
+  }
+
+  @override
+  String flowLoanOut(String amount, String from, String lender) {
+    return '$amount leaves $from to repay $lender.';
+  }
+
+  @override
+  String flowCorrectionIn(String amount, String to) {
+    return 'A $amount correction increases $to.';
+  }
+
+  @override
+  String flowCorrectionOut(String amount, String from) {
+    return 'A $amount correction decreases $from.';
+  }
+
+  @override
+  String effectHeldDown(String member, String amount) {
+    return 'Money held by $member goes down by $amount.';
+  }
+
+  @override
+  String effectOwedDown(String member, String amount) {
+    return 'The amount owed to $member goes down by $amount.';
+  }
+
+  @override
+  String effectAdvanceUp(String member, String amount) {
+    return '$member\'s outstanding advance goes up by $amount. It is not an expense.';
+  }
+
+  @override
+  String effectAdvanceDown(String member, String amount) {
+    return '$member\'s outstanding advance goes down by $amount.';
+  }
+
+  @override
+  String effectLoanUp(String lender, String amount) {
+    return 'The loan owed to $lender goes up by $amount.';
+  }
+
+  @override
+  String effectLoanDown(String lender, String amount) {
+    return 'The loan owed to $lender goes down by $amount.';
+  }
+
+  @override
+  String confirmTitle(String operation) {
+    return 'Confirm: $operation';
+  }
+
+  @override
+  String get confirmNoPnl =>
+      'No effect on profit & loss: this only moves money that is already recorded.';
+
+  @override
+  String get confirmSend => 'Confirm and record';
+
+  @override
+  String get d3Title => 'Not enough money';
+
+  @override
+  String d3Body(String what, String book, String requested) {
+    return 'Insufficient $what: the book shows $book, you asked for $requested. Balances can never go below zero.';
+  }
+
+  @override
+  String get bookHintTitle => 'Income or expense?';
+
+  @override
+  String get bookHintBody =>
+      'Real income and expenses are recorded in the transaction book, not here.';
+
+  @override
+  String get bookHintAction => 'Open the transaction book';
+
+  @override
+  String get introTransfer =>
+      'Move money between Bank Account 1, Bank Account 2 and Petty Cash.';
+
+  @override
+  String get introDeposit =>
+      'Money entering a location that is not income: a transfer, a loan or a correction.';
+
+  @override
+  String get introWithdrawal =>
+      'Money leaving a location that is not an expense: a transfer, a loan repayment or a correction.';
+
+  @override
+  String get introHandover =>
+      'A member hands over LC money they collected. It was already counted as income.';
+
+  @override
+  String get introAdvance =>
+      'Give LC money to a member before they spend it. It becomes an expense only when they record what they spent.';
+
+  @override
+  String get introAdvanceReturn => 'Return unused advance money to a location.';
+
+  @override
+  String get introOpening =>
+      'The starting balance of this location. It can be set once; to change it, reverse it first.';
+
+  @override
+  String get introReimburse =>
+      'Pay back a member for expenses they paid with their own money. The expenses are already in profit & loss.';
+
+  @override
+  String get settleExpensesTitle => 'Expenses paid from the advance';
+
+  @override
+  String get settleExpensesBody =>
+      'Record each one in the transaction book as a Done expense with payment source \"Member advance\". Then return the unused money here.';
+
+  @override
+  String get settleRecordExpense => 'Record an expense';
+
+  @override
+  String get opMember => 'Member';
+
+  @override
+  String get opMemberRequired => 'Choose a member';
+
+  @override
+  String get opLender => 'Lender';
+
+  @override
+  String get opLenderRequired => 'Choose the lender';
+
+  @override
+  String get opFrom => 'From';
+
+  @override
+  String get opTo => 'To';
+
+  @override
+  String get opLocationIn => 'Into';
+
+  @override
+  String get opLocationOut => 'Out of';
+
+  @override
+  String get opLocationRequired => 'Choose a location';
+
+  @override
+  String get opCounterFrom => 'Coming from';
+
+  @override
+  String get opCounterTo => 'Going to';
+
+  @override
+  String get opNature => 'What is it?';
+
+  @override
+  String get opNatureRequired => 'Choose what it is';
+
+  @override
+  String get opReason => 'Reason';
+
+  @override
+  String get opReasonRequired => 'A correction needs a reason';
+
+  @override
+  String opHolds(String amount) {
+    return 'Holds $amount';
+  }
+
+  @override
+  String opAdvanceOpen(String amount) {
+    return 'Open advance $amount';
+  }
+
+  @override
+  String opOwed(String amount) {
+    return 'Owed $amount';
+  }
+
+  @override
+  String opMoreThanHeld(String amount) {
+    return 'At most $amount (what the member holds)';
+  }
+
+  @override
+  String opMoreThanAdvance(String amount) {
+    return 'At most $amount (the open advance)';
+  }
+
+  @override
+  String get opNobodyHolds => 'No member holds LC money right now.';
+
+  @override
+  String get opNobodyAdvance => 'No member has an open advance.';
+
+  @override
+  String get opNobodyOwed => 'The LC owes no member right now.';
+
+  @override
+  String get opContinue => 'Continue';
+
+  @override
+  String get opDone => 'Recorded';
+
+  @override
+  String get pickSameLocation => 'Already chosen as the other location';
+
+  @override
+  String get locBookBalance => 'Current book balance';
+
+  @override
+  String get locReconcile => 'Reconcile this location';
+
+  @override
+  String get locHistory => 'Movements';
+
+  @override
+  String get locThisMonth => 'This month';
+
+  @override
+  String get locAllTime => 'All time';
+
+  @override
+  String get locNoMovements => 'No movements';
+
+  @override
+  String get locNoMovementsMonth => 'Nothing moved here this month.';
+
+  @override
+  String get locNoMovementsAll => 'Nothing has moved here yet.';
+
+  @override
+  String locBalanceAfter(String amount) {
+    return 'Balance $amount';
+  }
+
+  @override
+  String get srcTransaction => 'Transaction';
+
+  @override
+  String get srcMovement => 'Treasury';
+
+  @override
+  String get srcReconciliation => 'Reconciliation';
+
+  @override
+  String get srcOther => 'Other';
+
+  @override
+  String get srcReversal => 'Reversal';
+
+  @override
+  String get openingIsSet => 'Opening balance is set.';
+
+  @override
+  String get openingNotSet => 'No opening balance yet';
+
+  @override
+  String get openingVpNote =>
+      'Enter the balance this location had when FinBardo started. It can be set once.';
+
+  @override
+  String get openingSet => 'Set opening balance';
+
+  @override
+  String get openingFmNote =>
+      'Only VP Finance can set the opening balance. Ask them to set it before reconciling.';
+
+  @override
+  String get mvTitle => 'Movement';
+
+  @override
+  String get mvReverseTitle => 'Reverse this movement?';
+
+  @override
+  String get mvReverseBody =>
+      'A reversal entry cancels it; the original stays in the history.';
+
+  @override
+  String get mvReversed => 'Movement reversed';
+
+  @override
+  String mvReversedAt(String when) {
+    return 'Reversed on $when';
+  }
+
+  @override
+  String get mvReversedNoActor => 'This movement was reversed';
+
+  @override
+  String mvFlowSemantics(String from, String to) {
+    return 'From $from to $to';
+  }
+
+  @override
+  String get mvAllocation => 'Reimbursed expense';
+
+  @override
+  String get mvOpenExpense => 'Open';
+
+  @override
+  String get mvRecordedBy => 'Recorded by';
+
+  @override
+  String get mvEventCreated => 'Recorded';
+
+  @override
+  String get mvEventReversed => 'Reversed';
+
+  @override
+  String get reasonRequired => 'Required';
+
+  @override
+  String get reimbExpenses => 'Expenses being reimbursed';
+
+  @override
+  String get reimbNone => 'No unreimbursed expenses for this member.';
+
+  @override
+  String get reimbPickOne => 'Tick at least one expense';
+
+  @override
+  String reimbStillOwed(String amount) {
+    return 'Still owed $amount';
+  }
+
+  @override
+  String get reimbAmount => 'Amount to reimburse';
+
+  @override
+  String reimbMoreThanOwed(String amount) {
+    return 'At most $amount (still owed)';
+  }
+
+  @override
+  String get reimbTotal => 'Total';
+
+  @override
+  String get recListTitle => 'Reconciliations';
+
+  @override
+  String get recNew => 'New check';
+
+  @override
+  String get recTitle => 'Reconciliation';
+
+  @override
+  String get recEmptyTitle => 'No checks yet';
+
+  @override
+  String get recEmptyBody =>
+      'Compare a bank statement or a cash count with the book.';
+
+  @override
+  String get recIntro =>
+      'Compare the book with a bank statement or a physical cash count. A difference is never written off silently: it stays under investigation until VP Finance decides.';
+
+  @override
+  String get recLocation => 'Location';
+
+  @override
+  String get recExpected => 'Expected (book)';
+
+  @override
+  String get recCounted => 'Counted / statement';
+
+  @override
+  String get recCountedCash => 'Counted cash';
+
+  @override
+  String get recCountedStatement => 'Statement balance';
+
+  @override
+  String get recDifference => 'Difference';
+
+  @override
+  String get recExplanation => 'Explanation';
+
+  @override
+  String get recEvidence => 'Evidence';
+
+  @override
+  String get recSave => 'Save check';
+
+  @override
+  String get recSaved => 'Check saved';
+
+  @override
+  String get recMatch => 'Matches the book';
+
+  @override
+  String get recMatchBody => 'Nothing to investigate. It is closed as no loss.';
+
+  @override
+  String recShortage(String amount) {
+    return 'Shortage of $amount';
+  }
+
+  @override
+  String get recShortageBankBody =>
+      'Saved as under investigation. Nothing is posted until VP Finance decides.';
+
+  @override
+  String recShortageCashBody(String amount) {
+    return 'Saved as under investigation. If VP Finance confirms it, a $amount Cash Shortage / Theft loss is posted and Petty Cash goes down by $amount.';
+  }
+
+  @override
+  String recSurplus(String amount) {
+    return 'Surplus of $amount';
+  }
+
+  @override
+  String get recSurplusBody =>
+      'Saved as under investigation until VP Finance decides.';
+
+  @override
+  String get recUnderInvestigation => 'Under investigation';
+
+  @override
+  String get recConfirmedShortage => 'Confirmed shortage';
+
+  @override
+  String get recResolvedNoLoss => 'Resolved, no loss';
+
+  @override
+  String get recReviewer => 'Reviewer';
+
+  @override
+  String recReviewedBy(String name) {
+    return 'Reviewed by $name';
+  }
+
+  @override
+  String get recResolution => 'Resolution';
+
+  @override
+  String get recResolvedAt => 'Decided on';
+
+  @override
+  String get recFmNoteTitle => 'Waiting for VP Finance';
+
+  @override
+  String get recFmNoteBody =>
+      'Only VP Finance can confirm a shortage or close this check.';
+
+  @override
+  String get recConfirmTitle => 'Confirm the shortage?';
+
+  @override
+  String recConfirmBody(String amount, String location) {
+    return 'This posts a $amount Cash Shortage / Theft loss and lowers $location by $amount. It cannot be undone except by a reversal.';
+  }
+
+  @override
+  String get recConfirmAction => 'Confirm shortage';
+
+  @override
+  String get recResolveTitle => 'Close with no loss?';
+
+  @override
+  String get recResolveBody =>
+      'The difference was explained. Nothing is posted.';
+
+  @override
+  String get recResolveAction => 'Resolve, no loss';
+
+  @override
+  String get recDecided => 'Decision saved';
+
+  @override
+  String trPeopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+      zero: 'Nobody',
+    );
+    return '$_temp0';
+  }
 }

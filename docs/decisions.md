@@ -25,6 +25,15 @@ Bank 1, Bank 2, Petty Cash, member-held funds, advances and amounts owed can nev
 ### D4. Mobile app ID (decided 2026-11-05)
 App ID org.aiesec.finbardo (to confirm with the supervisor before any store release; it can never change after publishing).
 
+### D5. Suspense and loans on the Treasury screen (decided 2026-11-05)
+A deposit or withdrawal with nature *Correction* posts against "Internal | Treasury corrections
+(suspense)"; a *Loan* posts against "Loans payable" for the lender (spec §6.2: neither is income or
+expense). The mobile Treasury tab shows each one, only when non-zero, as a separate control card
+with a one-line explanation, never added into the treasury total. Suspense is meant to go back to
+zero: find the cause, record the real transaction and reverse the correction.
+Each location's "opening balance already set" flag comes from `GET /treasury/balances`
+(`openingBalanceSet`), and the per-person lists from `GET /treasury/member-positions`.
+
 ## Assumed, to confirm
 
 We build on these now so work is not blocked. Each one is configurable: if AIESEC answers

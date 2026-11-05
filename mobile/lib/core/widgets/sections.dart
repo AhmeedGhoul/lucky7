@@ -34,7 +34,8 @@ class SectionCard extends StatelessWidget {
                 ),
                 const SizedBox(width: Space.xs),
               ],
-              Text(title, style: context.text.titleMedium),
+              // Long titles wrap at word boundaries instead of overflowing.
+              Flexible(child: Text(title, style: context.text.titleMedium)),
             ],
           ),
         ),

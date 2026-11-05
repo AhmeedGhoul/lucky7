@@ -81,7 +81,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final l10n = context.l10n;
     final s = await showModalBottomSheet<TxSort>(
       context: context,
-      builder: (context) => SafeArea(
+      // Scrolls when the options don't fit (large text, landscape).
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => SingleChildScrollView(
         child: RadioGroup<TxSort>(
           groupValue: f.sort,
           onChanged: (v) => Navigator.pop(context, v),

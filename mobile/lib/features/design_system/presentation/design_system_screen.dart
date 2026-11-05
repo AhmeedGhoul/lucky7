@@ -7,6 +7,7 @@ import '../../../core/theme/contrast.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/dimens.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_list_tile.dart';
 import '../../../core/widgets/app_text_field.dart';
@@ -157,8 +158,11 @@ class _CatalogueState extends State<_Catalogue> {
                     borderRadius: BorderRadius.circular(Radii.sm),
                     border: Border.all(color: c.outlineVariant),
                   ),
-                  child: Text(
+                  // Token names are single long words: one line, shrink, then "…".
+                  child: OneLineLabel(
                     name,
+                    minScale: 0.7,
+                    textAlign: TextAlign.start,
                     style: t.labelSmall?.copyWith(
                       color:
                           contrastRatio(Colors.white, color) >

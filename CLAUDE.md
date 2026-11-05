@@ -35,6 +35,8 @@ The spec is `docs/spec.pdf` (v5.0). When the spec and code disagree, the spec wi
 - Every feature ships with tests.
 - The acceptance table in spec section 18 is the source of truth; each row maps to at least one automated test.
 - Ledger tests must check that entries are balanced and that nothing is double-counted.
+- Mobile: every new or changed screen/sheet follows the "Responsive rules" in `mobile/README.md` and is
+  added to `mobile/test/responsive/responsive_matrix_test.dart` in the same task.
 
 ## Conventions
 - Code, comments and UI text are in English.

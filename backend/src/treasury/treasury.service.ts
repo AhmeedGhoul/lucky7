@@ -30,6 +30,7 @@ import {
   todayIn,
 } from '../common/dates';
 import { LedgerService } from '../ledger/ledger.service';
+import { toPositions } from './member-positions';
 import type { LineInput } from '../ledger/ledger.validation';
 import {
   decodeCursor,
@@ -420,6 +421,74 @@ export class TreasuryService {
       memberAdvances: await b('MEMBER_ADVANCES'),
       loansPayable: await b('LOANS_PAYABLE'),
       correctionsSuspense: await b('TREASURY_CORRECTIONS'),
+      // Which locations already have a live (not reversed) opening balance: it is set once each.
+      openingBalanceSet: await this.openingBalanceSet(),
+    };
+  }
+
+  private async openingBalanceSet(): Promise<
+    Record<TreasuryLocation, boolean>
+  > {
+    const rows = await this.prisma.paymentMovement.findMany({
+      where: { type: M.OPENING_BALANCE, reversedAt: null },
+      select: { toAccount: { select: { systemKey: true } } },
+    });
+    const set = new Set(rows.map((r) => locationOf(r.toAccount)));
+    return Object.fromEntries(LOCATIONS.map((l) => [l, set.has(l)])) as Record<
+      TreasuryLocation,
+      boolean
+    >;
+  }
+
+  /**
+   * Per-person breakdown of the three member control balances (spec §3.2):
+   * money held by members, amounts owed to members and open advances. Read-only; from journal lines.
+   */
+  async memberPositions() {
+    const keys = {
+      memberHeldFunds: 'MEMBER_HELD_FUNDS',
+      owedToMembers: 'OWED_TO_MEMBERS',
+      memberAdvances: 'MEMBER_ADVANCES',
+    } as const;
+    const accounts = await this.prisma.chartOfAccount.findMany({
+      where: { systemKey: { in: Object.values(keys) } },
+    });
+    const grouped = await Promise.all(
+      accounts.map(async (a) => ({
+        account: a,
+        sums: (
+          await this.prisma.journalLine.groupBy({
+            by: ['personId'],
+            where: { accountId: a.id },
+            _sum: { debit: true, credit: true },
+          })
+        ).map((g) => ({
+          personId: g.personId,
+          debit: g._sum.debit,
+          credit: g._sum.credit,
+        })),
+      })),
+    );
+    const ids = [
+      ...new Set(
+        grouped
+          .flatMap((g) => g.sums.map((s) => s.personId))
+          .filter((id): id is string => !!id),
+      ),
+    ];
+    const rows = await this.prisma.person.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, fullName: true, type: true },
+    });
+    const people = new Map(rows.map((p) => [p.id, p]));
+    const of = (key: string) => {
+      const g = grouped.find((x) => x.account.systemKey === key);
+      return g ? toPositions(g.sums, g.account.normalBalance, people) : [];
+    };
+    return {
+      memberHeldFunds: of(keys.memberHeldFunds),
+      owedToMembers: of(keys.owedToMembers),
+      memberAdvances: of(keys.memberAdvances),
     };
   }
 

@@ -131,6 +131,12 @@ export class TreasuryController {
     return this.treasury.balances();
   }
 
+  /** Per-person held funds, amounts owed to members and open advances (spec §3.2). */
+  @Get('member-positions')
+  memberPositions() {
+    return this.treasury.memberPositions();
+  }
+
   @Get('locations/:location/movements')
   history(
     @Param('location') location: string,

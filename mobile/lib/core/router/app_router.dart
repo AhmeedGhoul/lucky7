@@ -15,6 +15,13 @@ import '../../features/transactions/presentation/transaction_detail_screen.dart'
 import '../../features/transactions/presentation/transaction_form_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
 import '../../features/treasury/presentation/treasury_screen.dart';
+import '../../features/treasury/domain/operation.dart';
+import '../../features/treasury/domain/treasury.dart';
+import '../../features/treasury/presentation/location_screen.dart';
+import '../../features/treasury/presentation/movement_detail_screen.dart';
+import '../../features/treasury/presentation/movement_form_screen.dart';
+import '../../features/treasury/presentation/reconciliation_screens.dart';
+import '../../features/treasury/presentation/reimbursement_form_screen.dart';
 import '../widgets/placeholder_screen.dart';
 import 'app_shell.dart';
 import 'guards.dart';
@@ -97,6 +104,76 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: Routes.treasury,
                 pageBuilder: (_, s) => tabPage(s, const TreasuryScreen()),
+                routes: [
+                  GoRoute(
+                    path: 'location/:location',
+                    pageBuilder: (_, s) => fadeThroughPage(
+                      s,
+                      LocationScreen(
+                        location:
+                            Location.tryApi(s.pathParameters['location']) ??
+                            Location.bank1,
+                      ),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'new/:kind',
+                    parentNavigatorKey: _rootKey,
+                    pageBuilder: (_, s) {
+                      final kind =
+                          OperationKind.tryParse(s.pathParameters['kind']) ??
+                          OperationKind.transfer;
+                      final location = Location.tryApi(
+                        s.uri.queryParameters['location'],
+                      );
+                      return fadeThroughPage(
+                        s,
+                        kind == OperationKind.reimbursement
+                            ? const ReimbursementFormScreen()
+                            : MovementFormScreen(
+                                kind: kind,
+                                location: location,
+                              ),
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'movements/:id',
+                    pageBuilder: (_, s) => fadeThroughPage(
+                      s,
+                      MovementDetailScreen(id: s.pathParameters['id']!),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'reconciliations',
+                    pageBuilder: (_, s) =>
+                        fadeThroughPage(s, const ReconciliationsScreen()),
+                    routes: [
+                      // Before ':id', so "new" is not read as an id.
+                      GoRoute(
+                        path: 'new',
+                        parentNavigatorKey: _rootKey,
+                        pageBuilder: (_, s) => fadeThroughPage(
+                          s,
+                          ReconciliationFormScreen(
+                            location: Location.tryApi(
+                              s.uri.queryParameters['location'],
+                            ),
+                          ),
+                        ),
+                      ),
+                      GoRoute(
+                        path: ':id',
+                        pageBuilder: (_, s) => fadeThroughPage(
+                          s,
+                          ReconciliationDetailScreen(
+                            id: s.pathParameters['id']!,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),

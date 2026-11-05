@@ -17,6 +17,7 @@ class MoneyInput extends StatelessWidget {
     this.allowZero = false,
     this.textInputAction = TextInputAction.next,
     this.onSubmitted,
+    this.extraValidator,
   });
 
   final TextEditingController controller;
@@ -25,6 +26,9 @@ class MoneyInput extends StatelessWidget {
   final bool allowZero;
   final TextInputAction textInputAction;
   final ValueChanged<String>? onSubmitted;
+
+  /// Runs after the basic checks on a valid amount (e.g. "at most what the member holds").
+  final String? Function(Decimal value)? extraValidator;
 
   /// Validation used by the field (exposed for tests and forms).
   static String? validate(
@@ -53,7 +57,11 @@ class MoneyInput extends StatelessWidget {
       suffixText: Money.currency,
       textInputAction: textInputAction,
       onSubmitted: onSubmitted,
-      validator: (v) => validate(l10n, v, allowZero: allowZero),
+      validator: (v) {
+        final basic = validate(l10n, v, allowZero: allowZero);
+        if (basic != null || extraValidator == null) return basic;
+        return extraValidator!(Money.tryParseInput(v!)!);
+      },
       onChanged: onChanged == null
           ? null
           : (v) => onChanged!(Money.tryParseInput(v)),
