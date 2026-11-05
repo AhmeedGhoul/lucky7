@@ -198,6 +198,22 @@ gets its own PR with the full unit and e2e run.
 - Patterns are written by us and compiled once at startup; request URLs are only matched against them, never
   turned into patterns.
 - **Rule:** re-check this before adding a route with `*` or `{}`; the Nest 12 upgrade removes the question.
-- Side note: `npm audit` now says the multer advisory has a fix via plain `npm audit fix` (no `--force`).
-  Not applied in this batch; worth trying separately with the full test run.
+
+### Plain `npm audit fix` for multer (tried and reverted, 2026-11-05)
+
+`npm audit` says the multer advisory is "fix available via `npm audit fix`", but that "fix" is a **downgrade**.
+The safe range for multer is outside what 11.2.8 depends on, so npm moved `@nestjs/platform-express` back:
+
+| Package | Before | After `npm audit fix` |
+|---|---|---|
+| `@nestjs/platform-express` | 11.2.8 | 11.1.1 |
+| `multer` | 2.4.0 | 1.4.5-lts.2 (old, unmaintained 1.x line) |
+| `express` (platform-express copy) | 5.2.1 | 5.1.0 |
+| `path-to-regexp` (new nested copy) | — | 8.2.0 (**inside the vulnerable 8.0.0–8.3.0 range**) |
+| `cors` | 2.8.6 | 2.8.5 |
+| new 1.x helpers for multer 1.x | — | concat-stream, readable-stream 2, mkdirp 0.5, … |
+
+The total stayed at 33 and path-to-regexp showed up in the audit again. The lockfile was reverted to the
+committed version (`git checkout package-lock.json && npm ci`). **Conclusion:** multer still needs the NestJS 12
+upgrade (row above). Don't run plain `npm audit fix` on this project while it offers this downgrade.
 
