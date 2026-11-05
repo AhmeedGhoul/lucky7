@@ -45,6 +45,10 @@ class InitialsAvatar extends StatelessWidget {
               )
             : Text(
                 initialsOf(n),
+                // The circle has a fixed size, so the initials don't follow the system font.
+                textScaler: TextScaler.noScaling,
+                maxLines: 1,
+                softWrap: false,
                 style: context.text.labelLarge?.copyWith(
                   color: c.onPrimaryContainer,
                   fontSize: size * 0.36,

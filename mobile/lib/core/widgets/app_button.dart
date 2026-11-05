@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/theme_context.dart';
+import 'one_line_label.dart';
 import '../theme/tokens/dimens.dart';
 
 enum AppButtonVariant { primary, secondary, text, destructive }
@@ -103,7 +104,7 @@ class _AppButtonState extends State<AppButton> {
               color: spinnerColor,
             ),
           )
-        : Text(widget.label, textAlign: TextAlign.center);
+        : OneLineLabel(widget.label);
     final icon = _loading || widget.icon == null
         ? null
         : Icon(widget.icon, size: Sizes.iconSm);

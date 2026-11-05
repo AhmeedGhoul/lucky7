@@ -10,6 +10,7 @@ import '../../../core/theme/tokens/dimens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_list_tile.dart';
+import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../auth/domain/user.dart';
 import '../../auth/presentation/session_controller.dart';
@@ -31,7 +32,7 @@ class MoreScreen extends ConsumerWidget {
     final isVp = ref.watch(isVpProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.tabMore)),
+      appBar: AppBar(title: AppBarTitle(l10n.tabMore)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(Space.md),

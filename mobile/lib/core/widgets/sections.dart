@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
 import '../theme/tokens/dimens.dart';
+import '../layout/breakpoints.dart';
 import 'app_card.dart';
 
 /// A titled card for a detail screen.
@@ -51,33 +52,40 @@ class InfoRow extends StatelessWidget {
   final Widget value;
 
   @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: Space.xs),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 2,
-            child: Text(
-              label,
-              style: context.text.bodyMedium?.copyWith(
-                color: context.colors.textSecondary,
-              ),
-            ),
-          ),
-          const SizedBox(width: Space.sm),
-          Expanded(
-            flex: 3,
-            child: DefaultTextStyle.merge(
-              style: context.text.bodyMedium,
-              child: value,
-            ),
-          ),
-        ],
+  Widget build(BuildContext context) {
+    final labelText = Text(
+      label,
+      style: context.text.bodyMedium?.copyWith(
+        color: context.colors.textSecondary,
       ),
-    ),
-  );
+    );
+    final valueBox = DefaultTextStyle.merge(
+      style: context.text.bodyMedium,
+      child: value,
+    );
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.xs),
+        // Narrow or big text: the label goes above the value instead of beside it.
+        child: LayoutBuilder(
+          builder: (context, c) =>
+              shouldStack(context, c.maxWidth, minWidth: 280)
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [labelText, const SizedBox(height: 2), valueBox],
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 2, child: labelText),
+                    const SizedBox(width: Space.sm),
+                    Expanded(flex: 3, child: valueBox),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
 }
 
 /// A tinted, bordered notice with an icon (e.g. "This transaction was reversed").
@@ -133,8 +141,11 @@ class NoticeBanner extends StatelessWidget {
 
 /// A bar pinned to the bottom of a screen holding its main actions side by side.
 class StickyActionBar extends StatelessWidget {
-  const StickyActionBar({super.key, required this.children});
+  const StickyActionBar({super.key, required this.children, this.header});
   final List<Widget> children;
+
+  /// Optional line above the buttons (e.g. why an action is disabled).
+  final Widget? header;
 
   @override
   Widget build(BuildContext context) {
@@ -153,12 +164,20 @@ class StickyActionBar extends StatelessWidget {
               horizontal: Space.md,
               vertical: Space.sm,
             ),
-            child: Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (var i = 0; i < children.length; i++) ...[
-                  if (i > 0) const SizedBox(width: Space.sm),
-                  Expanded(child: children[i]),
-                ],
+                ?header,
+                // Buttons share the width evenly.
+                Row(
+                  children: [
+                    for (var i = 0; i < children.length; i++) ...[
+                      if (i > 0) const SizedBox(width: Space.sm),
+                      Expanded(child: children[i]),
+                    ],
+                  ],
+                ),
               ],
             ),
           ),

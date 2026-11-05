@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
   "appName": "FinBardo",
-  "tabDashboard": "Dashboard",
+  "tabDashboard": "Home",
   "tabTransactions": "Transactions",
   "tabTreasury": "Treasury",
   "tabPeople": "People",
@@ -549,5 +549,23 @@
         "type": "String"
       }
     }
-  }
+  },
+  "txEditShort": "Edit",
+  "txIfDone": "If marked as Done: {impact}",
+  "@txIfDone": {
+    "placeholders": {
+      "impact": {
+        "type": "String"
+      }
+    }
+  },
+  "txDoneMissing": "Add {fields} to mark it as Done",
+  "@txDoneMissing": {
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
+  "txComplete": "Complete"
 }

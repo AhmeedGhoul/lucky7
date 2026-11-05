@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../layout/breakpoints.dart';
 import '../theme/theme_context.dart';
 import '../theme/tokens/dimens.dart';
 import 'initials_avatar.dart';
@@ -33,25 +34,43 @@ class FlowDiagram extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    Widget end(FlowEnd e, Key key) => Expanded(
+    Widget avatar(FlowEnd e) => InitialsAvatar(
+      name: e.isPerson ? e.label : null,
+      icon: e.icon,
+      size: Sizes.iconLg,
+    );
+    Widget name(FlowEnd e, {required TextAlign align}) => Text(
+      e.label,
+      textAlign: align,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: context.text.titleSmall,
+    );
+    // Side by side: avatar above name, arrow between.
+    Widget column(FlowEnd e, Key key) => Expanded(
       child: Column(
         key: key,
         children: [
-          InitialsAvatar(
-            name: e.isPerson ? e.label : null,
-            icon: e.icon,
-            size: Sizes.iconLg,
-          ),
+          avatar(e),
           const SizedBox(height: Space.xs),
-          Text(
-            e.label,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: context.text.titleSmall,
-          ),
+          name(e, align: TextAlign.center),
         ],
       ),
+    );
+    // Stacked (narrow or big text): avatar beside name, arrow pointing down.
+    Widget line(FlowEnd e, Key key) => Row(
+      key: key,
+      children: [
+        avatar(e),
+        const SizedBox(width: Space.sm),
+        Expanded(child: name(e, align: TextAlign.start)),
+      ],
+    );
+    final arrow = Icon(
+      Directionality.of(context) == TextDirection.rtl
+          ? Icons.arrow_back
+          : Icons.arrow_forward,
+      color: c.textSecondary,
     );
     return Semantics(
       label: semanticLabel,
@@ -60,21 +79,39 @@ class FlowDiagram extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              end(from, const Key('flow-from')),
-              Padding(
-                padding: const EdgeInsets.only(top: Space.sm),
-                child: Icon(
-                  Directionality.of(context) == TextDirection.rtl
-                      ? Icons.arrow_back
-                      : Icons.arrow_forward,
-                  color: c.textSecondary,
-                ),
-              ),
-              end(to, const Key('flow-to')),
-            ],
+          LayoutBuilder(
+            builder: (context, box) => shouldStack(context, box.maxWidth)
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      line(from, const Key('flow-from')),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: Space.xxs,
+                          horizontal: Space.sm,
+                        ),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Icon(
+                            Icons.arrow_downward,
+                            color: c.textSecondary,
+                          ),
+                        ),
+                      ),
+                      line(to, const Key('flow-to')),
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      column(from, const Key('flow-from')),
+                      Padding(
+                        padding: const EdgeInsets.only(top: Space.sm),
+                        child: arrow,
+                      ),
+                      column(to, const Key('flow-to')),
+                    ],
+                  ),
           ),
           if (note != null) ...[
             const SizedBox(height: Space.sm),

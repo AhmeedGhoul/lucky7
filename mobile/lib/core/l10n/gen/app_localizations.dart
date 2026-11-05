@@ -103,7 +103,7 @@ abstract class AppLocalizations {
   /// No description provided for @tabDashboard.
   ///
   /// In en, this message translates to:
-  /// **'Dashboard'**
+  /// **'Home'**
   String get tabDashboard;
 
   /// No description provided for @tabTransactions.
@@ -1359,6 +1359,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sort: {sort}'**
   String sortTooltip(String sort);
+
+  /// No description provided for @txEditShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get txEditShort;
+
+  /// No description provided for @txIfDone.
+  ///
+  /// In en, this message translates to:
+  /// **'If marked as Done: {impact}'**
+  String txIfDone(String impact);
+
+  /// No description provided for @txDoneMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {fields} to mark it as Done'**
+  String txDoneMissing(String fields);
+
+  /// No description provided for @txComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete'**
+  String get txComplete;
 }
 
 class _AppLocalizationsDelegate

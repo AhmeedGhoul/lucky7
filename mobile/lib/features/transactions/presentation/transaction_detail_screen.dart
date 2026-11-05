@@ -1,9 +1,11 @@
-import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/layout/breakpoints.dart';
+import '../../../core/widgets/one_line_label.dart';
+import '../domain/done_rules.dart';
 import '../../../core/money/money.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/theme_context.dart';
@@ -40,10 +42,8 @@ class TransactionDetailScreen extends ConsumerWidget {
     final tx = async.value;
     return Scaffold(
       appBar: AppBar(
-        title: Text(
+        title: AppBarTitle(
           tx == null ? l10n.transactionTitle : l10n.txScreenTitle(tx),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
         ),
       ),
       bottomNavigationBar: tx == null ? null : _ActionBar(tx),
@@ -120,31 +120,87 @@ class _ActionBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    // Tight width or big font: labels only, so they never wrap.
+    final icons = !context.isCompact && !context.largeText;
+    final missing = tx.isEditable
+        ? tx.missingForDoneFields
+        : const <DoneField>[];
+    void edit() => context.push(Routes.transactionEdit(tx.id));
     final actions = <Widget>[
       if (tx.isEditable) ...[
         AppButton.secondary(
           key: const Key('tx-edit'),
-          label: l10n.txEdit,
-          icon: Icons.edit_outlined,
-          onPressed: () => context.push(Routes.transactionEdit(tx.id)),
+          label: l10n.txEditShort,
+          icon: icons ? Icons.edit_outlined : null,
+          onPressed: edit,
         ),
         AppButton(
           key: const Key('tx-mark-done'),
           label: l10n.txMarkDone,
-          icon: Icons.check_circle_outline,
-          onPressed: () => _markDone(context, ref, tx),
+          icon: icons ? Icons.check_circle_outline : null,
+          // Same rules as the backend: disabled until every Done field is set.
+          onPressed: missing.isEmpty ? () => _markDone(context, ref, tx) : null,
         ),
       ],
       if (tx.status == RecordStatus.done)
         AppButton.destructive(
           key: const Key('tx-reverse'),
           label: l10n.txReverse,
-          icon: Icons.undo,
+          icon: icons ? Icons.undo : null,
           onPressed: () => _reverse(context, ref, tx),
         ),
     ];
     if (actions.isEmpty) return const SizedBox.shrink();
-    return StickyActionBar(children: actions);
+    return StickyActionBar(
+      header: missing.isEmpty
+          ? null
+          : _DoneHint(text: l10n.doneHint(tx, missing), onComplete: edit),
+      children: actions,
+    );
+  }
+}
+
+/// Why Mark as Done is disabled, with a shortcut to the edit form.
+/// Text and button sit side by side, or stack when the space is tight.
+class _DoneHint extends StatelessWidget {
+  const _DoneHint({required this.text, required this.onComplete});
+  final String text;
+  final VoidCallback onComplete;
+
+  @override
+  Widget build(BuildContext context) {
+    final message = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          Icons.info_outline,
+          size: Sizes.iconSm,
+          color: context.colors.textSecondary,
+        ),
+        const SizedBox(width: Space.xs),
+        Expanded(child: Text(text, style: context.text.bodySmall)),
+      ],
+    );
+    final button = AppButton.text(
+      key: const Key('tx-complete'),
+      label: context.l10n.txComplete,
+      onPressed: onComplete,
+    );
+    return LayoutBuilder(
+      key: const Key('tx-done-hint'),
+      builder: (context, box) =>
+          shouldStack(context, box.maxWidth, minWidth: 340)
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [message, button],
+            )
+          : Row(
+              children: [
+                Expanded(child: message),
+                button,
+              ],
+            ),
+    );
   }
 }
 
@@ -157,7 +213,7 @@ class _Body extends StatelessWidget {
     final reversal = tx.reversal;
     const gap = SizedBox(height: Space.md);
     return ListView(
-      padding: const EdgeInsets.all(Space.md),
+      padding: EdgeInsets.all(context.gutter),
       children: [
         _HeroHeader(tx),
         if (reversal != null) ...[gap, _ReversalBanner(reversal)],
@@ -182,27 +238,36 @@ class _HeroHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final l10n = context.l10n;
-    final accent = tx.isReversed ? c.textSecondary : tx.typeColor(c);
+    // Only Done has a financial effect: Draft, Pending and reversed stay neutral (spec §4.4).
+    final accent = tx.typeColorIfPosted(c);
     final group = tx.account.groupName;
     return Container(
       key: const Key('tx-hero'),
       padding: const EdgeInsets.all(Space.lg),
       decoration: BoxDecoration(
-        color: tx.isReversed ? c.surfaceContainer : c.tintOf(accent),
+        color: tx.isPosted ? c.tintOf(accent) : c.surfaceContainer,
         borderRadius: BorderRadius.circular(Radii.lg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          // Type and status side by side; the chip moves to the next line when tight.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: Space.sm,
+            runSpacing: Space.xs,
             children: [
-              Icon(tx.typeIcon, color: accent, size: Sizes.iconSm),
-              const SizedBox(width: Space.xs),
-              Expanded(
-                child: Text(
-                  l10n.typeLabel(tx),
-                  style: context.text.labelLarge?.copyWith(color: accent),
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(tx.typeIcon, color: accent, size: Sizes.iconSm),
+                  const SizedBox(width: Space.xs),
+                  Text(
+                    l10n.typeLabel(tx),
+                    style: context.text.labelLarge?.copyWith(color: accent),
+                  ),
+                ],
               ),
               StatusChip(tx.status),
             ],
@@ -321,14 +386,12 @@ class _FlowCard extends StatelessWidget {
             ),
             const SizedBox(height: Space.sm),
             Text(
-              l10n.txBalanceEffect(l10n.impactText(impactOf(tx))),
+              tx.isEditable
+                  ? l10n.txIfDone(l10n.impactText(impactOf(tx)))
+                  : l10n.txBalanceEffect(l10n.impactText(impactOf(tx))),
               key: const Key('tx-impact'),
               style: small,
             ),
-            if (tx.isEditable) ...[
-              const SizedBox(height: Space.xxs),
-              Text(l10n.txMoneyImpactNone, style: small),
-            ],
           ],
         ],
       ),
@@ -441,10 +504,9 @@ class _AccountingSection extends StatelessWidget {
     final l10n = context.l10n;
     final small = context.text.bodySmall;
     final num = small?.copyWith(fontFeatures: AppTypography.tabular);
-    final head = context.text.labelMedium?.copyWith(color: c.textSecondary);
-    const col = 88.0;
-    String amount(Decimal v) =>
-        v > Money.zero ? Money.format(v, withCurrency: false) : '';
+    final secondary = small?.copyWith(color: c.textSecondary);
+    // Account on its own row, then the labeled amount right-aligned below:
+    // readable at any width and text size.
     return ExpandableSection(
       key: const Key('tx-accounting'),
       title: l10n.txAccounting,
@@ -457,65 +519,30 @@ class _AccountingSection extends StatelessWidget {
             Text(
               e.isReversal
                   ? '${l10n.txReversalEntry} · ${e.reversalReason ?? ''}'
-                  : e.description,
+                  : displayAccountName(e.description),
               style: context.text.titleSmall,
-            ),
-            const SizedBox(height: Space.xxs),
-            Row(
-              children: [
-                const Spacer(),
-                SizedBox(
-                  width: col,
-                  child: Text(
-                    l10n.txDebit,
-                    textAlign: TextAlign.end,
-                    style: head,
-                  ),
-                ),
-                SizedBox(
-                  width: col,
-                  child: Text(
-                    l10n.txCredit,
-                    textAlign: TextAlign.end,
-                    style: head,
-                  ),
-                ),
-              ],
             ),
             for (final l in e.lines)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: Space.xxs),
-                child: Row(
+                padding: const EdgeInsets.only(top: Space.xs),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: Text(
-                        [
-                          l.account.replaceFirst(RegExp(r'^LC \|\s*'), ''),
-                          ?l.person,
-                        ].join(' · '),
-                        style: small,
-                      ),
+                    Text(
+                      [displayAccountName(l.account), ?l.person].join(' · '),
+                      style: small,
                     ),
-                    SizedBox(
-                      width: col,
-                      child: Text(
-                        amount(l.debit),
-                        textAlign: TextAlign.end,
-                        style: num,
-                      ),
-                    ),
-                    SizedBox(
-                      width: col,
-                      child: Text(
-                        amount(l.credit),
-                        textAlign: TextAlign.end,
-                        style: num,
-                      ),
+                    Text(
+                      l.debit > Money.zero
+                          ? '${l10n.txDebit} ${Money.format(l.debit, withCurrency: false)}'
+                          : '${l10n.txCredit} ${Money.format(l.credit, withCurrency: false)}',
+                      textAlign: TextAlign.end,
+                      style: num?.copyWith(color: secondary?.color),
                     ),
                   ],
                 ),
               ),
-            const SizedBox(height: Space.sm),
+            const SizedBox(height: Space.md),
           ],
         ],
       ),

@@ -3,6 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/layout/breakpoints.dart';
+import '../../../core/widgets/app_segmented.dart';
+import '../../../core/widgets/one_line_label.dart';
+import '../domain/done_rules.dart';
 import '../../../core/money/money.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/theme_context.dart';
@@ -135,9 +139,11 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
   bool get _pickersValid =>
       _account != null &&
       (!_done ||
-          (_source != null &&
-              _counterparty != null &&
-              (!_source!.needsMember || _member != null)));
+          missingForDone(
+            source: _source,
+            hasCounterparty: _counterparty != null,
+            hasMember: _member != null,
+          ).isEmpty);
 
   Map<String, dynamic> _body(String? myId) {
     final income = _type == TxType.income;
@@ -237,33 +243,34 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
         (me == null ? null : UserRef(id: me.id, fullName: me.fullName));
 
     return Scaffold(
-      appBar: AppBar(title: Text(_editing ? l10n.txEdit : l10n.txNew)),
+      appBar: AppBar(title: AppBarTitle(_editing ? l10n.txEdit : l10n.txNew)),
       body: SafeArea(
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.all(Space.md),
+            padding: EdgeInsets.all(context.gutter),
             children: [
               if (_serverError != null) ...[
                 _ErrorBanner(_serverError!),
                 const SizedBox(height: Space.md),
               ],
-              SegmentedButton<TxType>(
+              AppSegmented<TxType>(
                 key: const Key('tx-type'),
+                showIcons: !context.isCompact && !context.largeText,
                 segments: [
-                  ButtonSegment(
-                    value: TxType.income,
-                    label: Text(l10n.txTypeIncome),
-                    icon: const Icon(Icons.south_west),
+                  AppSegment(
+                    TxType.income,
+                    l10n.txTypeIncome,
+                    icon: Icons.south_west,
                   ),
-                  ButtonSegment(
-                    value: TxType.expense,
-                    label: Text(l10n.txTypeExpense),
-                    icon: const Icon(Icons.north_east),
+                  AppSegment(
+                    TxType.expense,
+                    l10n.txTypeExpense,
+                    icon: Icons.north_east,
                   ),
                 ],
-                selected: {_type},
-                onSelectionChanged: _editing ? null : (s) => _setType(s.first),
+                selected: _type,
+                onChanged: _editing ? null : _setType,
               ),
               const SizedBox(height: Space.md),
               MoneyInput(key: const Key('tx-amount'), controller: _amount),
@@ -294,6 +301,7 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
                 key: ValueKey((_type, _refund)),
                 child: DropdownButtonFormField<PaymentSource>(
                   key: const Key('tx-source'),
+                  isExpanded: true,
                   initialValue: _source,
                   decoration: InputDecoration(
                     labelText: l10n.sourceFieldLabel(_type, refund: _refund),
@@ -305,6 +313,8 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
                         value: s,
                         child: Text(
                           l10n.sourceLabel(s, _type, refund: _refund),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                   ],
@@ -350,24 +360,15 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
               const SizedBox(height: Space.md),
               Text(l10n.txStatus, style: context.text.labelLarge),
               const SizedBox(height: Space.xs),
-              SegmentedButton<RecordStatus>(
+              AppSegmented<RecordStatus>(
                 key: const Key('tx-status'),
                 segments: [
-                  ButtonSegment(
-                    value: RecordStatus.draft,
-                    label: Text(l10n.statusDraft),
-                  ),
-                  ButtonSegment(
-                    value: RecordStatus.pending,
-                    label: Text(l10n.statusPending),
-                  ),
-                  ButtonSegment(
-                    value: RecordStatus.done,
-                    label: Text(l10n.statusDone),
-                  ),
+                  AppSegment(RecordStatus.draft, l10n.statusDraft),
+                  AppSegment(RecordStatus.pending, l10n.statusPending),
+                  AppSegment(RecordStatus.done, l10n.statusDone),
                 ],
-                selected: {_status},
-                onSelectionChanged: (s) => setState(() => _status = s.first),
+                selected: _status,
+                onChanged: (v) => setState(() => _status = v),
               ),
               if (_done) ...[
                 const SizedBox(height: Space.xs),

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/money/money.dart';
 import '../../../core/widgets/status_chip.dart';
+import '../domain/done_rules.dart';
 import '../domain/money_flow.dart';
 import '../domain/money_impact.dart';
 import '../domain/transaction.dart';
@@ -58,6 +59,17 @@ extension TxLabels on AppLocalizations {
   String impactText(List<ImpactLine> lines) => lines
       .map((l) => '${impactTarget(l)} ${Money.format(l.delta, signed: true)}')
       .join(' · ');
+
+  /// "Add the recipient / supplier to mark as Done"
+  String doneHint(Transaction t, List<DoneField> missing) {
+    final refund = t.isRefund;
+    String name(DoneField f) => switch (f) {
+      DoneField.source => sourceFieldLabel(t.type, refund: refund),
+      DoneField.counterparty => counterpartyLabel(t.type, refund: refund),
+      DoneField.member => memberLabel(t.type, refund: refund),
+    };
+    return txDoneMissing(missing.map((f) => name(f).toLowerCase()).join(', '));
+  }
 
   /// "Income · iGV Partner Fee"
   String txScreenTitle(Transaction t) =>
@@ -135,4 +147,21 @@ extension TxLabels on AppLocalizations {
 }
 
 String formatDay(DateTime d) => DateFormat('EEE d MMM yyyy').format(d);
+
+/// Compact range: "5 Nov 2026", "1–30 Nov 2026", "28 Oct – 3 Nov 2026",
+/// "28 Dec 2026 – 3 Jan 2027".
+String formatRange(DateTime from, DateTime to) {
+  final full = DateFormat('d MMM yyyy');
+  if (from.year == to.year && from.month == to.month && from.day == to.day) {
+    return full.format(from);
+  }
+  if (from.year == to.year && from.month == to.month) {
+    return '${from.day}–${full.format(to)}';
+  }
+  if (from.year == to.year) {
+    return '${DateFormat('d MMM').format(from)} – ${full.format(to)}';
+  }
+  return '${full.format(from)} – ${full.format(to)}';
+}
+
 String formatDateTime(DateTime d) => DateFormat('d MMM yyyy, HH:mm').format(d);

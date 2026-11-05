@@ -377,7 +377,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Expense: Office'), findsOneWidget);
       expect(find.text('Overhead Costs: (Office)'), findsOneWidget);
-      expect(find.text('Debit'), findsOneWidget);
+      expect(find.text('Debit 50.000'), findsOneWidget);
+      expect(find.text('Credit 50.000'), findsOneWidget);
+      expect(find.textContaining('LC |'), findsNothing);
       expect(find.textContaining('Dr '), findsNothing);
     });
   });

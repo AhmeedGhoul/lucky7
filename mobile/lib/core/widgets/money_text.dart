@@ -60,6 +60,7 @@ class MoneyText extends StatelessWidget {
       excludeSemantics: true,
       child: Text(
         text,
+        softWrap: false,
         style: base.copyWith(
           color: color ?? base.color,
           fontFeatures: AppTypography.tabular,

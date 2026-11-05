@@ -59,3 +59,29 @@ lib/
 - Widgets use theme tokens only (`context.colors`, `context.text`, `Space`, `Radii`, `Motion`…), no hard-coded values.
 - All text comes from `context.l10n`.
 - Tokens are stored only in `flutter_secure_storage`.
+
+## Responsive rules
+
+Phones differ a lot: a Samsung at 360 dp with a large system font has much less room than an
+emulator. Every screen must work at **320–600+ dp wide, text size 1.0–2.0, light and dark,
+portrait and landscape**.
+
+- **Breakpoints** (`lib/core/layout/breakpoints.dart`): `compact` < 360 dp, `standard` 360–599,
+  `medium` ≥ 600. Read them with `context.windowClass` / `isCompact` / `isMedium`; use
+  `context.gutter` for side padding and `context.largeText` (text ≥ 1.3×) to drop decorative icons.
+- **Width**: pages are capped at 600 dp and centered (`ContentWidth`, applied by the router).
+  On `medium` the shell shows a `NavigationRail` instead of the bottom bar.
+- **Labels never wrap mid-word.** Short labels (buttons, chips, segments, nav items, titles) use
+  `OneLineLabel`: one line, shrink a little, then "…". `AppButton`, `StatusChip`, `AppSegmented`,
+  `AppNavigationBar` and `AppBarTitle` already do this; use them instead of raw Material widgets.
+- **Side by side or stacked**: label/value rows, from → to and list rows switch to a stacked
+  layout with `shouldStack(context, width)` when the width per text size is too small.
+- **No fixed heights around text.** Use min sizes (48 dp touch targets) and let things grow.
+  Amounts never wrap and are never cut with "…": `MoneyText` stays on one line and `TxAmount`
+  shrinks it with `ShrinkToFit` when the slot is narrow.
+- **Scrollable bodies**: every screen body scrolls, so landscape and 2.0× text stay usable.
+- **Safe areas**: bottom bars use `SafeArea(top: false)` (gesture and 3-button bars); lists leave
+  room for the FAB plus the bottom inset.
+- **Tests**: add every new screen to `test/responsive/responsive_matrix_test.dart`. It renders each
+  screen at every width × text size × theme (plus landscape) with the real Lato font and fails on
+  overflow, on a word broken across lines, and on misaligned nav icons.

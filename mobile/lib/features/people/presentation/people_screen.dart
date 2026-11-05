@@ -8,6 +8,7 @@ import '../../../core/api/providers.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/widgets/app_list_tile.dart';
+import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/paginated_list_view.dart';
 
 /// Minimal person row, just enough to prove the generic paginated list end to end.
@@ -45,7 +46,7 @@ class PeopleScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.tabPeople)),
+      appBar: AppBar(title: AppBarTitle(context.l10n.tabPeople)),
       body: SafeArea(
         child: PaginatedListView<PersonRow>(
           provider: peopleListProvider,

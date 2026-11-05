@@ -13,7 +13,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appName => 'FinBardo';
 
   @override
-  String get tabDashboard => 'Dashboard';
+  String get tabDashboard => 'Home';
 
   @override
   String get tabTransactions => 'Transactions';
@@ -729,4 +729,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String sortTooltip(String sort) {
     return 'Sort: $sort';
   }
+
+  @override
+  String get txEditShort => 'Edit';
+
+  @override
+  String txIfDone(String impact) {
+    return 'If marked as Done: $impact';
+  }
+
+  @override
+  String txDoneMissing(String fields) {
+    return 'Add $fields to mark it as Done';
+  }
+
+  @override
+  String get txComplete => 'Complete';
 }

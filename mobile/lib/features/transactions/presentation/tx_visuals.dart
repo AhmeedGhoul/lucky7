@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/colors.dart';
 import '../../../core/widgets/money_text.dart';
+import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../domain/transaction.dart';
 
@@ -44,7 +45,9 @@ class TxAmount extends StatelessWidget {
       neutral: !tx.isPosted && !tx.isReversed,
       style: style,
     );
-    if (context.reduceMotion) return text;
+    // Amounts never wrap: they shrink (down to 70%) to fit their slot.
+    final fitted = ShrinkToFit(minScale: 0.7, child: text);
+    if (context.reduceMotion) return fitted;
     return Hero(
       tag: heroTag(tx.id),
       // Scale the text instead of re-wrapping it while the size changes.
@@ -54,7 +57,7 @@ class TxAmount extends StatelessWidget {
         child: (to.widget as Hero).child,
       ),
       // Material keeps the text styled while it flies in the overlay.
-      child: Material(type: MaterialType.transparency, child: text),
+      child: Material(type: MaterialType.transparency, child: fitted),
     );
   }
 }

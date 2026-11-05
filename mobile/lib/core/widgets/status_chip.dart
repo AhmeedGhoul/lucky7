@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 import '../theme/theme_context.dart';
 import '../theme/tokens/dimens.dart';
+import 'one_line_label.dart';
 
 enum RecordStatus {
   draft('DRAFT'),
@@ -18,8 +19,11 @@ enum RecordStatus {
 
 /// Draft / Pending / Done (+ Voided). Icon + text, so it never relies on color alone.
 class StatusChip extends StatelessWidget {
-  const StatusChip(this.status, {super.key});
+  const StatusChip(this.status, {super.key, this.compact = false});
   final RecordStatus status;
+
+  /// Smaller padding and text, for list rows.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -39,9 +43,9 @@ class StatusChip extends StatelessWidget {
       label: l10n.statusSemantics(label),
       excludeSemantics: true,
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.sm,
-          vertical: Space.xxs,
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? Space.xs : Space.sm,
+          vertical: compact ? 2 : Space.xxs,
         ),
         decoration: BoxDecoration(
           color: c.surfaceContainer,
@@ -51,11 +55,17 @@ class StatusChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: Sizes.iconSm, color: color),
+            Icon(icon, size: compact ? 14 : Sizes.iconSm, color: color),
             const SizedBox(width: Space.xxs),
-            Text(
-              label,
-              style: context.text.labelMedium?.copyWith(color: color),
+            Flexible(
+              child: OneLineLabel(
+                label,
+                style:
+                    (compact
+                            ? context.text.labelSmall
+                            : context.text.labelMedium)
+                        ?.copyWith(color: color),
+              ),
             ),
           ],
         ),

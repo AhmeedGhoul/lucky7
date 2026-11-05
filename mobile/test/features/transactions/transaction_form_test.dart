@@ -1,3 +1,5 @@
+import 'package:finbardo/core/widgets/app_segmented.dart';
+import 'package:finbardo/core/widgets/status_chip.dart';
 import 'package:finbardo/features/auth/domain/user.dart';
 import 'package:finbardo/features/auth/presentation/session_controller.dart';
 import 'package:finbardo/features/transactions/data/transactions_api.dart';
@@ -51,15 +53,15 @@ void main() {
       tester,
     ) async {
       await pump(tester, const TransactionForm());
-      final type = tester.widget<SegmentedButton<TxType>>(
+      final type = tester.widget<AppSegmented<TxType>>(
         find.byKey(const Key('tx-type')),
       );
-      expect(type.selected, {TxType.income});
+      expect(type.selected, TxType.income);
       expect(find.text('Thu 5 Nov 2026'), findsOneWidget);
-      final status = tester.widget<SegmentedButton<dynamic>>(
+      final status = tester.widget<AppSegmented<RecordStatus>>(
         find.byKey(const Key('tx-status')),
       );
-      expect(status.selected.single.toString(), 'RecordStatus.draft');
+      expect(status.selected, RecordStatus.draft);
       expect(find.text('Farid FM'), findsOneWidget);
     });
 

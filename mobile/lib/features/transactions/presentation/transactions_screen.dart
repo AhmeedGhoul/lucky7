@@ -10,6 +10,9 @@ import '../../../core/money/money.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/dimens.dart';
+import '../../../core/layout/breakpoints.dart';
+import '../../../core/widgets/edge_fade.dart';
+import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/paginated_list_view.dart';
 import '../../../core/widgets/states.dart';
 import '../../../core/widgets/status_chip.dart';
@@ -111,7 +114,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.tabTransactions),
+        title: AppBarTitle(l10n.tabTransactions),
         actions: [
           IconButton(
             key: const Key('open-sort'),
@@ -245,37 +248,37 @@ class _DateBarState extends State<_DateBar> {
     final onShift = widget.onShift;
     final l10n = context.l10n;
     final r = filters.range;
-    final label = r.isSingleDay
-        ? formatDay(r.from)
-        : '${formatDay(r.from)} – ${formatDay(r.to)}';
+    final label = formatRange(r.from, r.to);
     return Column(
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(
-            horizontal: Space.sm,
-            vertical: Space.xs,
-          ),
-          child: Row(
-            children: [
-              for (final (p, text) in [
-                (DatePreset.today, l10n.filterToday),
-                (DatePreset.yesterday, l10n.filterYesterday),
-                (DatePreset.thisWeek, l10n.filterThisWeek),
-                (DatePreset.thisMonth, l10n.filterThisMonth),
-                (DatePreset.custom, l10n.filterCustom),
-              ])
-                Padding(
-                  key: _chipKeys[p],
-                  // The margin travels with the chip, so ensureVisible keeps it too.
-                  padding: const EdgeInsets.symmetric(horizontal: Space.xxs),
-                  child: ChoiceChip(
-                    label: Text(text),
-                    selected: filters.preset == p,
-                    onSelected: (_) => onPreset(p),
+        EdgeFade(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.sm,
+              vertical: Space.xs,
+            ),
+            child: Row(
+              children: [
+                for (final (p, text) in [
+                  (DatePreset.today, l10n.filterToday),
+                  (DatePreset.yesterday, l10n.filterYesterday),
+                  (DatePreset.thisWeek, l10n.filterThisWeek),
+                  (DatePreset.thisMonth, l10n.filterThisMonth),
+                  (DatePreset.custom, l10n.filterCustom),
+                ])
+                  Padding(
+                    key: _chipKeys[p],
+                    // The margin travels with the chip, so ensureVisible keeps it too.
+                    padding: const EdgeInsets.symmetric(horizontal: Space.xxs),
+                    child: ChoiceChip(
+                      label: Text(text, maxLines: 1, softWrap: false),
+                      selected: filters.preset == p,
+                      onSelected: (_) => onPreset(p),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
         Row(
@@ -286,9 +289,10 @@ class _DateBarState extends State<_DateBar> {
               onPressed: () => onShift(-1),
             ),
             Expanded(
-              child: Text(
+              child: OneLineLabel(
                 label,
-                textAlign: TextAlign.center,
+                key: const Key('date-range'),
+                minScale: 0.8,
                 style: context.text.titleSmall,
               ),
             ),
@@ -329,7 +333,9 @@ class _GroupedList extends ConsumerWidget {
     return PaginatedListView<Transaction>(
       provider: transactionListProvider,
       separator: false,
-      padding: const EdgeInsets.only(bottom: listBottomPadding),
+      padding: EdgeInsets.only(
+        bottom: listBottomPadding + MediaQuery.paddingOf(context).bottom,
+      ),
       empty: EmptyState(
         icon: Icons.receipt_long_outlined,
         title: l10n.txEmptyTitle,
@@ -410,13 +416,13 @@ class TransactionRow extends StatelessWidget {
     return InkWell(
       onTap: () => context.push(Routes.transaction(tx.id)),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.md,
+        padding: EdgeInsets.symmetric(
+          horizontal: context.gutter,
           vertical: Space.sm,
         ),
-        child: Row(
-          children: [
-            Container(
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final icon = Container(
               width: Sizes.touchTarget - Space.xs,
               height: Sizes.touchTarget - Space.xs,
               decoration: BoxDecoration(
@@ -430,41 +436,76 @@ class TransactionRow extends StatelessWidget {
                 size: Sizes.iconSm,
                 color: tx.typeColorIfPosted(c),
               ),
-            ),
-            const SizedBox(width: Space.sm),
-            Expanded(
-              child: Column(
+            );
+            final texts = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tx.description ?? tx.account.shortName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.bodyLarge?.copyWith(
+                    decoration: reversed ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.bodySmall?.copyWith(
+                    color: c.textSecondary,
+                  ),
+                ),
+              ],
+            );
+            final amount = TxAmount(tx, key: const Key('tx-row-amount'));
+            final chip = StatusChip(tx.status, compact: true);
+            // Narrow or big text: amount and status go on their own line under the title.
+            if (shouldStack(context, box.maxWidth, minWidth: 300)) {
+              return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    tx.description ?? tx.account.shortName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.bodyLarge?.copyWith(
-                      decoration: reversed ? TextDecoration.lineThrough : null,
-                    ),
-                  ),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.bodySmall?.copyWith(
-                      color: c.textSecondary,
+                  icon,
+                  const SizedBox(width: Space.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        texts,
+                        const SizedBox(height: Space.xxs),
+                        Wrap(
+                          spacing: Space.sm,
+                          runSpacing: Space.xxs,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [amount, chip],
+                        ),
+                      ],
                     ),
                   ),
                 ],
-              ),
-            ),
-            const SizedBox(width: Space.sm),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+              );
+            }
+            return Row(
               children: [
-                TxAmount(tx, key: const Key('tx-row-amount')),
-                const SizedBox(height: Space.xxs),
-                StatusChip(tx.status),
+                icon,
+                const SizedBox(width: Space.sm),
+                Expanded(child: texts),
+                const SizedBox(width: Space.sm),
+                // Compact trailing block: never more than 40% of the row.
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: box.maxWidth * 0.4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      amount,
+                      const SizedBox(height: Space.xxs),
+                      chip,
+                    ],
+                  ),
+                ),
               ],
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
