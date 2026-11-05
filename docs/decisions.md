@@ -22,6 +22,9 @@ advances). They are separate balances.
 Bank 1, Bank 2, Petty Cash, member-held funds, advances and amounts owed can never go below zero
 (enforced by `TreasuryGuard`).
 
+### D4. Mobile app ID (decided 2026-11-05)
+App ID org.aiesec.finbardo (to confirm with the supervisor before any store release; it can never change after publishing).
+
 ## Open questions
 
 ### Q1. National Committee payments

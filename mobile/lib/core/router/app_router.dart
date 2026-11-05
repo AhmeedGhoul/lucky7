@@ -1,0 +1,133 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/auth/presentation/login_screen.dart';
+import '../../features/auth/presentation/session_controller.dart';
+import '../../features/auth/presentation/splash_screen.dart';
+import '../../features/dashboard/presentation/dashboard_screen.dart';
+import '../../features/design_system/presentation/design_system_screen.dart';
+import '../../features/more/presentation/more_screen.dart';
+import '../../features/more/presentation/users_screen.dart';
+import '../../features/people/presentation/people_screen.dart';
+import '../../features/transactions/presentation/transactions_screen.dart';
+import '../../features/treasury/presentation/treasury_screen.dart';
+import '../widgets/placeholder_screen.dart';
+import 'app_shell.dart';
+import 'guards.dart';
+import 'routes.dart';
+import 'transitions.dart';
+
+final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
+final routerProvider = Provider<GoRouter>((ref) {
+  // Re-run redirects whenever the session changes (login, logout, expired).
+  final refresh = ValueNotifier(0);
+  ref.listen(sessionProvider, (_, _) => refresh.value++);
+  ref.onDispose(refresh.dispose);
+
+  final router = GoRouter(
+    navigatorKey: _rootKey,
+    initialLocation: Routes.splash,
+    refreshListenable: refresh,
+    redirect: (context, state) => redirectFor(
+      ref.read(sessionProvider),
+      state.matchedLocation,
+      debugMode: kDebugMode,
+    ),
+    routes: [
+      GoRoute(
+        path: Routes.splash,
+        pageBuilder: (_, s) => fadeThroughPage(s, const SplashScreen()),
+      ),
+      GoRoute(
+        path: Routes.login,
+        pageBuilder: (_, s) => fadeThroughPage(s, const LoginScreen()),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => AppShell(shell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.dashboard,
+                pageBuilder: (_, s) => tabPage(s, const DashboardScreen()),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.transactions,
+                pageBuilder: (_, s) => tabPage(s, const TransactionsScreen()),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    pageBuilder: (context, s) => fadeThroughPage(
+                      s,
+                      PlaceholderScreen.detail(
+                        kind: PlaceholderKind.transaction,
+                        id: s.pathParameters['id']!,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.treasury,
+                pageBuilder: (_, s) => tabPage(s, const TreasuryScreen()),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.people,
+                pageBuilder: (_, s) => tabPage(s, const PeopleScreen()),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    pageBuilder: (context, s) => fadeThroughPage(
+                      s,
+                      PlaceholderScreen.detail(
+                        kind: PlaceholderKind.person,
+                        id: s.pathParameters['id']!,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.more,
+                pageBuilder: (_, s) => tabPage(s, const MoreScreen()),
+                routes: [
+                  GoRoute(
+                    path: 'users',
+                    pageBuilder: (_, s) =>
+                        fadeThroughPage(s, const UsersScreen()),
+                  ),
+                  GoRoute(
+                    path: 'design-system',
+                    pageBuilder: (_, s) =>
+                        fadeThroughPage(s, const DesignSystemScreen()),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+  ref.onDispose(router.dispose);
+  return router;
+});

@@ -1,0 +1,119 @@
+{
+  "@@locale": "en",
+  "appName": "FinBardo",
+  "tabDashboard": "Dashboard",
+  "tabTransactions": "Transactions",
+  "tabTreasury": "Treasury",
+  "tabPeople": "People",
+  "tabMore": "More",
+  "loginTitle": "Welcome back",
+  "loginSubtitle": "Sign in to manage your LC finances",
+  "emailLabel": "Email",
+  "passwordLabel": "Password",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "signIn": "Sign in",
+  "signOut": "Sign out",
+  "signOutConfirmTitle": "Sign out?",
+  "signOutConfirmBody": "You will need your email and password to sign in again.",
+  "sessionExpired": "Your session has expired. Please sign in again.",
+  "errorEmailRequired": "Enter your email",
+  "errorEmailInvalid": "Enter a valid email address",
+  "errorPasswordRequired": "Enter your password",
+  "signedInAs": "Signed in as {name}",
+  "@signedInAs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roleVpFinance": "VP Finance",
+  "roleFinanceManager": "Finance Manager",
+  "errNetwork": "Can't reach the server. Check your connection and try again.",
+  "errTimeout": "The server took too long to answer. Try again.",
+  "errUnauthorized": "Invalid email or password.",
+  "errForbidden": "You don't have permission to do this.",
+  "errNotFound": "This item doesn't exist anymore.",
+  "errConflict": "This conflicts with existing data.",
+  "errRateLimited": "Too many attempts. Wait a minute and try again.",
+  "errServer": "Something went wrong on the server. Try again later.",
+  "errUnknown": "Something went wrong. Try again.",
+  "errValidation": "Some information is not valid.",
+  "retry": "Retry",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "loading": "Loading",
+  "comingSoon": "Coming soon",
+  "comingSoonBody": "This screen is part of a next step.",
+  "emptyListTitle": "Nothing here yet",
+  "emptyListBody": "Items you add will appear here.",
+  "errorTitle": "Couldn't load this",
+  "moreUsers": "Users (VP only)",
+  "moreDesignSystem": "Design system",
+  "moreVersion": "Version {version}",
+  "@moreVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionTitle": "Transaction",
+  "personTitle": "Person",
+  "detailPlaceholder": "Details for {id}",
+  "@detailPlaceholder": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "pressBackAgainToExit": "Press back again to exit",
+  "statusDraft": "Draft",
+  "statusPending": "Pending",
+  "statusDone": "Done",
+  "statusVoided": "Voided",
+  "statusSemantics": "Status: {status}",
+  "@statusSemantics": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "amountPositive": "plus {amount} dinars",
+  "@amountPositive": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "amountNegative": "minus {amount} dinars",
+  "@amountNegative": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "amountNeutral": "{amount} dinars",
+  "@amountNeutral": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "amountLabel": "Amount",
+  "errorAmountRequired": "Enter an amount",
+  "errorAmountInvalid": "Enter an amount with at most 3 decimals",
+  "errorAmountPositive": "The amount must be more than 0",
+  "savedSuccess": "Saved",
+  "personTypeMember": "LC member",
+  "personTypeOther": "Other person",
+  "snackSuccess": "Success",
+  "snackError": "Error",
+  "snackInfo": "Information"
+}
