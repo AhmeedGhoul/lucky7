@@ -90,15 +90,18 @@ export class ReconciliationService {
       where: { systemKey: dto.location },
     });
     const date = dto.date ?? todayIn(this.clock.now());
-    // The book balance as of the count date (all entries up to and including that day).
-    const expected = await this.ledger.balanceIn(this.prisma, account, {
-      to: parseDateOnly(date),
-    });
     const counted = new Prisma.Decimal(dto.countedBalance);
-    const difference = counted.minus(expected);
-    const matched = difference.isZero();
 
     return this.prisma.$transaction(async (tx) => {
+      // Lock the location (same key as the overdraw guard) so no movement can commit while we read,
+      // then read the book balance as of the count date inside this transaction.
+      await this.guard.lock(tx, account.id);
+      const expected = await this.ledger.balanceIn(tx, account, {
+        to: parseDateOnly(date),
+      });
+      const difference = counted.minus(expected);
+      const matched = difference.isZero();
+
       const row = await tx.reconciliation.create({
         data: {
           cashAccountId: account.id,

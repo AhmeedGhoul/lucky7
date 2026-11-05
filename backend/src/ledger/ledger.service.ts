@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '../common/prisma-errors';
 import {
   BadRequestException,
   ConflictException,
@@ -223,8 +224,10 @@ export class LedgerService {
       return tx ? await fn(tx) : await this.prisma.$transaction(fn);
     } catch (e) {
       if (
-        e instanceof Prisma.PrismaClientKnownRequestError &&
-        e.code === 'P2002'
+        isUniqueViolation(e, 'journal_entries_source_posted_once', [
+          'sourceType',
+          'sourceId',
+        ])
       ) {
         throw new ConflictException(
           'This source document has already been posted',

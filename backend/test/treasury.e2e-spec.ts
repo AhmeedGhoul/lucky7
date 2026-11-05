@@ -781,7 +781,11 @@ describe('Treasury (e2e)', () => {
         { location: 'BANK_1', amount: '11' },
         vp,
       ).expect(409);
-      expect(message(second)).toMatch(/reverse it first/);
+      expect(second.body).toMatchObject({
+        statusCode: 409,
+        message:
+          'This location already has an opening balance; reverse it first to enter a new one',
+      });
 
       await post(`/treasury/movements/${first.id as string}/reverse`, {
         reason: 'typo',
