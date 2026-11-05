@@ -110,6 +110,23 @@ hidden; when all are zero the profile shows "All settled".
 **Why:** §5.1 "show amounts owed by the person and owed to the person separately".
 **Status:** Assumed, to confirm.
 
+### A9. "Draft and Pending older than 7 days" on the dashboard (spec §14.1)
+**Assumption:** a Draft or Pending transaction needs attention when its own transaction date is more
+than 7 days before today (Tunis time), i.e. dated on or before today − 8 days. The transaction date is
+used rather than the creation time, so the dashboard count and the filtered transaction list it opens
+(status Draft + Pending, dates up to that day) always show the same items.
+**Why:** §14.1 asks for an attention list; the threshold is not in the spec (it came with the task).
+**Status:** Assumed, to confirm.
+
+### A10. Dashboard scope until the planning modules exist (spec §14.1)
+**Assumption:** the dashboard shows actuals only: treasury balances, member-held funds and amounts owed
+to members (separate card, never in the treasury total), and income / expenses / net for the current
+month with a 6-month net trend (each month's figures come from the same P&L calculation as the report).
+Exchange collections, National Committee, semester budget, event scenarios and cash-flow forecast show
+as "Coming soon" tiles with no numbers. "Income" on the dashboard is net revenue (gross − refunds/discounts).
+**Why:** those modules are not built yet; showing invented numbers would mislead.
+**Status:** Assumed, to confirm.
+
 ## Open questions
 
 ### Q1. National Committee payments

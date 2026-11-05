@@ -1,28 +1,594 @@
+import 'package:decimal/decimal.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/layout/breakpoints.dart';
+import '../../../core/money/money.dart';
+import '../../../core/router/routes.dart';
+import '../../../core/theme/theme_context.dart';
+import '../../../core/theme/tokens/dimens.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_list_tile.dart';
+import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/states.dart';
+import '../../../core/widgets/status_chip.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../../more/presentation/more_screen.dart' show roleLabel;
+import '../../reports/data/reports_api.dart';
+import '../../reports/domain/pnl.dart';
+import '../../reports/presentation/pnl_widgets.dart';
+import '../../transactions/domain/dates.dart';
+import '../../transactions/domain/transaction_filters.dart';
+import '../../transactions/presentation/transaction_providers.dart';
+import '../../treasury/domain/operation.dart';
+import '../../treasury/domain/treasury.dart';
+import '../../treasury/presentation/member_positions_sheet.dart';
+import '../../treasury/presentation/treasury_labels.dart';
+import '../../treasury/presentation/treasury_widgets.dart';
+import '../domain/dashboard.dart';
 
+final dashboardProvider = FutureProvider.autoDispose<Dashboard>(
+  (ref) => ref.watch(reportsApiProvider).dashboard(),
+);
+
+/// Spec §14.1 dashboard, actuals only. Treasury and member balances are always in separate
+/// cards; modules that are not built yet are shown as "coming soon", with no numbers.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final user = ref.watch(currentUserProvider);
+    final async = ref.watch(dashboardProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.tabDashboard)),
+      appBar: AppBar(title: AppBarTitle(l10n.tabDashboard)),
       body: SafeArea(
-        child: EmptyState(
-          icon: Icons.space_dashboard_outlined,
-          title: user == null
-              ? l10n.comingSoon
-              : l10n.signedInAs(user.fullName),
-          message: l10n.comingSoonBody,
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(dashboardProvider);
+            await ref.read(dashboardProvider.future);
+          },
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              context.gutter,
+              Space.md,
+              context.gutter,
+              Space.lg + MediaQuery.paddingOf(context).bottom,
+            ),
+            children: [
+              const _Greeting(),
+              const SizedBox(height: Space.md),
+              ...async.when(
+                loading: () => [const SkeletonBox(height: 160)],
+                error: (e, _) => [
+                  ErrorState(
+                    error: e,
+                    onRetry: () => ref.invalidate(dashboardProvider),
+                  ),
+                ],
+                data: (d) => _sections(context, d),
+              ),
+              const SizedBox(height: Space.lg),
+              const _QuickActions(),
+              const SizedBox(height: Space.lg),
+              const _ComingSoon(),
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  List<Widget> _sections(BuildContext context, Dashboard d) => [
+    _TreasuryCard(d),
+    const SizedBox(height: Space.sm),
+    _MembersCard(d),
+    const SizedBox(height: Space.md),
+    _MonthCard(d),
+    const SizedBox(height: Space.lg),
+    _Attention(d),
+  ];
+}
+
+class _Greeting extends ConsumerWidget {
+  const _Greeting();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(currentUserProvider);
+    if (user == null) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    return Column(
+      key: const Key('dash-greeting'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.dashHello(user.fullName), style: context.text.headlineSmall),
+        Text(
+          roleLabel(l10n, user.role),
+          style: context.text.labelLarge?.copyWith(
+            color: context.colors.primary,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: Space.sm),
+    child: Semantics(
+      header: true,
+      child: Text(text, style: context.text.titleMedium),
+    ),
+  );
+}
+
+/// Label left, amount right; stacked when narrow or with big text.
+class _Row extends StatelessWidget {
+  const _Row({required this.label, required this.amount, super.key});
+  final Widget label;
+  final Widget amount;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: Space.xxs),
+      child: LayoutBuilder(
+        builder: (context, box) =>
+            shouldStack(context, box.maxWidth, minWidth: 260)
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [label, amount],
+              )
+            : Row(
+                children: [
+                  Expanded(child: label),
+                  const SizedBox(width: Space.sm),
+                  Flexible(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: amount,
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    ),
+  );
+}
+
+class _TreasuryCard extends StatelessWidget {
+  const _TreasuryCard(this.d);
+  final Dashboard d;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AppCard(
+      key: const Key('dash-treasury'),
+      onTap: () => context.go(Routes.treasury),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.dashTreasuryTotal, style: context.text.labelLarge),
+          HeroAmount(d.treasuryTotal, key: const Key('dash-treasury-total')),
+          const SizedBox(height: Space.xs),
+          for (final l in Location.values)
+            _Row(
+              key: Key('dash-loc-${l.apiValue}'),
+              label: Text(l10n.locationName(l), style: context.text.bodyMedium),
+              amount: SlotAmount(
+                d.locations[l]!,
+                style: context.text.bodyLarge,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Spec §3.2/§14.1: money with members is a separate card, never added to the treasury total.
+class _MembersCard extends StatelessWidget {
+  const _MembersCard(this.d);
+  final Dashboard d;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final c = context.colors;
+    return AppCard(
+      key: const Key('dash-members'),
+      onTap: () => context.go(Routes.treasury),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.dashMembersTitle,
+            style: context.text.labelLarge?.copyWith(color: c.textSecondary),
+          ),
+          _Row(
+            key: const Key('dash-held'),
+            label: Text(l10n.dashHeldByMembers, style: context.text.bodyMedium),
+            amount: SlotAmount(
+              d.memberHeldFunds,
+              key: const Key('dash-held-amount'),
+              style: context.text.bodyLarge,
+            ),
+          ),
+          _Row(
+            key: const Key('dash-owed'),
+            label: Text(l10n.dashOwedToMembers, style: context.text.bodyMedium),
+            amount: SlotAmount(
+              d.owedToMembers,
+              key: const Key('dash-owed-amount'),
+              style: context.text.bodyLarge,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MonthCard extends StatelessWidget {
+  const _MonthCard(this.d);
+  final Dashboard d;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AppCard(
+      key: const Key('dash-month'),
+      onTap: () => context.push(Routes.pnlMonth(d.month)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.dashThisMonth(d.monthLabel),
+            style: context.text.titleMedium,
+          ),
+          const SizedBox(height: Space.xs),
+          _Row(
+            key: const Key('dash-income'),
+            label: Text(l10n.dashIncome, style: context.text.bodyMedium),
+            amount: SlotAmount(d.income, style: context.text.bodyLarge),
+          ),
+          _Row(
+            key: const Key('dash-expenses'),
+            label: Text(l10n.dashExpenses, style: context.text.bodyMedium),
+            amount: SlotAmount(-d.expenses, style: context.text.bodyLarge),
+          ),
+          _Row(
+            key: const Key('dash-net'),
+            label: PnlResultLabel(d.result),
+            amount: SlotAmount(
+              pnlNetMagnitude(d.net),
+              style: context.text.titleMedium,
+            ),
+          ),
+          const SizedBox(height: Space.md),
+          Text(
+            l10n.dashTrend,
+            style: context.text.bodySmall?.copyWith(
+              color: context.colors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: Space.xs),
+          NetTrendChart(d.trend),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bars of the monthly net result: up = surplus (green), down = deficit (red).
+/// Screen readers get the values as text.
+class NetTrendChart extends StatelessWidget {
+  const NetTrendChart(this.points, {super.key});
+  final List<TrendPoint> points;
+
+  // Drawing only: the chart library needs doubles. Amounts shown as text stay Decimal.
+  static double _y(Decimal v) => v.toDouble();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final l10n = context.l10n;
+    final spoken = points
+        .map((p) => '${p.label} ${Money.format(p.net)}')
+        .join(', ');
+    final labelStyle = context.text.bodySmall?.copyWith(color: c.textSecondary);
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final maxAbs = points.fold<double>(
+      0,
+      (m, p) => _y(p.net).abs() > m ? _y(p.net).abs() : m,
+    );
+    final limit = maxAbs == 0 ? 1.0 : maxAbs * 1.1;
+    return Semantics(
+      key: const Key('dash-trend'),
+      label: l10n.dashTrendSemantics(spoken),
+      excludeSemantics: true,
+      child: SizedBox(
+        height: 120 + 20 * scale,
+        child: BarChart(
+          BarChartData(
+            minY: -limit,
+            maxY: limit,
+            barTouchData: const BarTouchData(enabled: false),
+            borderData: FlBorderData(show: false),
+            gridData: FlGridData(
+              drawVerticalLine: false,
+              checkToShowHorizontalLine: (v) => v == 0,
+              getDrawingHorizontalLine: (_) =>
+                  FlLine(color: c.outlineVariant, strokeWidth: 1),
+            ),
+            titlesData: FlTitlesData(
+              leftTitles: const AxisTitles(),
+              rightTitles: const AxisTitles(),
+              topTitles: const AxisTitles(),
+              bottomTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 20 * scale,
+                  getTitlesWidget: (v, meta) {
+                    final i = v.toInt();
+                    if (i < 0 || i >= points.length) {
+                      return const SizedBox.shrink();
+                    }
+                    final m = PnlPeriod.tryMonth(points[i].month)?.month;
+                    return SideTitleWidget(
+                      meta: meta,
+                      child: Text(
+                        m == null ? '' : DateFormat('MMM').format(m),
+                        style: labelStyle,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+            barGroups: [
+              for (final (i, p) in points.indexed)
+                BarChartGroupData(
+                  x: i,
+                  barRods: [
+                    BarChartRodData(
+                      toY: _y(p.net),
+                      width: 14,
+                      color: p.net < Decimal.zero ? c.expense : c.income,
+                      borderRadius: BorderRadius.circular(Radii.sm),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          duration: context.reduceMotion ? Duration.zero : Motion.medium,
+        ),
+      ),
+    );
+  }
+}
+
+class _Attention extends ConsumerWidget {
+  const _Attention(this.d);
+  final Dashboard d;
+
+  void _openStale(BuildContext context, WidgetRef ref) {
+    final today = ref.read(clockProvider)();
+    // Same rule as the backend count: Draft or Pending, dated on or before staleUntil.
+    final f = TransactionFilters.initial(today)
+        .withCustomRange(DayRange(DateTime(2000), dayOf(d.staleUntil)), today)
+        .withSheet(statuses: {RecordStatus.draft, RecordStatus.pending});
+    ref.read(transactionFiltersProvider.notifier).set(f);
+    context.go(Routes.transactions);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final c = context.colors;
+    final stale = d.staleDrafts + d.stalePending;
+    final items = <(String, IconData, Color, String, Decimal?, VoidCallback)>[
+      if (d.heldPositions.count > 0)
+        (
+          'held',
+          Icons.account_balance_wallet_outlined,
+          c.warning,
+          l10n.dashAttnHeld(d.heldPositions.count),
+          d.heldPositions.total,
+          () => showMemberPositions(context, MemberBalanceKind.held),
+        ),
+      if (d.owedPositions.count > 0)
+        (
+          'owed',
+          Icons.replay,
+          c.warning,
+          l10n.dashAttnOwed(d.owedPositions.count),
+          d.owedPositions.total,
+          () => showMemberPositions(context, MemberBalanceKind.owed),
+        ),
+      if (d.advancePositions.count > 0)
+        (
+          'advances',
+          Icons.outbound_outlined,
+          c.warning,
+          l10n.dashAttnAdvances(d.advancePositions.count),
+          d.advancePositions.total,
+          () => showMemberPositions(context, MemberBalanceKind.advances),
+        ),
+      if (d.reconciliationsUnderInvestigation > 0)
+        (
+          'recs',
+          Icons.fact_check_outlined,
+          c.error,
+          l10n.dashAttnRecs(d.reconciliationsUnderInvestigation),
+          null,
+          () => context.push(Routes.reconciliations),
+        ),
+      if (stale > 0)
+        (
+          'stale',
+          Icons.schedule,
+          c.textSecondary,
+          l10n.dashAttnStale(stale, d.staleDays),
+          null,
+          () => _openStale(context, ref),
+        ),
+    ];
+    return Column(
+      key: const Key('dash-attention'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionTitle(l10n.dashAttention),
+        if (items.isEmpty)
+          AppCard(
+            key: const Key('attn-none'),
+            child: Row(
+              children: [
+                Icon(Icons.check_circle_outline, color: c.success),
+                const SizedBox(width: Space.sm),
+                Expanded(
+                  child: Text(l10n.dashAllClear, style: context.text.bodyLarge),
+                ),
+              ],
+            ),
+          )
+        else
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (final (key, icon, color, title, amount, onTap) in items)
+                  AppListTile(
+                    key: Key('attn-$key'),
+                    leading: context.largeText
+                        ? null
+                        : Icon(icon, color: color),
+                    title: title,
+                    subtitle: amount == null ? null : Money.format(amount),
+                    trailing: Icon(Icons.chevron_right, color: c.textSecondary),
+                    onTap: onTap,
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _QuickActions extends StatelessWidget {
+  const _QuickActions();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final actions = <(String, IconData, String, String)>[
+      ('new', Icons.add, l10n.dashNewTransaction, Routes.transactionNew),
+      (
+        'transfer',
+        Icons.swap_horiz,
+        l10n.dashTransfer,
+        Routes.treasuryOperation(OperationKind.transfer.name),
+      ),
+      (
+        'reconcile',
+        Icons.fact_check_outlined,
+        l10n.dashReconcile,
+        Routes.reconciliationNew,
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionTitle(l10n.dashQuickActions),
+        LayoutBuilder(
+          builder: (context, box) {
+            // Tiles get wider with the text size, so labels never wrap.
+            final scale = MediaQuery.textScalerOf(context).scale(1);
+            final cols = (box.maxWidth / (110 * scale)).floor().clamp(1, 3);
+            final w = (box.maxWidth - Space.sm * (cols - 1)) / cols;
+            return Wrap(
+              spacing: Space.sm,
+              runSpacing: Space.sm,
+              children: [
+                for (final (key, icon, label, route) in actions)
+                  SizedBox(
+                    width: w,
+                    child: AppCard(
+                      key: Key('dash-action-$key'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Space.xs,
+                        vertical: Space.sm,
+                      ),
+                      onTap: () => context.push(route),
+                      child: Column(
+                        children: [
+                          Icon(icon, color: context.colors.primary),
+                          const SizedBox(height: Space.xxs),
+                          OneLineLabel(label, style: context.text.labelLarge),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// Modules of §14.1 that are not built yet. Title and badge only: never a number.
+class _ComingSoon extends StatelessWidget {
+  const _ComingSoon();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final c = context.colors;
+    final modules = <(String, IconData, String)>[
+      ('exchange', Icons.flight_takeoff, l10n.dashModExchange),
+      ('nc', Icons.account_balance_outlined, l10n.dashModNc),
+      ('budget', Icons.pie_chart_outline, l10n.dashModBudget),
+      ('scenarios', Icons.event_outlined, l10n.dashModScenarios),
+      ('forecast', Icons.show_chart, l10n.dashModForecast),
+    ];
+    return Column(
+      key: const Key('dash-coming-soon'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionTitle(l10n.dashComingSoonTitle),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (final (key, icon, title) in modules)
+                AppListTile(
+                  key: Key('soon-$key'),
+                  leading: context.largeText
+                      ? null
+                      : Icon(icon, color: c.textDisabled),
+                  title: title,
+                  subtitle: l10n.dashComingSoonBadge,
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

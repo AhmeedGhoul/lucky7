@@ -1,0 +1,124 @@
+import 'package:decimal/decimal.dart';
+
+import '../../../core/money/money.dart';
+import '../../reports/domain/pnl.dart';
+import '../../treasury/domain/treasury.dart';
+
+class AttentionPositions {
+  const AttentionPositions(this.count, this.total);
+  factory AttentionPositions.fromJson(Map<String, dynamic> j) =>
+      AttentionPositions(j['count'] as int, Money.parse(j['total']));
+  final int count;
+  final Decimal total;
+}
+
+class TrendPoint {
+  const TrendPoint({
+    required this.month,
+    required this.label,
+    required this.net,
+  });
+  factory TrendPoint.fromJson(Map<String, dynamic> j) => TrendPoint(
+    month: j['month'] as String,
+    label: j['label'] as String,
+    net: Money.parse(j['net']),
+  );
+
+  /// "YYYY-MM".
+  final String month;
+  final String label;
+  final Decimal net;
+}
+
+/// GET /dashboard (spec §14.1, actuals). Treasury and member balances are separate fields
+/// on purpose: they are never added together.
+class Dashboard {
+  const Dashboard({
+    required this.locations,
+    required this.treasuryTotal,
+    required this.memberHeldFunds,
+    required this.owedToMembers,
+    required this.memberAdvances,
+    required this.month,
+    required this.monthLabel,
+    required this.income,
+    required this.expenses,
+    required this.net,
+    required this.result,
+    required this.trend,
+    required this.heldPositions,
+    required this.owedPositions,
+    required this.advancePositions,
+    required this.reconciliationsUnderInvestigation,
+    required this.staleDrafts,
+    required this.stalePending,
+    required this.staleDays,
+    required this.staleUntil,
+  });
+
+  factory Dashboard.fromJson(Map<String, dynamic> j) {
+    final t = j['treasury'] as Map<String, dynamic>;
+    final locs = t['locations'] as Map<String, dynamic>;
+    final m = j['members'] as Map<String, dynamic>;
+    final month = j['thisMonth'] as Map<String, dynamic>;
+    final a = j['attention'] as Map<String, dynamic>;
+    AttentionPositions pos(String k) =>
+        AttentionPositions.fromJson(a[k] as Map<String, dynamic>);
+    return Dashboard(
+      locations: {
+        for (final l in Location.values) l: Money.parse(locs[l.apiValue]),
+      },
+      treasuryTotal: Money.parse(t['total']),
+      memberHeldFunds: Money.parse(m['memberHeldFunds']),
+      owedToMembers: Money.parse(m['owedToMembers']),
+      memberAdvances: Money.parse(m['memberAdvances']),
+      month: month['month'] as String,
+      monthLabel: (month['range'] as Map<String, dynamic>)['label'] as String,
+      income: Money.parse(month['income']),
+      expenses: Money.parse(month['expenses']),
+      net: Money.parse(month['net']),
+      result: PnlResult.fromApi(month['result'] as String),
+      trend: [
+        for (final p in j['trend'] as List<dynamic>)
+          TrendPoint.fromJson(p as Map<String, dynamic>),
+      ],
+      heldPositions: pos('memberHeldFunds'),
+      owedPositions: pos('owedToMembers'),
+      advancePositions: pos('memberAdvances'),
+      reconciliationsUnderInvestigation:
+          a['reconciliationsUnderInvestigation'] as int,
+      staleDrafts: a['staleDrafts'] as int,
+      stalePending: a['stalePending'] as int,
+      staleDays: a['staleDays'] as int,
+      staleUntil: DateTime.parse(a['staleUntil'] as String),
+    );
+  }
+
+  final Map<Location, Decimal> locations;
+  final Decimal treasuryTotal;
+  final Decimal memberHeldFunds;
+  final Decimal owedToMembers;
+  final Decimal memberAdvances;
+
+  /// This month as "YYYY-MM", and its label ("November 2026").
+  final String month;
+  final String monthLabel;
+
+  /// Net revenue (gross − refunds/discounts), total expenses and net result.
+  final Decimal income;
+  final Decimal expenses;
+  final Decimal net;
+  final PnlResult result;
+  final List<TrendPoint> trend;
+
+  final AttentionPositions heldPositions;
+  final AttentionPositions owedPositions;
+  final AttentionPositions advancePositions;
+  final int reconciliationsUnderInvestigation;
+  final int staleDrafts;
+  final int stalePending;
+  final int staleDays;
+
+  /// Latest transaction date that counts as stale (used to filter the list the same way).
+  final DateTime staleUntil;
+}

@@ -1556,4 +1556,256 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get stmtReadOnly =>
       'Balances are computed from posted records and can\'t be edited by hand.';
+
+  @override
+  String get pnlTitle => 'P&L report';
+
+  @override
+  String get pnlPeriod => 'Period';
+
+  @override
+  String get pnlPeriodMonth => 'Month';
+
+  @override
+  String get pnlPeriodSemester => 'Semester';
+
+  @override
+  String get pnlPeriodYear => 'Year';
+
+  @override
+  String get pnlPeriodCustom => 'Custom';
+
+  @override
+  String get pnlPeriodSheetTitle => 'Choose a period';
+
+  @override
+  String get pnlPeriodApply => 'Show P&L';
+
+  @override
+  String get pnlPrevious => 'Previous';
+
+  @override
+  String get pnlNext => 'Next';
+
+  @override
+  String get pnlNoSemesters => 'No semesters set up yet';
+
+  @override
+  String get pnlPickRange => 'Pick dates';
+
+  @override
+  String get pnlGrossRevenue => 'Gross revenue';
+
+  @override
+  String get pnlContraRevenue => 'Refunds & discounts';
+
+  @override
+  String get pnlContraExplain =>
+      'Money given back to customers. It is subtracted from gross revenue.';
+
+  @override
+  String get pnlNetRevenue => 'Net revenue';
+
+  @override
+  String get pnlTotalExpenses => 'Total expenses';
+
+  @override
+  String get pnlSurplus => 'Surplus';
+
+  @override
+  String get pnlDeficit => 'Deficit';
+
+  @override
+  String get pnlBreakEven => 'Break-even';
+
+  @override
+  String get pnlRevenue => 'Revenue';
+
+  @override
+  String get pnlDirectCosts => 'Direct costs';
+
+  @override
+  String get pnlExpenses => 'Expenses';
+
+  @override
+  String get pnlOverhead => 'Overhead';
+
+  @override
+  String get pnlAffiliation => 'Affiliation fees';
+
+  @override
+  String get pnlLosses => 'Losses';
+
+  @override
+  String get pnlEmptyTitle => 'Nothing posted in this period';
+
+  @override
+  String get pnlEmptyBody => 'Only Done income and expenses appear here.';
+
+  @override
+  String get pnlExcludedTitle => 'What is not counted';
+
+  @override
+  String get pnlExcludedBody =>
+      'Only money that really came in or went out (Done records) is counted. Drafts, Pending reminders, transfers between Bank 1, Bank 2 and Petty Cash, handovers, reimbursements, advances not yet spent and obligations that are not paid yet are left out. Bank and cash balances are on the Treasury tab.';
+
+  @override
+  String get pnlAccountTotal => 'Total for the period';
+
+  @override
+  String get pnlNoEntries => 'No posted entries in this period';
+
+  @override
+  String get pnlReversal => 'Reversal';
+
+  @override
+  String get pnlSourceTransaction => 'Transaction';
+
+  @override
+  String get pnlSourceMovement => 'Treasury movement';
+
+  @override
+  String get pnlSourceReconciliation => 'Reconciliation';
+
+  @override
+  String dashHello(String name) {
+    return 'Hello, $name';
+  }
+
+  @override
+  String get dashTreasury => 'Treasury';
+
+  @override
+  String get dashTreasuryTotal => 'Total in bank and cash';
+
+  @override
+  String get dashMembersTitle => 'With members (not in the total)';
+
+  @override
+  String get dashHeldByMembers => 'Held by members';
+
+  @override
+  String get dashOwedToMembers => 'Owed to members';
+
+  @override
+  String dashThisMonth(String month) {
+    return 'This month · $month';
+  }
+
+  @override
+  String get dashIncome => 'Income';
+
+  @override
+  String get dashExpenses => 'Expenses';
+
+  @override
+  String get dashNet => 'Net';
+
+  @override
+  String get dashTrend => 'Net result, last 6 months';
+
+  @override
+  String dashTrendSemantics(String values) {
+    return 'Net result by month: $values';
+  }
+
+  @override
+  String get dashOpenPnl => 'Open P&L';
+
+  @override
+  String get dashAttention => 'Needs attention';
+
+  @override
+  String get dashAllClear => 'Nothing needs attention';
+
+  @override
+  String dashAttnHeld(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count members hold LC money',
+      one: '1 member holds LC money',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashAttnOwed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The LC owes $count members',
+      one: 'The LC owes 1 member',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashAttnAdvances(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count advances outstanding',
+      one: '1 advance outstanding',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashAttnRecs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reconciliations under investigation',
+      one: '1 reconciliation under investigation',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashAttnStale(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Draft or Pending items older than $days days',
+      one: '1 Draft or Pending item older than $days days',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashQuickActions => 'Quick actions';
+
+  @override
+  String get dashNewTransaction => 'New transaction';
+
+  @override
+  String get dashTransfer => 'Transfer';
+
+  @override
+  String get dashReconcile => 'Reconcile';
+
+  @override
+  String get dashComingSoonTitle => 'Coming soon';
+
+  @override
+  String get dashModExchange => 'Exchange collections';
+
+  @override
+  String get dashModNc => 'National Committee';
+
+  @override
+  String get dashModBudget => 'Semester budget';
+
+  @override
+  String get dashModScenarios => 'Event scenarios';
+
+  @override
+  String get dashModForecast => 'Cash-flow forecast';
+
+  @override
+  String get dashComingSoonBadge => 'Coming soon';
+
+  @override
+  String get morePnl => 'P&L report';
 }

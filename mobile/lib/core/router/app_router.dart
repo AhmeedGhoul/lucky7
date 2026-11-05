@@ -12,6 +12,9 @@ import '../../features/more/presentation/more_screen.dart';
 import '../../features/more/presentation/users_screen.dart';
 import '../../features/people/presentation/people_screen.dart';
 import '../../features/people/presentation/person_profile_screen.dart';
+import '../../features/reports/domain/pnl.dart';
+import '../../features/reports/presentation/pnl_account_screen.dart';
+import '../../features/reports/presentation/pnl_screen.dart';
 import '../../features/transactions/presentation/transaction_detail_screen.dart';
 import '../../features/transactions/presentation/transaction_form_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
@@ -62,6 +65,35 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: Routes.dashboard,
                 pageBuilder: (_, s) => tabPage(s, const DashboardScreen()),
+                routes: [
+                  GoRoute(
+                    path: 'pnl',
+                    pageBuilder: (_, s) => fadeThroughPage(
+                      s,
+                      PnlScreen(
+                        initial: PnlPeriod.tryMonth(
+                          s.uri.queryParameters['month'],
+                        ),
+                      ),
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'accounts/:id',
+                        // The period and account name come from the P&L; without them
+                        // (e.g. a restored deep link) go back to the report.
+                        redirect: (_, s) =>
+                            s.extra is PnlAccountArgs ? null : Routes.pnl,
+                        pageBuilder: (_, s) => fadeThroughPage(
+                          s,
+                          PnlAccountScreen(
+                            accountId: s.pathParameters['id']!,
+                            args: s.extra! as PnlAccountArgs,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),

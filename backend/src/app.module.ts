@@ -11,6 +11,7 @@ import { RolesGuard } from './auth/guards/roles.guard';
 import { ChartOfAccountsModule } from './chart-of-accounts/chart-of-accounts.module';
 import { ClockModule } from './common/clock';
 import { validateEnv } from './config/env.validation';
+import { DashboardModule } from './dashboard/dashboard.module';
 import { HealthModule } from './health/health.module';
 import { LedgerModule } from './ledger/ledger.module';
 import { PeopleModule } from './people/people.module';
@@ -47,6 +48,7 @@ import { UsersModule } from './users/users.module';
     PeopleModule,
     SemestersModule,
     ReportsModule,
+    DashboardModule,
     HealthModule,
   ],
   providers: [

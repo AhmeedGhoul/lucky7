@@ -1133,5 +1133,132 @@
   "stmtReversal": "Reversal",
   "stmtNewTransaction": "New transaction",
   "stmtActions": "Quick actions",
-  "stmtReadOnly": "Balances are computed from posted records and can't be edited by hand."
+  "stmtReadOnly": "Balances are computed from posted records and can't be edited by hand.",
+  "pnlTitle": "P&L report",
+  "pnlPeriod": "Period",
+  "pnlPeriodMonth": "Month",
+  "pnlPeriodSemester": "Semester",
+  "pnlPeriodYear": "Year",
+  "pnlPeriodCustom": "Custom",
+  "pnlPeriodSheetTitle": "Choose a period",
+  "pnlPeriodApply": "Show P&L",
+  "pnlPrevious": "Previous",
+  "pnlNext": "Next",
+  "pnlNoSemesters": "No semesters set up yet",
+  "pnlPickRange": "Pick dates",
+  "pnlGrossRevenue": "Gross revenue",
+  "pnlContraRevenue": "Refunds & discounts",
+  "pnlContraExplain": "Money given back to customers. It is subtracted from gross revenue.",
+  "pnlNetRevenue": "Net revenue",
+  "pnlTotalExpenses": "Total expenses",
+  "pnlSurplus": "Surplus",
+  "pnlDeficit": "Deficit",
+  "pnlBreakEven": "Break-even",
+  "pnlRevenue": "Revenue",
+  "pnlDirectCosts": "Direct costs",
+  "pnlExpenses": "Expenses",
+  "pnlOverhead": "Overhead",
+  "pnlAffiliation": "Affiliation fees",
+  "pnlLosses": "Losses",
+  "pnlEmptyTitle": "Nothing posted in this period",
+  "pnlEmptyBody": "Only Done income and expenses appear here.",
+  "pnlExcludedTitle": "What is not counted",
+  "pnlExcludedBody": "Only money that really came in or went out (Done records) is counted. Drafts, Pending reminders, transfers between Bank 1, Bank 2 and Petty Cash, handovers, reimbursements, advances not yet spent and obligations that are not paid yet are left out. Bank and cash balances are on the Treasury tab.",
+  "pnlAccountTotal": "Total for the period",
+  "pnlNoEntries": "No posted entries in this period",
+  "pnlReversal": "Reversal",
+  "pnlSourceTransaction": "Transaction",
+  "pnlSourceMovement": "Treasury movement",
+  "pnlSourceReconciliation": "Reconciliation",
+  "dashHello": "Hello, {name}",
+  "dashTreasury": "Treasury",
+  "dashTreasuryTotal": "Total in bank and cash",
+  "dashMembersTitle": "With members (not in the total)",
+  "dashHeldByMembers": "Held by members",
+  "dashOwedToMembers": "Owed to members",
+  "dashThisMonth": "This month · {month}",
+  "dashIncome": "Income",
+  "dashExpenses": "Expenses",
+  "dashNet": "Net",
+  "dashTrend": "Net result, last 6 months",
+  "dashTrendSemantics": "Net result by month: {values}",
+  "dashOpenPnl": "Open P&L",
+  "dashAttention": "Needs attention",
+  "dashAllClear": "Nothing needs attention",
+  "dashAttnHeld": "{count, plural, =1{1 member holds LC money} other{{count} members hold LC money}}",
+  "dashAttnOwed": "{count, plural, =1{The LC owes 1 member} other{The LC owes {count} members}}",
+  "dashAttnAdvances": "{count, plural, =1{1 advance outstanding} other{{count} advances outstanding}}",
+  "dashAttnRecs": "{count, plural, =1{1 reconciliation under investigation} other{{count} reconciliations under investigation}}",
+  "dashAttnStale": "{count, plural, =1{1 Draft or Pending item older than {days} days} other{{count} Draft or Pending items older than {days} days}}",
+  "dashQuickActions": "Quick actions",
+  "dashNewTransaction": "New transaction",
+  "dashTransfer": "Transfer",
+  "dashReconcile": "Reconcile",
+  "dashComingSoonTitle": "Coming soon",
+  "dashModExchange": "Exchange collections",
+  "dashModNc": "National Committee",
+  "dashModBudget": "Semester budget",
+  "dashModScenarios": "Event scenarios",
+  "dashModForecast": "Cash-flow forecast",
+  "dashComingSoonBadge": "Coming soon",
+  "morePnl": "P&L report",
+  "@dashHello": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@dashThisMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "@dashTrendSemantics": {
+    "placeholders": {
+      "values": {
+        "type": "String"
+      }
+    }
+  },
+  "@dashAttnHeld": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@dashAttnOwed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@dashAttnAdvances": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@dashAttnRecs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@dashAttnStale": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  }
 }

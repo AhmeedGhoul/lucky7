@@ -12,6 +12,6 @@ import { TreasuryService } from './treasury.service';
   controllers: [TreasuryController, ReconciliationController],
   providers: [TreasuryService, ReconciliationService, TreasuryGuard],
   // The transaction book uses the same guard, so both paths apply identical balance rules.
-  exports: [TreasuryGuard],
+  exports: [TreasuryGuard, TreasuryService],
 })
 export class TreasuryModule {}

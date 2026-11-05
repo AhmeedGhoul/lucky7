@@ -35,5 +35,6 @@ export class ReportsController {
   imports: [SemestersModule],
   controllers: [ReportsController],
   providers: [PnlService],
+  exports: [PnlService],
 })
 export class ReportsModule {}

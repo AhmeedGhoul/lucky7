@@ -61,6 +61,13 @@ class MoreScreen extends ConsumerWidget {
                 ),
               ),
             const SizedBox(height: Space.md),
+            AppListTile(
+              key: const Key('more-pnl'),
+              title: l10n.morePnl,
+              leading: const Icon(Icons.query_stats_outlined),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(Routes.pnl),
+            ),
             if (isVp)
               AppListTile(
                 title: l10n.moreUsers,

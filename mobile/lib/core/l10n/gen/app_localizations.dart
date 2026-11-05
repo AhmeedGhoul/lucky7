@@ -2781,6 +2781,414 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Balances are computed from posted records and can\'t be edited by hand.'**
   String get stmtReadOnly;
+
+  /// No description provided for @pnlTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'P&L report'**
+  String get pnlTitle;
+
+  /// No description provided for @pnlPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get pnlPeriod;
+
+  /// No description provided for @pnlPeriodMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get pnlPeriodMonth;
+
+  /// No description provided for @pnlPeriodSemester.
+  ///
+  /// In en, this message translates to:
+  /// **'Semester'**
+  String get pnlPeriodSemester;
+
+  /// No description provided for @pnlPeriodYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get pnlPeriodYear;
+
+  /// No description provided for @pnlPeriodCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get pnlPeriodCustom;
+
+  /// No description provided for @pnlPeriodSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a period'**
+  String get pnlPeriodSheetTitle;
+
+  /// No description provided for @pnlPeriodApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Show P&L'**
+  String get pnlPeriodApply;
+
+  /// No description provided for @pnlPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get pnlPrevious;
+
+  /// No description provided for @pnlNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get pnlNext;
+
+  /// No description provided for @pnlNoSemesters.
+  ///
+  /// In en, this message translates to:
+  /// **'No semesters set up yet'**
+  String get pnlNoSemesters;
+
+  /// No description provided for @pnlPickRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick dates'**
+  String get pnlPickRange;
+
+  /// No description provided for @pnlGrossRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross revenue'**
+  String get pnlGrossRevenue;
+
+  /// No description provided for @pnlContraRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunds & discounts'**
+  String get pnlContraRevenue;
+
+  /// No description provided for @pnlContraExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Money given back to customers. It is subtracted from gross revenue.'**
+  String get pnlContraExplain;
+
+  /// No description provided for @pnlNetRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Net revenue'**
+  String get pnlNetRevenue;
+
+  /// No description provided for @pnlTotalExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Total expenses'**
+  String get pnlTotalExpenses;
+
+  /// No description provided for @pnlSurplus.
+  ///
+  /// In en, this message translates to:
+  /// **'Surplus'**
+  String get pnlSurplus;
+
+  /// No description provided for @pnlDeficit.
+  ///
+  /// In en, this message translates to:
+  /// **'Deficit'**
+  String get pnlDeficit;
+
+  /// No description provided for @pnlBreakEven.
+  ///
+  /// In en, this message translates to:
+  /// **'Break-even'**
+  String get pnlBreakEven;
+
+  /// No description provided for @pnlRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue'**
+  String get pnlRevenue;
+
+  /// No description provided for @pnlDirectCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct costs'**
+  String get pnlDirectCosts;
+
+  /// No description provided for @pnlExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get pnlExpenses;
+
+  /// No description provided for @pnlOverhead.
+  ///
+  /// In en, this message translates to:
+  /// **'Overhead'**
+  String get pnlOverhead;
+
+  /// No description provided for @pnlAffiliation.
+  ///
+  /// In en, this message translates to:
+  /// **'Affiliation fees'**
+  String get pnlAffiliation;
+
+  /// No description provided for @pnlLosses.
+  ///
+  /// In en, this message translates to:
+  /// **'Losses'**
+  String get pnlLosses;
+
+  /// No description provided for @pnlEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing posted in this period'**
+  String get pnlEmptyTitle;
+
+  /// No description provided for @pnlEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only Done income and expenses appear here.'**
+  String get pnlEmptyBody;
+
+  /// No description provided for @pnlExcludedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is not counted'**
+  String get pnlExcludedTitle;
+
+  /// No description provided for @pnlExcludedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only money that really came in or went out (Done records) is counted. Drafts, Pending reminders, transfers between Bank 1, Bank 2 and Petty Cash, handovers, reimbursements, advances not yet spent and obligations that are not paid yet are left out. Bank and cash balances are on the Treasury tab.'**
+  String get pnlExcludedBody;
+
+  /// No description provided for @pnlAccountTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total for the period'**
+  String get pnlAccountTotal;
+
+  /// No description provided for @pnlNoEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'No posted entries in this period'**
+  String get pnlNoEntries;
+
+  /// No description provided for @pnlReversal.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversal'**
+  String get pnlReversal;
+
+  /// No description provided for @pnlSourceTransaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction'**
+  String get pnlSourceTransaction;
+
+  /// No description provided for @pnlSourceMovement.
+  ///
+  /// In en, this message translates to:
+  /// **'Treasury movement'**
+  String get pnlSourceMovement;
+
+  /// No description provided for @pnlSourceReconciliation.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconciliation'**
+  String get pnlSourceReconciliation;
+
+  /// No description provided for @dashHello.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello, {name}'**
+  String dashHello(String name);
+
+  /// No description provided for @dashTreasury.
+  ///
+  /// In en, this message translates to:
+  /// **'Treasury'**
+  String get dashTreasury;
+
+  /// No description provided for @dashTreasuryTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total in bank and cash'**
+  String get dashTreasuryTotal;
+
+  /// No description provided for @dashMembersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'With members (not in the total)'**
+  String get dashMembersTitle;
+
+  /// No description provided for @dashHeldByMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Held by members'**
+  String get dashHeldByMembers;
+
+  /// No description provided for @dashOwedToMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed to members'**
+  String get dashOwedToMembers;
+
+  /// No description provided for @dashThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month · {month}'**
+  String dashThisMonth(String month);
+
+  /// No description provided for @dashIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get dashIncome;
+
+  /// No description provided for @dashExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get dashExpenses;
+
+  /// No description provided for @dashNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net'**
+  String get dashNet;
+
+  /// No description provided for @dashTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Net result, last 6 months'**
+  String get dashTrend;
+
+  /// No description provided for @dashTrendSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Net result by month: {values}'**
+  String dashTrendSemantics(String values);
+
+  /// No description provided for @dashOpenPnl.
+  ///
+  /// In en, this message translates to:
+  /// **'Open P&L'**
+  String get dashOpenPnl;
+
+  /// No description provided for @dashAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get dashAttention;
+
+  /// No description provided for @dashAllClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing needs attention'**
+  String get dashAllClear;
+
+  /// No description provided for @dashAttnHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 member holds LC money} other{{count} members hold LC money}}'**
+  String dashAttnHeld(int count);
+
+  /// No description provided for @dashAttnOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The LC owes 1 member} other{The LC owes {count} members}}'**
+  String dashAttnOwed(int count);
+
+  /// No description provided for @dashAttnAdvances.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 advance outstanding} other{{count} advances outstanding}}'**
+  String dashAttnAdvances(int count);
+
+  /// No description provided for @dashAttnRecs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 reconciliation under investigation} other{{count} reconciliations under investigation}}'**
+  String dashAttnRecs(int count);
+
+  /// No description provided for @dashAttnStale.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Draft or Pending item older than {days} days} other{{count} Draft or Pending items older than {days} days}}'**
+  String dashAttnStale(int count, int days);
+
+  /// No description provided for @dashQuickActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick actions'**
+  String get dashQuickActions;
+
+  /// No description provided for @dashNewTransaction.
+  ///
+  /// In en, this message translates to:
+  /// **'New transaction'**
+  String get dashNewTransaction;
+
+  /// No description provided for @dashTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get dashTransfer;
+
+  /// No description provided for @dashReconcile.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconcile'**
+  String get dashReconcile;
+
+  /// No description provided for @dashComingSoonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get dashComingSoonTitle;
+
+  /// No description provided for @dashModExchange.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange collections'**
+  String get dashModExchange;
+
+  /// No description provided for @dashModNc.
+  ///
+  /// In en, this message translates to:
+  /// **'National Committee'**
+  String get dashModNc;
+
+  /// No description provided for @dashModBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Semester budget'**
+  String get dashModBudget;
+
+  /// No description provided for @dashModScenarios.
+  ///
+  /// In en, this message translates to:
+  /// **'Event scenarios'**
+  String get dashModScenarios;
+
+  /// No description provided for @dashModForecast.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash-flow forecast'**
+  String get dashModForecast;
+
+  /// No description provided for @dashComingSoonBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get dashComingSoonBadge;
+
+  /// No description provided for @morePnl.
+  ///
+  /// In en, this message translates to:
+  /// **'P&L report'**
+  String get morePnl;
 }
 
 class _AppLocalizationsDelegate

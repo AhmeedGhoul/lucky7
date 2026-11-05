@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 import 'package:finbardo/core/api/providers.dart';
 import 'package:finbardo/core/l10n/l10n.dart';
 import 'package:finbardo/core/router/app_shell.dart';
@@ -10,6 +11,10 @@ import 'package:finbardo/features/auth/presentation/splash_screen.dart';
 import 'package:finbardo/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:finbardo/features/design_system/presentation/design_system_screen.dart';
 import 'package:finbardo/features/more/presentation/users_screen.dart';
+import 'package:finbardo/features/reports/data/reports_api.dart';
+import 'package:finbardo/features/reports/domain/pnl.dart';
+import 'package:finbardo/features/reports/presentation/pnl_account_screen.dart';
+import 'package:finbardo/features/reports/presentation/pnl_screen.dart';
 import 'package:finbardo/features/treasury/data/treasury_api.dart';
 import 'package:finbardo/features/treasury/domain/operation.dart';
 import 'package:finbardo/features/treasury/domain/treasury.dart';
@@ -34,6 +39,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../features/people/fixtures.dart';
+import '../features/reports/fixtures.dart';
 import '../features/transactions/fixtures.dart';
 import '../features/treasury/fixtures.dart';
 import 'layout_checks.dart';
@@ -135,7 +141,12 @@ final pending = Transaction.fromJson(
 List<Override> get overrides => overridesFor();
 
 /// The shared overrides, with an optional treasury fake and user.
-List<Override> overridesFor({FakeTreasuryApi? treasury, User user = vp}) => [
+List<Override> overridesFor({
+  FakeTreasuryApi? treasury,
+  FakeReportsApi? reports,
+  User user = vp,
+}) => [
+  reportsApiProvider.overrideWithValue(reports ?? FakeReportsApi()),
   transactionsApiProvider.overrideWithValue(
     FakeTransactionsApi(
       byId: {
@@ -239,6 +250,55 @@ void main() {
     );
   }
 
+  // ── P&L and Dashboard (spec §9.1, §14.1) ──
+  final reports = <String, (Widget, FakeReportsApi)>{
+    'P&L report': (const PnlScreen(), FakeReportsApi()),
+    'P&L report (deficit)': (
+      const PnlScreen(),
+      FakeReportsApi(pnl: pnlJson(deficit: true)),
+    ),
+    'P&L report (empty)': (
+      const PnlScreen(),
+      FakeReportsApi(pnl: pnlJson(empty: true)),
+    ),
+    'P&L account drill-down': (
+      PnlAccountScreen(
+        accountId: 'a-office',
+        args: PnlAccountArgs(
+          name: 'Office',
+          total: Decimal.parse('2800'),
+          period: PnlPeriod.month(DateTime(2026, 11)),
+        ),
+      ),
+      FakeReportsApi(),
+    ),
+    'Dashboard (all clear, deficit)': (
+      const DashboardScreen(),
+      FakeReportsApi(
+        dashboard: dashboardJson(
+          held: 0,
+          owed: 0,
+          advances: 0,
+          recs: 0,
+          drafts: 0,
+          pending: 0,
+          net: '-1250.000',
+        ),
+      ),
+    ),
+  };
+  for (final MapEntry(key: name, value: (screen, api)) in reports.entries) {
+    testWidgets(
+      '$name: no overflow, no mid-word wrap (all sizes)',
+      (tester) => checkAllVariants(
+        tester,
+        name,
+        screen,
+        overrides: overridesFor(reports: api),
+      ),
+    );
+  }
+
   // ── Treasury (spec §3.2, §5.2–5.4, §6) ──
   final treasury = <String, Widget>{
     'Treasury location (Petty Cash)': const LocationScreen(
@@ -330,6 +390,27 @@ void main() {
     }
   };
   final sheets = <String, (Widget, Future<void> Function(WidgetTester))>{
+    'P&L period sheet': (const PnlScreen(), tap('pnl-period')),
+    'P&L period sheet (semester)': (
+      const PnlScreen(),
+      steps([
+        tap('pnl-period'),
+        (t) => tapVisible(t, find.text('Semester')),
+        tap('pnl-semester-s-fall'),
+      ]),
+    ),
+    'P&L period sheet (custom)': (
+      const PnlScreen(),
+      steps([tap('pnl-period'), (t) => tapVisible(t, find.text('Custom'))]),
+    ),
+    'P&L groups opened': (
+      const PnlScreen(),
+      steps([
+        tap('pnl-group-revenue-g-direct'),
+        tap('pnl-group-contraRevenue-g-direct'),
+        tap('pnl-group-OVERHEAD-g-ovh'),
+      ]),
+    ),
     'filters sheet': (const TransactionsScreen(), tap('open-filters')),
     'sort sheet': (const TransactionsScreen(), tap('open-sort')),
     'reverse sheet': (

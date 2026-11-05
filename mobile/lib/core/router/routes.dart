@@ -3,6 +3,11 @@ abstract final class Routes {
   static const splash = '/splash';
   static const login = '/login';
   static const dashboard = '/dashboard';
+  // The P&L lives under the Dashboard tab (reached from the Dashboard and from More).
+  static const pnl = '/dashboard/pnl';
+  static String pnlMonth(String month) => '/dashboard/pnl?month=$month';
+  static String pnlAccount(String accountId) =>
+      '/dashboard/pnl/accounts/$accountId';
   static const transactions = '/transactions';
   static const transactionNew = '/transactions/new';
   static String transaction(String id) => '/transactions/$id';
