@@ -17,6 +17,7 @@ class PaginatedListView<T> extends ConsumerStatefulWidget {
     this.separator = true,
     this.padding,
     this.header,
+    this.sliverBuilder,
   });
 
   final NotifierProvider<PaginatedController<T>, PaginatedState<T>> provider;
@@ -29,6 +30,11 @@ class PaginatedListView<T> extends ConsumerStatefulWidget {
 
   /// Scrolls with the list, above the first row (also shown above the empty/error states).
   final Widget? header;
+
+  /// Builds the loaded items as slivers instead of plain rows (e.g. day groups with
+  /// sticky headers). [itemBuilder] is then unused for data.
+  final List<Widget> Function(BuildContext context, List<T> items)?
+  sliverBuilder;
 
   @override
   ConsumerState<PaginatedListView<T>> createState() =>
@@ -76,36 +82,68 @@ class _PaginatedListViewState<T> extends ConsumerState<PaginatedListView<T>> {
       final offset = header == null ? 0 : 1;
       final footer =
           state.loadingMore || state.loadMoreError != null || state.hasMore;
-      body = NotificationListener<ScrollNotification>(
-        onNotification: _onScroll,
-        child: ListView.separated(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: widget.padding,
-          itemCount: offset + state.items.length + (footer ? 1 : 0),
-          separatorBuilder: (_, i) => widget.separator && i >= offset
-              ? const Divider(height: 1)
-              : const SizedBox.shrink(),
-          itemBuilder: (context, index) {
-            if (index < offset) return header!;
-            final i = index - offset;
-            if (i < state.items.length) {
-              return widget.itemBuilder(context, state.items[i]);
-            }
-            if (state.loadMoreError != null) {
-              return Padding(
-                padding: const EdgeInsets.all(Space.md),
-                child: AppButton.secondary(
-                  label: context.l10n.retry,
-                  onPressed: controller.loadMore,
-                ),
-              );
-            }
-            return const Padding(
+      final footerWidget = !footer
+          ? null
+          : state.loadMoreError != null
+          ? Padding(
+              padding: const EdgeInsets.all(Space.md),
+              child: AppButton.secondary(
+                label: context.l10n.retry,
+                onPressed: controller.loadMore,
+              ),
+            )
+          : const Padding(
               padding: EdgeInsets.all(Space.md),
               child: Center(child: CircularProgressIndicator()),
             );
-          },
-        ),
+      final slivers = widget.sliverBuilder;
+      body = NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: slivers != null
+            ? CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverPadding(
+                    padding: widget.padding ?? EdgeInsets.zero,
+                    sliver: SliverMainAxisGroup(
+                      slivers: [
+                        if (header != null) SliverToBoxAdapter(child: header),
+                        ...slivers(context, state.items),
+                        if (footerWidget != null)
+                          SliverToBoxAdapter(child: footerWidget),
+                      ],
+                    ),
+                  ),
+                ],
+              )
+            : ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: widget.padding,
+                itemCount: offset + state.items.length + (footer ? 1 : 0),
+                separatorBuilder: (_, i) => widget.separator && i >= offset
+                    ? const Divider(height: 1)
+                    : const SizedBox.shrink(),
+                itemBuilder: (context, index) {
+                  if (index < offset) return header!;
+                  final i = index - offset;
+                  if (i < state.items.length) {
+                    return widget.itemBuilder(context, state.items[i]);
+                  }
+                  if (state.loadMoreError != null) {
+                    return Padding(
+                      padding: const EdgeInsets.all(Space.md),
+                      child: AppButton.secondary(
+                        label: context.l10n.retry,
+                        onPressed: controller.loadMore,
+                      ),
+                    );
+                  }
+                  return const Padding(
+                    padding: EdgeInsets.all(Space.md),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                },
+              ),
       );
     }
     return RefreshIndicator(onRefresh: controller.refresh, child: body);

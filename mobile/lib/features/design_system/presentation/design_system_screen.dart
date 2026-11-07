@@ -1,11 +1,15 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/tokens/hero.dart';
+
 import '../../../core/api/app_exception.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/contrast.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/dimens.dart';
+import '../../../core/widgets/surfaces.dart';
+import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/app_card.dart';
@@ -113,6 +117,8 @@ class _CatalogueState extends State<_Catalogue> {
       ('info', c.info),
       ('income', c.income),
       ('expense', c.expense),
+      ('background', c.background),
+      ('card', c.card),
       ('surface', c.surface),
       ('surfaceLow', c.surfaceLow),
       ('surfaceContainer', c.surfaceContainer),
@@ -185,6 +191,83 @@ class _CatalogueState extends State<_Catalogue> {
         _section('Typography (Lato)', [
           for (final (name, style) in styles)
             Text(name, style: style, overflow: TextOverflow.ellipsis),
+        ]),
+        _section('Hero styles (pick one)', [
+          Text(
+            'Switch in lib/core/theme/tokens/hero.dart: appHeroStyle.',
+            style: t.bodySmall,
+          ),
+          const SizedBox(height: Space.sm),
+          for (final style in HeroStyle.values) ...[
+            _HeroSample(style),
+            const SizedBox(height: Space.md),
+          ],
+        ]),
+        _section('Money & surfaces', [
+          for (final (name, style) in [
+            ('amount.hero', context.amounts.hero),
+            ('amount.large', context.amounts.large),
+            ('amount.row', context.amounts.row),
+          ])
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 104,
+                    child: OneLineLabel(
+                      name,
+                      minScale: 0.6,
+                      textAlign: TextAlign.start,
+                      style: t.labelMedium,
+                    ),
+                  ),
+                  MoneyText(Decimal.parse('12480.250'), style: style),
+                ],
+              ),
+            ),
+          const SizedBox(height: Space.sm),
+          HeroCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'HeroCard',
+                  style: context.overline.copyWith(color: context.hero.muted),
+                ),
+                const SizedBox(height: Space.xs),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: MoneyText(
+                    Decimal.parse('12480.250'),
+                    style: context.amounts.hero.copyWith(
+                      color: context.hero.fg,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: Space.sm),
+          const SectionHeader('SectionHeader'),
+          Wrap(
+            spacing: Space.xs,
+            runSpacing: Space.xs,
+            children: [
+              const IconBadge(AppIcons.bank),
+              IconBadge(AppIcons.income, color: c.income),
+              IconBadge(AppIcons.expense, color: c.expense),
+              IconBadge(AppIcons.refund, color: c.warning),
+              TonalChip(
+                label: 'Tonal',
+                icon: AppIcons.allClear,
+                color: c.success,
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.sm),
+          const SkeletonCard(),
         ]),
         _section('Spacing', [
           for (final (name, v) in [
@@ -347,6 +430,79 @@ class _CatalogueState extends State<_Catalogue> {
             ),
           ),
         ]),
+      ],
+    );
+  }
+}
+
+/// A Home-like treasury hero in one [HeroStyle], with sample numbers.
+class _HeroSample extends StatelessWidget {
+  const _HeroSample(this.style);
+  final HeroStyle style;
+
+  static const _labels = {
+    HeroStyle.gradient: 'Current: gradient',
+    HeroStyle.neutral: 'a) Neutral',
+    HeroStyle.deep: 'b) Deep dark',
+    HeroStyle.tint: 'c) Soft tint',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: Key('hero-sample-${style.name}'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(_labels[style]!, style: context.text.titleSmall),
+        const SizedBox(height: Space.xs),
+        HeroCard(
+          style: style,
+          onTap: () {},
+          // Builder: read the palette from inside the card.
+          child: Builder(
+            builder: (context) {
+              final h = context.hero;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'TREASURY TOTAL',
+                    style: context.overline.copyWith(color: h.muted),
+                  ),
+                  const SizedBox(height: Space.xs),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: MoneyText(
+                      Decimal.parse('5150.500'),
+                      style: context.amounts.hero.copyWith(color: h.fg),
+                    ),
+                  ),
+                  const SizedBox(height: Space.md),
+                  Wrap(
+                    spacing: Space.xs,
+                    runSpacing: Space.xs,
+                    children: [
+                      for (final (name, icon, v) in [
+                        ('Bank 1', AppIcons.bank, '3200.000'),
+                        ('Bank 2', AppIcons.bank, '1650.500'),
+                        ('Petty cash', AppIcons.pettyCash, '300.000'),
+                      ])
+                        HeroChip(
+                          label: name,
+                          icon: icon,
+                          trailing: MoneyText(
+                            Decimal.parse(v),
+                            style: context.amounts.small.copyWith(color: h.fg),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
       ],
     );
   }

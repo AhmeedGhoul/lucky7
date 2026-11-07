@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
 import '../theme/theme_context.dart';
-import '../theme/tokens/dimens.dart';
-import 'one_line_label.dart';
+import 'surfaces.dart';
 
 enum RecordStatus {
   draft('DRAFT'),
@@ -42,33 +41,11 @@ class StatusChip extends StatelessWidget {
     return Semantics(
       label: l10n.statusSemantics(label),
       excludeSemantics: true,
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? Space.xs : Space.sm,
-          vertical: compact ? 2 : Space.xxs,
-        ),
-        decoration: BoxDecoration(
-          color: c.surfaceContainer,
-          borderRadius: BorderRadius.circular(Radii.pill),
-          border: Border.all(color: color),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: compact ? 14 : Sizes.iconSm, color: color),
-            const SizedBox(width: Space.xxs),
-            Flexible(
-              child: OneLineLabel(
-                label,
-                style:
-                    (compact
-                            ? context.text.labelSmall
-                            : context.text.labelMedium)
-                        ?.copyWith(color: color),
-              ),
-            ),
-          ],
-        ),
+      child: TonalChip(
+        label: label,
+        icon: icon,
+        color: color,
+        compact: compact,
       ),
     );
   }

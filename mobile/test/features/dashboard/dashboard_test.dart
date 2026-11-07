@@ -1,6 +1,7 @@
 import 'package:decimal/decimal.dart';
 import 'package:finbardo/core/money/money.dart';
 import 'package:finbardo/core/widgets/status_chip.dart';
+import 'package:finbardo/core/widgets/surfaces.dart';
 import 'package:finbardo/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:finbardo/features/transactions/presentation/transaction_providers.dart';
 import 'package:finbardo/features/treasury/presentation/member_positions_sheet.dart';
@@ -178,6 +179,48 @@ void main() {
           findsNothing,
         );
       }
+    });
+  });
+
+  group('Home visuals (phase B)', () {
+    testWidgets('treasury is the hero card, with the 3 locations as chips', (
+      t,
+    ) async {
+      await pumpRouted(t, const DashboardScreen());
+      final hero = find.byKey(const Key('dash-treasury'));
+      expect(t.widget(hero), isA<HeroCard>());
+      for (final l in ['BANK_1', 'BANK_2', 'PETTY_CASH']) {
+        expect(
+          find.descendant(of: hero, matching: find.byKey(Key('dash-loc-$l'))),
+          findsOneWidget,
+        );
+      }
+      // Members are a separate, normal card (spec §3.2).
+      expect(
+        t.widget(find.byKey(const Key('dash-members'))),
+        isNot(isA<HeroCard>()),
+      );
+    });
+
+    testWidgets('coming-soon modules are a horizontal row without numbers', (
+      t,
+    ) async {
+      await pumpRouted(t, const DashboardScreen());
+      final row = find.descendant(
+        of: find.byKey(const Key('dash-coming-soon')),
+        matching: find.byType(SingleChildScrollView),
+      );
+      expect(
+        t.widget<SingleChildScrollView>(row).scrollDirection,
+        Axis.horizontal,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('dash-coming-soon')),
+          matching: find.textContaining('TND'),
+        ),
+        findsNothing,
+      );
     });
   });
 }

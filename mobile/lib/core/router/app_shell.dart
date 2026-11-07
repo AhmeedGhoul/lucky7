@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../l10n/l10n.dart';
@@ -13,8 +14,11 @@ class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
 
-  void _select(int index) =>
-      shell.goBranch(index, initialLocation: index == shell.currentIndex);
+  void _select(int index) {
+    // A light tick when the tab actually changes.
+    if (index != shell.currentIndex) HapticFeedback.selectionClick();
+    shell.goBranch(index, initialLocation: index == shell.currentIndex);
+  }
 
   static List<AppDestination> destinations(AppLocalizations l10n) => [
     AppDestination(

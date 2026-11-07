@@ -11,11 +11,13 @@ import '../../../core/money/money.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/dimens.dart';
+import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/app_card.dart';
-import '../../../core/widgets/app_list_tile.dart';
+import '../../../core/widgets/count_up_money.dart';
 import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/states.dart';
 import '../../../core/widgets/status_chip.dart';
+import '../../../core/widgets/surfaces.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../more/presentation/more_screen.dart' show roleLabel;
 import '../../reports/data/reports_api.dart';
@@ -65,7 +67,11 @@ class DashboardScreen extends ConsumerWidget {
               const _Greeting(),
               const SizedBox(height: Space.md),
               ...async.when(
-                loading: () => [const SkeletonBox(height: 160)],
+                loading: () => [
+                  const SkeletonCard(lines: 3),
+                  const SizedBox(height: Space.sm),
+                  const SkeletonCard(),
+                ],
                 error: (e, _) => [
                   ErrorState(
                     error: e,
@@ -89,7 +95,7 @@ class DashboardScreen extends ConsumerWidget {
     _TreasuryCard(d),
     const SizedBox(height: Space.sm),
     _MembersCard(d),
-    const SizedBox(height: Space.md),
+    const SizedBox(height: Space.lg),
     _MonthCard(d),
     const SizedBox(height: Space.lg),
     _Attention(d),
@@ -104,34 +110,22 @@ class _Greeting extends ConsumerWidget {
     final user = ref.watch(currentUserProvider);
     if (user == null) return const SizedBox.shrink();
     final l10n = context.l10n;
+    final c = context.colors;
     return Column(
       key: const Key('dash-greeting'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(l10n.dashHello(user.fullName), style: context.text.headlineSmall),
-        Text(
-          roleLabel(l10n, user.role),
-          style: context.text.labelLarge?.copyWith(
-            color: context.colors.primary,
-          ),
+        const SizedBox(height: Space.xxs),
+        TonalChip(
+          label: roleLabel(l10n, user.role),
+          icon: Icons.verified_user_outlined,
+          color: c.info,
+          compact: true,
         ),
       ],
     );
   }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: Space.sm),
-    child: Semantics(
-      header: true,
-      child: Text(text, style: context.text.titleMedium),
-    ),
-  );
 }
 
 /// Label left, amount right; stacked when narrow or with big text.
@@ -168,6 +162,7 @@ class _Row extends StatelessWidget {
   );
 }
 
+/// The hero of Home: the treasury total, big, with the three locations as chips.
 class _TreasuryCard extends StatelessWidget {
   const _TreasuryCard(this.d);
   final Dashboard d;
@@ -175,24 +170,62 @@ class _TreasuryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AppCard(
+    return HeroCard(
       key: const Key('dash-treasury'),
       onTap: () => context.go(Routes.treasury),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.dashTreasuryTotal, style: context.text.labelLarge),
-          HeroAmount(d.treasuryTotal, key: const Key('dash-treasury-total')),
-          const SizedBox(height: Space.xs),
-          for (final l in Location.values)
-            _Row(
-              key: Key('dash-loc-${l.apiValue}'),
-              label: Text(l10n.locationName(l), style: context.text.bodyMedium),
-              amount: SlotAmount(
-                d.locations[l]!,
-                style: context.text.bodyLarge,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.dashTreasuryTotal.toUpperCase(),
+                  style: context.overline.copyWith(color: context.hero.muted),
+                ),
               ),
+              Icon(Icons.chevron_right, color: context.hero.muted),
+            ],
+          ),
+          const SizedBox(height: Space.xs),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: CountUpMoney(
+              d.treasuryTotal,
+              key: const Key('dash-treasury-total'),
+              style: context.amounts.hero.copyWith(color: context.hero.fg),
             ),
+          ),
+          const SizedBox(height: Space.md),
+          LayoutBuilder(
+            builder: (context, box) {
+              // Two per row when there is room, one per row otherwise.
+              final two = !shouldStack(context, box.maxWidth, minWidth: 300);
+              final w = two ? (box.maxWidth - Space.xs) / 2 : box.maxWidth;
+              return Wrap(
+                spacing: Space.xs,
+                runSpacing: Space.xs,
+                children: [
+                  for (final l in Location.values)
+                    SizedBox(
+                      width: w,
+                      child: HeroChip(
+                        key: Key('dash-loc-${l.apiValue}'),
+                        icon: context.largeText ? null : l.icon,
+                        label: l10n.locationName(l),
+                        trailing: SlotAmount(
+                          d.locations[l]!,
+                          style: context.amounts.small.copyWith(
+                            color: context.hero.fg,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
@@ -208,33 +241,69 @@ class _MembersCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final c = context.colors;
+    Widget figure(String key, String label, Decimal amount) => Column(
+      key: Key(key),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: context.overline),
+        const SizedBox(height: Space.xxs),
+        SlotAmount(
+          amount,
+          key: Key('$key-amount'),
+          style: context.amounts.large,
+        ),
+      ],
+    );
+    final held = figure('dash-held', l10n.dashHeldByMembers, d.memberHeldFunds);
+    final owed = figure('dash-owed', l10n.dashOwedToMembers, d.owedToMembers);
     return AppCard(
       key: const Key('dash-members'),
       onTap: () => context.go(Routes.treasury),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l10n.dashMembersTitle,
-            style: context.text.labelLarge?.copyWith(color: c.textSecondary),
+          Row(
+            children: [
+              if (!context.largeText) ...[
+                IconBadge(AppIcons.withMembers, color: c.info),
+                const SizedBox(width: Space.sm),
+              ],
+              Expanded(
+                child: Text(
+                  l10n.dashMembersTitle,
+                  style: context.text.titleSmall,
+                ),
+              ),
+              Icon(Icons.chevron_right, color: c.textSecondary),
+            ],
           ),
-          _Row(
-            key: const Key('dash-held'),
-            label: Text(l10n.dashHeldByMembers, style: context.text.bodyMedium),
-            amount: SlotAmount(
-              d.memberHeldFunds,
-              key: const Key('dash-held-amount'),
-              style: context.text.bodyLarge,
-            ),
-          ),
-          _Row(
-            key: const Key('dash-owed'),
-            label: Text(l10n.dashOwedToMembers, style: context.text.bodyMedium),
-            amount: SlotAmount(
-              d.owedToMembers,
-              key: const Key('dash-owed-amount'),
-              style: context.text.bodyLarge,
-            ),
+          const SizedBox(height: Space.md),
+          LayoutBuilder(
+            builder: (context, box) =>
+                shouldStack(context, box.maxWidth, minWidth: 300)
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      held,
+                      const SizedBox(height: Space.sm),
+                      owed,
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: held),
+                      Container(
+                        width: 1,
+                        height: Space.xxl,
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: Space.md,
+                        ),
+                        color: c.outlineVariant,
+                      ),
+                      Expanded(child: owed),
+                    ],
+                  ),
           ),
         ],
       ),
@@ -249,43 +318,61 @@ class _MonthCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final c = context.colors;
     return AppCard(
       key: const Key('dash-month'),
       onTap: () => context.push(Routes.pnlMonth(d.month)),
+      padding: const EdgeInsets.all(Space.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l10n.dashThisMonth(d.monthLabel),
-            style: context.text.titleMedium,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.dashThisMonth(d.monthLabel),
+                  style: context.text.titleSmall,
+                ),
+              ),
+              Icon(Icons.chevron_right, color: c.textSecondary),
+            ],
           ),
-          const SizedBox(height: Space.xs),
-          _Row(
-            key: const Key('dash-income'),
-            label: Text(l10n.dashIncome, style: context.text.bodyMedium),
-            amount: SlotAmount(d.income, style: context.text.bodyLarge),
-          ),
-          _Row(
-            key: const Key('dash-expenses'),
-            label: Text(l10n.dashExpenses, style: context.text.bodyMedium),
-            amount: SlotAmount(-d.expenses, style: context.text.bodyLarge),
-          ),
-          _Row(
+          const SizedBox(height: Space.sm),
+          // The result: word + icon (never color alone) and the big net figure.
+          MergeSemantics(
             key: const Key('dash-net'),
-            label: PnlResultLabel(d.result),
-            amount: SlotAmount(
-              pnlNetMagnitude(d.net),
-              style: context.text.titleMedium,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PnlResultLabel(d.result),
+                const SizedBox(height: Space.xxs),
+                SlotAmount(
+                  pnlNetMagnitude(d.net),
+                  style: context.amounts.large,
+                ),
+              ],
             ),
           ),
           const SizedBox(height: Space.md),
-          Text(
-            l10n.dashTrend,
-            style: context.text.bodySmall?.copyWith(
-              color: context.colors.textSecondary,
+          _Row(
+            key: const Key('dash-income'),
+            label: Text(
+              l10n.dashIncome,
+              style: context.text.bodyMedium?.copyWith(color: c.textSecondary),
             ),
+            amount: SlotAmount(d.income, style: context.amounts.row),
           ),
-          const SizedBox(height: Space.xs),
+          _Row(
+            key: const Key('dash-expenses'),
+            label: Text(
+              l10n.dashExpenses,
+              style: context.text.bodyMedium?.copyWith(color: c.textSecondary),
+            ),
+            amount: SlotAmount(-d.expenses, style: context.amounts.row),
+          ),
+          const SizedBox(height: Space.md),
+          Text(l10n.dashTrend.toUpperCase(), style: context.overline),
+          const SizedBox(height: Space.sm),
           NetTrendChart(d.trend),
         ],
       ),
@@ -352,7 +439,12 @@ class NetTrendChart extends StatelessWidget {
                       meta: meta,
                       child: Text(
                         m == null ? '' : DateFormat('MMM').format(m),
-                        style: labelStyle,
+                        style: i == points.length - 1
+                            ? labelStyle?.copyWith(
+                                color: c.textPrimary,
+                                fontWeight: FontWeight.w700,
+                              )
+                            : labelStyle,
                       ),
                     );
                   },
@@ -366,9 +458,17 @@ class NetTrendChart extends StatelessWidget {
                   barRods: [
                     BarChartRodData(
                       toY: _y(p.net),
-                      width: 14,
-                      color: p.net < Decimal.zero ? c.expense : c.income,
+                      width: 18,
+                      // The current month (last bar) in full color, past months softer.
+                      color: (p.net < Decimal.zero ? c.expense : c.income)
+                          .withValues(alpha: i == points.length - 1 ? 1 : 0.45),
                       borderRadius: BorderRadius.circular(Radii.sm),
+                      backDrawRodData: BackgroundBarChartRodData(
+                        show: true,
+                        fromY: -limit,
+                        toY: limit,
+                        color: c.surfaceContainer,
+                      ),
                     ),
                   ],
                 ),
@@ -451,14 +551,14 @@ class _Attention extends ConsumerWidget {
       key: const Key('dash-attention'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SectionTitle(l10n.dashAttention),
+        SectionHeader(l10n.dashAttention),
         if (items.isEmpty)
           AppCard(
             key: const Key('attn-none'),
             child: Row(
               children: [
-                Icon(Icons.check_circle_outline, color: c.success),
-                const SizedBox(width: Space.sm),
+                IconBadge(AppIcons.allClear, color: c.success),
+                const SizedBox(width: Space.md),
                 Expanded(
                   child: Text(l10n.dashAllClear, style: context.text.bodyLarge),
                 ),
@@ -466,24 +566,44 @@ class _Attention extends ConsumerWidget {
             ),
           )
         else
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (final (key, icon, color, title, amount, onTap) in items)
-                  AppListTile(
-                    key: Key('attn-$key'),
-                    leading: context.largeText
-                        ? null
-                        : Icon(icon, color: color),
-                    title: title,
-                    subtitle: amount == null ? null : Money.format(amount),
-                    trailing: Icon(Icons.chevron_right, color: c.textSecondary),
-                    onTap: onTap,
-                  ),
-              ],
+          for (final (key, icon, color, title, amount, onTap) in items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.xs),
+              child: AppCard(
+                key: Key('attn-$key'),
+                onTap: onTap,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Space.md,
+                  vertical: Space.sm,
+                ),
+                child: Row(
+                  children: [
+                    if (!context.largeText) ...[
+                      IconBadge(icon, color: color),
+                      const SizedBox(width: Space.md),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title, style: context.text.titleSmall),
+                          if (amount != null)
+                            Text(
+                              Money.format(amount),
+                              style: context.amounts.small.copyWith(
+                                color: c.textSecondary,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: Space.xs),
+                    Icon(Icons.chevron_right, color: c.textSecondary),
+                  ],
+                ),
+              ),
             ),
-          ),
       ],
     );
   }
@@ -513,7 +633,7 @@ class _QuickActions extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SectionTitle(l10n.dashQuickActions),
+        SectionHeader(l10n.dashQuickActions),
         LayoutBuilder(
           builder: (context, box) {
             // Tiles get wider with the text size, so labels never wrap.
@@ -531,13 +651,13 @@ class _QuickActions extends StatelessWidget {
                       key: Key('dash-action-$key'),
                       padding: const EdgeInsets.symmetric(
                         horizontal: Space.xs,
-                        vertical: Space.sm,
+                        vertical: Space.md,
                       ),
                       onTap: () => context.push(route),
                       child: Column(
                         children: [
-                          Icon(icon, color: context.colors.primary),
-                          const SizedBox(height: Space.xxs),
+                          IconBadge(icon),
+                          const SizedBox(height: Space.xs),
                           OneLineLabel(label, style: context.text.labelLarge),
                         ],
                       ),
@@ -561,30 +681,51 @@ class _ComingSoon extends StatelessWidget {
     final l10n = context.l10n;
     final c = context.colors;
     final modules = <(String, IconData, String)>[
-      ('exchange', Icons.flight_takeoff, l10n.dashModExchange),
-      ('nc', Icons.account_balance_outlined, l10n.dashModNc),
-      ('budget', Icons.pie_chart_outline, l10n.dashModBudget),
-      ('scenarios', Icons.event_outlined, l10n.dashModScenarios),
-      ('forecast', Icons.show_chart, l10n.dashModForecast),
+      ('exchange', AppIcons.exchange, l10n.dashModExchange),
+      ('nc', AppIcons.nationalCommittee, l10n.dashModNc),
+      ('budget', AppIcons.budget, l10n.dashModBudget),
+      ('scenarios', AppIcons.scenarios, l10n.dashModScenarios),
+      ('forecast', AppIcons.forecast, l10n.dashModForecast),
     ];
     return Column(
       key: const Key('dash-coming-soon'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SectionTitle(l10n.dashComingSoonTitle),
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: Column(
+        SectionHeader(l10n.dashComingSoonTitle),
+        // A compact, horizontally scrolling row. Title and badge only: never a number.
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final (key, icon, title) in modules)
-                AppListTile(
+              for (final (i, (key, icon, title)) in modules.indexed) ...[
+                if (i > 0) const SizedBox(width: Space.xs),
+                Container(
                   key: Key('soon-$key'),
-                  leading: context.largeText
-                      ? null
-                      : Icon(icon, color: c.textDisabled),
-                  title: title,
-                  subtitle: l10n.dashComingSoonBadge,
+                  width: 120 * MediaQuery.textScalerOf(context).scale(1),
+                  padding: const EdgeInsets.all(Space.sm),
+                  decoration: BoxDecoration(
+                    color: c.card,
+                    borderRadius: BorderRadius.circular(Radii.lg),
+                    border: Border.all(color: c.outlineVariant),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      IconBadge(icon, color: c.textSecondary, size: 32),
+                      const SizedBox(height: Space.xs),
+                      Text(title, style: context.text.labelLarge),
+                      const SizedBox(height: Space.xxs),
+                      TonalChip(
+                        label: l10n.dashComingSoonBadge,
+                        color: c.textSecondary,
+                        compact: true,
+                      ),
+                    ],
+                  ),
                 ),
+              ],
             ],
           ),
         ),

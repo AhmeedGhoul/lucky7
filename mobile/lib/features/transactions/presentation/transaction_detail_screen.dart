@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/breakpoints.dart';
+import '../../../core/widgets/surfaces.dart';
 import '../../../core/widgets/one_line_label.dart';
 import '../domain/done_rules.dart';
 import '../../../core/money/money.dart';
@@ -247,11 +248,12 @@ class _HeroHeader extends StatelessWidget {
       decoration: BoxDecoration(
         color: tx.isPosted ? c.tintOf(accent) : c.surfaceContainer,
         borderRadius: BorderRadius.circular(Radii.lg),
+        border: Border.all(color: accent.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Type and status side by side; the chip moves to the next line when tight.
+          // Type badge + label, status on the right (wraps under when tight).
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -261,25 +263,25 @@ class _HeroHeader extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(tx.typeIcon, color: accent, size: Sizes.iconSm),
-                  const SizedBox(width: Space.xs),
+                  IconBadge(tx.typeIcon, color: accent, size: 36),
+                  const SizedBox(width: Space.sm),
                   Text(
                     l10n.typeLabel(tx),
-                    style: context.text.labelLarge?.copyWith(color: accent),
+                    style: context.text.titleSmall?.copyWith(color: accent),
                   ),
                 ],
               ),
               StatusChip(tx.status),
             ],
           ),
-          const SizedBox(height: Space.sm),
+          const SizedBox(height: Space.md),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: AlignmentDirectional.centerStart,
             child: TxAmount(
               tx,
               key: const Key('tx-hero-amount'),
-              style: context.text.displaySmall,
+              style: context.amounts.hero,
             ),
           ),
           const SizedBox(height: Space.sm),
@@ -289,22 +291,11 @@ class _HeroHeader extends StatelessWidget {
               group,
               style: context.text.bodyMedium?.copyWith(color: c.textSecondary),
             ),
-          const SizedBox(height: Space.xs),
-          Row(
-            children: [
-              Icon(
-                Icons.event_outlined,
-                size: Sizes.iconSm,
-                color: c.textSecondary,
-              ),
-              const SizedBox(width: Space.xxs),
-              Text(
-                formatDay(tx.date),
-                style: context.text.bodyMedium?.copyWith(
-                  color: c.textSecondary,
-                ),
-              ),
-            ],
+          const SizedBox(height: Space.sm),
+          TonalChip(
+            label: formatDay(tx.date),
+            icon: Icons.event_outlined,
+            color: c.textSecondary,
           ),
         ],
       ),
@@ -584,7 +575,7 @@ class _ReverseSheetState extends State<_ReverseSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l10n.txReverseTitle, style: context.text.headlineSmall),
+            SheetTitle(l10n.txReverseTitle),
             const SizedBox(height: Space.sm),
             Text(l10n.txReverseBody, style: context.text.bodyLarge),
             const SizedBox(height: Space.md),

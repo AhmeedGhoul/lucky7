@@ -142,6 +142,12 @@ abstract class AppLocalizations {
   /// **'Sign in to manage your LC finances'**
   String get loginSubtitle;
 
+  /// No description provided for @loginTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear, honest money for your LC.'**
+  String get loginTagline;
+
   /// No description provided for @emailLabel.
   ///
   /// In en, this message translates to:
@@ -963,6 +969,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No transactions'**
   String get txEmptyTitle;
+
+  /// No description provided for @txEmptyToday.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions today'**
+  String get txEmptyToday;
+
+  /// No description provided for @txEmptyYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions yesterday'**
+  String get txEmptyYesterday;
+
+  /// No description provided for @txEmptyWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions this week'**
+  String get txEmptyWeek;
+
+  /// No description provided for @txEmptyMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions this month'**
+  String get txEmptyMonth;
+
+  /// No description provided for @txEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one with the + button, or change the dates.'**
+  String get txEmptyHint;
+
+  /// No description provided for @txSummaryIn.
+  ///
+  /// In en, this message translates to:
+  /// **'In'**
+  String get txSummaryIn;
+
+  /// No description provided for @txSummaryOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out'**
+  String get txSummaryOut;
+
+  /// No description provided for @txSummaryNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net'**
+  String get txSummaryNet;
+
+  /// No description provided for @txSummaryDoneOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Done only'**
+  String get txSummaryDoneOnly;
 
   /// No description provided for @txEmptyBody.
   ///
@@ -2553,6 +2613,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nobody matches your search'**
   String get peopleNoMatch;
+
+  /// No description provided for @peopleRowHolds.
+  ///
+  /// In en, this message translates to:
+  /// **'Holds {amount}'**
+  String peopleRowHolds(String amount);
+
+  /// No description provided for @peopleRowAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance {amount}'**
+  String peopleRowAdvance(String amount);
+
+  /// No description provided for @peopleRowLcOwes.
+  ///
+  /// In en, this message translates to:
+  /// **'LC owes {amount}'**
+  String peopleRowLcOwes(String amount);
+
+  /// No description provided for @peopleRowSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled'**
+  String get peopleRowSettled;
+
+  /// No description provided for @peopleOpenCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Everyone is settled} =1{1 person with an open balance} other{{count} people with open balances}}'**
+  String peopleOpenCount(int count);
 
   /// No description provided for @badgeHolds.
   ///

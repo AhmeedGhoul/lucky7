@@ -1,9 +1,16 @@
+import 'package:decimal/decimal.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/layout/breakpoints.dart';
+import '../../../core/money/money.dart';
+import '../../../core/theme/tokens/typography.dart';
+import '../../../core/widgets/app_icons.dart';
+import '../../../core/widgets/pressable.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/theme_context.dart';
@@ -64,21 +71,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
       length: 2,
       child: Builder(
         builder: (context) => Scaffold(
-          appBar: AppBar(
-            title: AppBarTitle(l10n.tabPeople),
-            bottom: TabBar(
-              tabs: [
-                Tab(
-                  key: const Key('people-tab-members'),
-                  child: OneLineLabel(l10n.peopleTabMembers),
-                ),
-                Tab(
-                  key: const Key('people-tab-others'),
-                  child: OneLineLabel(l10n.peopleTabOthers),
-                ),
-              ],
-            ),
-          ),
+          appBar: AppBar(title: AppBarTitle(l10n.tabPeople)),
           floatingActionButton: FloatingActionButton.extended(
             key: const Key('people-add'),
             onPressed: () => _add(
@@ -92,12 +85,13 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
           body: SafeArea(
             child: Column(
               children: [
+                // Search and tabs stay put while the list scrolls under them.
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    Space.md,
-                    Space.sm,
-                    Space.md,
+                  padding: EdgeInsets.fromLTRB(
+                    context.gutter,
                     Space.xs,
+                    context.gutter,
+                    Space.sm,
                   ),
                   child: TextField(
                     key: const Key('people-search'),
@@ -109,6 +103,10 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                     ),
                     onChanged: _onSearch,
                   ),
+                ),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: context.gutter),
+                  child: const _PeopleTabs(),
                 ),
                 const Expanded(
                   child: TabBarView(
@@ -122,6 +120,79 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// LC Members / Other Persons as a pill segmented control, with counts.
+class _PeopleTabs extends ConsumerWidget {
+  const _PeopleTabs();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final c = context.colors;
+    Widget tab(String key, String label, PersonType type) {
+      final total = ref.watch(
+        peopleListProviders[type]!.select((s) => s.total),
+      );
+      return Tab(
+        key: Key(key),
+        height: Sizes.touchTarget - Space.xxs,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(child: OneLineLabel(label)),
+            if (total != null) ...[
+              const SizedBox(width: Space.xs),
+              Container(
+                key: Key('$key-count'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Space.xs,
+                  vertical: 1,
+                ),
+                decoration: BoxDecoration(
+                  color: c.surfaceContainer,
+                  borderRadius: BorderRadius.circular(Radii.pill),
+                ),
+                child: Text(
+                  '$total',
+                  style: context.text.labelSmall?.copyWith(
+                    color: c.textSecondary,
+                    fontFeatures: AppTypography.tabular,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(Space.xxs),
+      decoration: BoxDecoration(
+        color: c.surfaceContainer,
+        borderRadius: BorderRadius.circular(Radii.md),
+      ),
+      child: TabBar(
+        dividerHeight: 0,
+        indicatorSize: TabBarIndicatorSize.tab,
+        splashBorderRadius: BorderRadius.circular(Radii.sm),
+        indicator: BoxDecoration(
+          color: c.card,
+          borderRadius: BorderRadius.circular(Radii.sm),
+          boxShadow: [BoxShadow(color: c.shadow, blurRadius: Space.xs)],
+        ),
+        labelColor: c.textPrimary,
+        unselectedLabelColor: c.textSecondary,
+        labelStyle: context.text.labelLarge,
+        unselectedLabelStyle: context.text.labelLarge,
+        tabs: [
+          tab('people-tab-members', l10n.peopleTabMembers, PersonType.member),
+          tab('people-tab-others', l10n.peopleTabOthers, PersonType.other),
+        ],
       ),
     );
   }
@@ -144,10 +215,16 @@ class _PeopleList extends ConsumerWidget {
       if (p.sectionLetter != last) firstOfSection.add(p.id);
       last = p.sectionLetter;
     }
+    final complete = !ref.watch(provider.select((s) => s.hasMore));
+    final open = items.where((p) => p.badge != null).length;
     return PaginatedListView<Person>(
       key: PageStorageKey('people-${type.name}'),
       provider: provider,
       separator: false,
+      // Counted on the loaded list, so only shown once every page is loaded.
+      header: complete && items.isNotEmpty && !searching
+          ? _OpenSummary(open)
+          : null,
       padding: EdgeInsets.only(
         bottom: Sizes.touchTarget * 2 + MediaQuery.paddingOf(context).bottom,
       ),
@@ -167,6 +244,38 @@ class _PeopleList extends ConsumerWidget {
   }
 }
 
+/// "3 people with open balances" above the list.
+class _OpenSummary extends StatelessWidget {
+  const _OpenSummary(this.count);
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final color = count == 0 ? c.success : c.warning;
+    return Padding(
+      key: const Key('people-open-summary'),
+      padding: EdgeInsets.fromLTRB(context.gutter, Space.sm, context.gutter, 0),
+      child: Row(
+        children: [
+          Icon(
+            count == 0 ? AppIcons.allClear : Icons.pending_outlined,
+            size: Sizes.iconSm,
+            color: color,
+          ),
+          const SizedBox(width: Space.xs),
+          Expanded(
+            child: Text(
+              context.l10n.peopleOpenCount(count),
+              style: context.text.bodyMedium?.copyWith(color: c.textSecondary),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SectionLetter extends StatelessWidget {
   const _SectionLetter(this.letter);
   final String letter;
@@ -175,16 +284,13 @@ class _SectionLetter extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     header: true,
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
+        context.gutter,
         Space.md,
-        Space.md,
-        Space.md,
+        context.gutter,
         Space.xxs,
       ),
-      child: Text(
-        letter,
-        style: context.text.labelLarge?.copyWith(color: context.colors.primary),
-      ),
+      child: Text(letter, style: context.overline),
     ),
   );
 }
@@ -192,7 +298,8 @@ class _SectionLetter extends StatelessWidget {
 String personTypeLabel(AppLocalizations l10n, PersonType t) =>
     t == PersonType.member ? l10n.personTypeMember : l10n.personTypeOther;
 
-/// A row: initials, name, type, and a badge only when there is an open balance.
+/// A row: colored initials, name, type, and on the right a compact balance summary
+/// ("Holds 120.000 TND") in its tone, or a muted "Settled".
 class PersonRow extends StatelessWidget {
   const PersonRow({super.key, required this.person});
   final Person person;
@@ -200,43 +307,69 @@ class PersonRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final c = context.colors;
     final badge = person.badge;
-    return InkWell(
-      key: Key('person-${person.id}'),
-      onTap: () => context.push(Routes.person(person.id)),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minHeight: Sizes.touchTarget + Space.xs,
+    final names = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(person.fullName, style: context.text.titleSmall),
+        Text(
+          personTypeLabel(l10n, person.type),
+          style: context.text.bodySmall?.copyWith(color: c.textSecondary),
         ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Space.md,
-            vertical: Space.sm,
+      ],
+    );
+    final summary = badge != null
+        ? BalanceBadge(badge, balances: person.balances)
+        : Text(
+            l10n.peopleRowSettled,
+            style: context.text.bodySmall?.copyWith(color: c.textSecondary),
+          );
+    return Pressable(
+      child: InkWell(
+        key: Key('person-${person.id}'),
+        onTap: () => context.push(Routes.person(person.id)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: Sizes.touchTarget + Space.md,
           ),
-          child: Row(
-            children: [
-              InitialsAvatar(name: person.fullName),
-              const SizedBox(width: Space.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: context.gutter,
+              vertical: Space.sm,
+            ),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final stack = shouldStack(context, box.maxWidth, minWidth: 320);
+                return Row(
                   children: [
-                    Text(person.fullName, style: context.text.bodyLarge),
-                    Text(
-                      personTypeLabel(l10n, person.type),
-                      style: context.text.bodySmall?.copyWith(
-                        color: context.colors.textSecondary,
-                      ),
+                    InitialsAvatar(name: person.fullName, colorful: true),
+                    const SizedBox(width: Space.md),
+                    Expanded(
+                      child: stack
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                names,
+                                const SizedBox(height: Space.xxs),
+                                summary,
+                              ],
+                            )
+                          : names,
                     ),
-                    if (badge != null) ...[
-                      const SizedBox(height: Space.xxs),
-                      BalanceBadge(badge),
+                    if (!stack) ...[
+                      const SizedBox(width: Space.sm),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: box.maxWidth * 0.45,
+                        ),
+                        child: summary,
+                      ),
                     ],
                   ],
-                ),
-              ),
-              const Icon(Icons.chevron_right),
-            ],
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -246,22 +379,35 @@ class PersonRow extends StatelessWidget {
 
 /// Compact, icon + text (never color alone).
 class BalanceBadge extends StatelessWidget {
-  const BalanceBadge(this.badge, {super.key});
+  const BalanceBadge(this.badge, {super.key, this.balances});
   final PersonBadge badge;
+
+  /// When given, the amount is part of the label ("Holds 120.000 TND").
+  final ListBalances? balances;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final c = context.colors;
+    final b = balances;
+    String amount(Decimal v) => Money.format(v);
     final (label, icon, color) = switch (badge) {
       PersonBadge.holdsLcMoney => (
-        l10n.badgeHolds,
+        b == null
+            ? l10n.badgeHolds
+            : l10n.peopleRowHolds(amount(b.memberHeldFunds)),
         Icons.account_balance_wallet_outlined,
         c.warning,
       ),
-      PersonBadge.hasAdvance => (l10n.badgeAdvance, Icons.schedule, c.info),
+      PersonBadge.hasAdvance => (
+        b == null
+            ? l10n.badgeAdvance
+            : l10n.peopleRowAdvance(amount(b.advancesOutstanding)),
+        Icons.schedule,
+        c.info,
+      ),
       PersonBadge.lcOwesThem => (
-        l10n.badgeLcOwes,
+        b == null ? l10n.badgeLcOwes : l10n.peopleRowLcOwes(amount(b.owedByLc)),
         Icons.call_received,
         c.expense,
       ),
@@ -271,7 +417,7 @@ class BalanceBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: Space.xs, vertical: 2),
       decoration: BoxDecoration(
         color: c.tintOf(color),
-        borderRadius: BorderRadius.circular(Radii.sm),
+        borderRadius: BorderRadius.circular(Radii.pill),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -282,7 +428,10 @@ class BalanceBadge extends StatelessWidget {
             child: OneLineLabel(
               label,
               textAlign: TextAlign.start,
-              style: context.text.labelSmall?.copyWith(color: c.textPrimary),
+              style: context.text.labelMedium?.copyWith(
+                color: color,
+                fontFeatures: AppTypography.tabular,
+              ),
             ),
           ),
         ],

@@ -14,6 +14,7 @@ import 'package:finbardo/features/transactions/presentation/transaction_provider
 import 'package:finbardo/features/treasury/data/treasury_api.dart';
 import 'package:finbardo/features/treasury/presentation/movement_form_screen.dart';
 import 'package:finbardo/features/treasury/presentation/reimbursement_form_screen.dart';
+import 'package:finbardo/core/widgets/initials_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -139,6 +140,31 @@ void main() {
         ),
         findsNothing,
       );
+    });
+
+    testWidgets('rows summarise the balance in words, or "Settled"', (t) async {
+      await pump(t, const PeopleScreen());
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('person-p-hamza')),
+          matching: find.textContaining('Holds 350.000'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('person-p-amina')),
+          matching: find.text('Settled'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    test('avatar color is stable per name', () {
+      final a = InitialsAvatar.hueIndex('Hamza Gharbi', 6);
+      expect(InitialsAvatar.hueIndex('Hamza Gharbi', 6), a);
+      expect(InitialsAvatar.hueIndex('  hamza gharbi ', 6), a);
+      expect(a, inInclusiveRange(0, 5));
     });
 
     testWidgets('search sends the text and narrows the list', (t) async {

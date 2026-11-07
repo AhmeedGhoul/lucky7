@@ -9,6 +9,8 @@ import '../../../core/layout/breakpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/dimens.dart';
+import '../../../core/widgets/app_icons.dart';
+import '../../../core/widgets/surfaces.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_segmented.dart';
@@ -236,8 +238,8 @@ class _Body extends StatelessWidget {
             key: const Key('all-settled'),
             child: Row(
               children: [
-                Icon(Icons.check_circle, color: context.colors.success),
-                const SizedBox(width: Space.sm),
+                IconBadge(AppIcons.allClear, color: context.colors.success),
+                const SizedBox(width: Space.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -260,12 +262,12 @@ class _Body extends StatelessWidget {
           )
         else ...[
           if (owedTo.isNotEmpty) ...[
-            _GroupTitle(l10n.stmtOwedToLc, key: const Key('group-owed-to')),
+            SectionHeader(l10n.stmtOwedToLc, key: const Key('group-owed-to')),
             ...owedTo,
             gap,
           ],
           if (owedBy.isNotEmpty) ...[
-            _GroupTitle(l10n.stmtOwedByLc, key: const Key('group-owed-by')),
+            SectionHeader(l10n.stmtOwedByLc, key: const Key('group-owed-by')),
             ...owedBy,
             gap,
           ],
@@ -277,7 +279,7 @@ class _Body extends StatelessWidget {
           ),
         ),
         gap,
-        _GroupTitle(l10n.stmtActions),
+        SectionHeader(l10n.stmtActions),
         Wrap(spacing: Space.sm, runSpacing: Space.sm, children: actions),
         gap,
         SectionCard(
@@ -298,7 +300,7 @@ class _Body extends StatelessWidget {
           ),
         ),
         gap,
-        _GroupTitle(l10n.stmtHistory),
+        SectionHeader(l10n.stmtHistory),
         AppSegmented<HistoryFilter>(
           key: const Key('history-filter'),
           segments: [
@@ -350,58 +352,59 @@ class _Header extends StatelessWidget {
     );
     final contact = [?person.email, ?person.phone];
     final details = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text(person.fullName, style: context.text.titleLarge),
-        Text(personTypeLabel(l10n, person.type), style: secondary),
-        const SizedBox(height: Space.xxs),
+        Text(
+          person.fullName,
+          // Smaller on tight screens so long words never break.
+          style: context.largeText || context.isCompact
+              ? context.text.titleLarge
+              : context.text.headlineSmall,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: Space.xs),
+        TonalChip(
+          label: personTypeLabel(l10n, person.type),
+          color: context.colors.info,
+          compact: true,
+        ),
+        const SizedBox(height: Space.xs),
         if (contact.isEmpty)
-          Text(l10n.personContactNone, style: secondary)
+          Text(
+            l10n.personContactNone,
+            style: secondary,
+            textAlign: TextAlign.center,
+          )
         else
           // An email is one long word: shrink it onto one line rather than split it.
           for (final c in contact)
             FittedBox(
               fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
               child: Text(c, style: secondary, maxLines: 1),
             ),
       ],
     );
-    const avatar = 56.0;
-    // Narrow or big text: the avatar goes above the name so long names keep their words.
-    if (context.largeText || context.isCompact) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    // A soft brand band with a large centered avatar; name and details below.
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.all(Space.lg),
+      decoration: BoxDecoration(
+        color: c.tintOf(c.brand),
+        borderRadius: BorderRadius.circular(Radii.lg),
+      ),
+      child: Column(
         children: [
-          InitialsAvatar(name: person.fullName, size: avatar),
-          const SizedBox(height: Space.sm),
-          details,
+          Container(
+            padding: const EdgeInsets.all(Space.xxs),
+            decoration: BoxDecoration(color: c.card, shape: BoxShape.circle),
+            child: InitialsAvatar(name: person.fullName, size: 88),
+          ),
+          const SizedBox(height: Space.md),
+          SizedBox(width: double.infinity, child: details),
         ],
-      );
-    }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        InitialsAvatar(name: person.fullName, size: avatar),
-        const SizedBox(width: Space.md),
-        Expanded(child: details),
-      ],
+      ),
     );
   }
-}
-
-class _GroupTitle extends StatelessWidget {
-  const _GroupTitle(this.text, {super.key});
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    header: true,
-    child: Padding(
-      padding: const EdgeInsets.only(bottom: Space.xs),
-      child: Text(text, style: context.text.titleMedium),
-    ),
-  );
 }
 
 /// One clearly labeled balance. Read-only: no tap target, no input.
@@ -421,18 +424,20 @@ class _BalanceCard extends StatelessWidget {
     child: MergeSemantics(
       child: Row(
         children: [
-          Icon(icon, color: context.colors.textSecondary),
-          const SizedBox(width: Space.sm),
+          if (!context.largeText) ...[
+            IconBadge(icon),
+            const SizedBox(width: Space.md),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: context.text.bodyMedium),
+                Text(label, style: context.overline),
                 const SizedBox(height: Space.xxs),
                 FittedBox(
                   fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: MoneyText(amount, style: context.text.titleLarge),
+                  alignment: AlignmentDirectional.centerStart,
+                  child: MoneyText(amount, style: context.amounts.large),
                 ),
               ],
             ),

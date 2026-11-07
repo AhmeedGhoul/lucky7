@@ -34,6 +34,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginSubtitle => 'Sign in to manage your LC finances';
 
   @override
+  String get loginTagline => 'Clear, honest money for your LC.';
+
+  @override
   String get emailLabel => 'Email';
 
   @override
@@ -472,6 +475,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get txEmptyTitle => 'No transactions';
+
+  @override
+  String get txEmptyToday => 'No transactions today';
+
+  @override
+  String get txEmptyYesterday => 'No transactions yesterday';
+
+  @override
+  String get txEmptyWeek => 'No transactions this week';
+
+  @override
+  String get txEmptyMonth => 'No transactions this month';
+
+  @override
+  String get txEmptyHint => 'Add one with the + button, or change the dates.';
+
+  @override
+  String get txSummaryIn => 'In';
+
+  @override
+  String get txSummaryOut => 'Out';
+
+  @override
+  String get txSummaryNet => 'Net';
+
+  @override
+  String get txSummaryDoneOnly => 'Done only';
 
   @override
   String get txEmptyBody =>
@@ -1440,6 +1470,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get peopleNoMatch => 'Nobody matches your search';
+
+  @override
+  String peopleRowHolds(String amount) {
+    return 'Holds $amount';
+  }
+
+  @override
+  String peopleRowAdvance(String amount) {
+    return 'Advance $amount';
+  }
+
+  @override
+  String peopleRowLcOwes(String amount) {
+    return 'LC owes $amount';
+  }
+
+  @override
+  String get peopleRowSettled => 'Settled';
+
+  @override
+  String peopleOpenCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people with open balances',
+      one: '1 person with an open balance',
+      zero: 'Everyone is settled',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get badgeHolds => 'Holds LC money';

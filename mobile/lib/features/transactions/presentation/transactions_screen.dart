@@ -1,3 +1,5 @@
+import 'package:decimal/decimal.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -11,6 +13,11 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/dimens.dart';
 import '../../../core/layout/breakpoints.dart';
+import '../../../core/widgets/money_text.dart';
+import '../../../core/widgets/surfaces.dart';
+import '../../../core/widgets/stagger_in.dart';
+import '../../../core/widgets/pressable.dart';
+import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/edge_fade.dart';
 import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/paginated_list_view.dart';
@@ -312,52 +319,206 @@ class _DateBarState extends State<_DateBar> {
 }
 
 /// Wraps the paginated list and inserts day headers between items.
-class _GroupedList extends ConsumerWidget {
+class _GroupedList extends ConsumerStatefulWidget {
   const _GroupedList({required this.totals, required this.byDate});
   final Map<DateTime, DayTotals> totals;
   final bool byDate;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_GroupedList> createState() => _GroupedListState();
+}
+
+class _GroupedListState extends ConsumerState<_GroupedList> {
+  /// Rows animate in on the first load only (not on pagination or refresh).
+  bool _entered = false;
+
+  String _emptyTitle(AppLocalizations l10n, TransactionFilters f) {
+    // A search or extra filter: the generic message says why.
+    if (f.q.isNotEmpty || f.activeCount > 0) return l10n.txEmptyTitle;
+    return switch (f.preset) {
+      DatePreset.today => l10n.txEmptyToday,
+      DatePreset.yesterday => l10n.txEmptyYesterday,
+      DatePreset.thisWeek => l10n.txEmptyWeek,
+      DatePreset.thisMonth => l10n.txEmptyMonth,
+      DatePreset.custom => l10n.txEmptyTitle,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final f = ref.watch(transactionFiltersProvider);
     final items = ref.watch(
       transactionListProvider.select(
         (PaginatedState<Transaction> s) => s.items,
       ),
     );
-    final entries = groupByDay(items, totals, byDate: byDate);
-    // The header goes above the first transaction of its day.
-    final headerFor = <String, DayHeaderEntry>{};
-    for (var i = 0; i < entries.length - 1; i++) {
-      final e = entries[i];
-      final next = entries[i + 1];
-      if (e is DayHeaderEntry && next is TxEntry) headerFor[next.tx.id] = e;
+    final animate = !_entered && items.isNotEmpty;
+    if (animate) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _entered = true);
     }
+    final entries = groupByDay(items, widget.totals, byDate: widget.byDate);
+    final periodTotals = ref.watch(periodTotalsProvider);
+
     return PaginatedListView<Transaction>(
       provider: transactionListProvider,
       separator: false,
       padding: EdgeInsets.only(
         bottom: listBottomPadding + MediaQuery.paddingOf(context).bottom,
       ),
+      header: periodTotals == null ? null : PeriodSummary(periodTotals),
       empty: EmptyState(
         icon: Icons.receipt_long_outlined,
-        title: l10n.txEmptyTitle,
-        message: l10n.txEmptyBody,
+        title: _emptyTitle(l10n, f),
+        message: f.q.isEmpty && f.activeCount == 0
+            ? l10n.txEmptyHint
+            : l10n.txEmptyBody,
       ),
-      itemBuilder: (context, tx) {
-        final header = headerFor[tx.id];
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (header != null) DayHeader(header.day, header.totals),
-            TransactionRow(tx),
-          ],
+      itemBuilder: (context, tx) => TransactionRow(tx),
+      sliverBuilder: (context, _) {
+        var index = 0;
+        Widget row(Transaction tx) => StaggerIn(
+          key: ValueKey('in-${tx.id}'),
+          index: index++,
+          enabled: animate,
+          child: TransactionRow(tx),
         );
+        if (!widget.byDate) {
+          return [
+            SliverList.list(
+              children: [
+                for (final e in entries)
+                  if (e is TxEntry) row(e.tx),
+              ],
+            ),
+          ];
+        }
+        // One group per day: its header sticks while the day scrolls by.
+        final groups = <(DayHeaderEntry, List<Transaction>)>[];
+        for (final e in entries) {
+          if (e is DayHeaderEntry) {
+            groups.add((e, []));
+          } else if (e is TxEntry && groups.isNotEmpty) {
+            groups.last.$2.add(e.tx);
+          }
+        }
+        return [
+          for (final (h, txs) in groups)
+            SliverMainAxisGroup(
+              key: ValueKey('day-${h.day}'),
+              slivers: [
+                PinnedHeaderSliver(child: DayHeader(h.day, h.totals)),
+                SliverList.list(children: [for (final t in txs) row(t)]),
+                const SliverToBoxAdapter(child: SizedBox(height: Space.sm)),
+              ],
+            ),
+        ];
       },
     );
   }
 }
 
+/// In / Out / Net of the selected period, Done records only (backend totals).
+class PeriodSummary extends StatelessWidget {
+  const PeriodSummary(this.t, {super.key});
+  final DayTotals t;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final c = context.colors;
+    Widget cell(
+      String key,
+      String label,
+      Decimal amount, {
+      bool signed = false,
+    }) => MergeSemantics(
+      key: Key(key),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          OneLineLabel(
+            label.toUpperCase(),
+            textAlign: TextAlign.start,
+            style: context.overline,
+          ),
+          const SizedBox(height: Space.xxs),
+          SlotAmountText(amount, signed: signed),
+        ],
+      ),
+    );
+    final cells = [
+      cell('sum-in', l10n.txSummaryIn, t.income),
+      cell('sum-out', l10n.txSummaryOut, t.expense),
+      cell('sum-net', l10n.txSummaryNet, t.net, signed: true),
+    ];
+    return Padding(
+      key: const Key('period-summary'),
+      padding: EdgeInsets.fromLTRB(
+        context.gutter,
+        Space.xs,
+        context.gutter,
+        Space.sm,
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.md,
+          vertical: Space.sm,
+        ),
+        decoration: BoxDecoration(
+          color: c.card,
+          borderRadius: BorderRadius.circular(Radii.lg),
+          border: Border.all(color: c.outlineVariant),
+        ),
+        child: LayoutBuilder(
+          builder: (context, box) =>
+              shouldStack(context, box.maxWidth, minWidth: 330)
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, w) in cells.indexed) ...[
+                      if (i > 0) const SizedBox(height: Space.xs),
+                      w,
+                    ],
+                  ],
+                )
+              : Row(
+                  children: [
+                    for (final (i, w) in cells.indexed) ...[
+                      if (i > 0)
+                        Container(
+                          width: 1,
+                          height: Space.xl,
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: Space.sm,
+                          ),
+                          color: c.outlineVariant,
+                        ),
+                      Expanded(child: w),
+                    ],
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A one-line amount in the row style that shrinks instead of wrapping.
+class SlotAmountText extends StatelessWidget {
+  const SlotAmountText(this.amount, {super.key, this.signed = false});
+  final Decimal amount;
+  final bool signed;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: AlignmentDirectional.centerStart,
+    child: MoneyText(amount, signed: signed, style: context.amounts.row),
+  );
+}
+
+/// Sticky day header: the date on the left, the day's net on the right (Done only).
 class DayHeader extends StatelessWidget {
   const DayHeader(this.day, this.totals, {super.key});
   final DateTime day;
@@ -370,37 +531,48 @@ class DayHeader extends StatelessWidget {
     final l10n = context.l10n;
     final c = context.colors;
     final t = totals;
-    // Only the parts that say something; Net only when there is both money in and out.
-    final parts = t == null
-        ? const <String>[]
-        : [
-            if (t.income != Money.zero) l10n.dayIncome(Money.format(t.income)),
-            if (t.expense != Money.zero)
-              l10n.dayExpense(Money.format(t.expense)),
-            if (t.income != Money.zero && t.expense != Money.zero)
-              l10n.dayNet(Money.format(t.net, signed: true)),
-          ];
-    final style = context.text.labelMedium?.copyWith(color: c.textSecondary);
     return Container(
-      color: c.surfaceLow,
-      padding: const EdgeInsets.symmetric(
-        horizontal: Space.md,
-        vertical: Space.xs,
+      color: c.background,
+      padding: EdgeInsets.fromLTRB(
+        context.gutter,
+        Space.sm,
+        context.gutter,
+        Space.xs,
       ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: Space.sm,
+      child: Row(
         children: [
-          Text(formatDay(day), style: context.text.titleSmall),
-          if (parts.isNotEmpty)
-            Text(parts.join(' · '), key: const Key('day-totals'), style: style),
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(
+                formatDay(day),
+                style: context.text.labelLarge?.copyWith(
+                  color: c.textSecondary,
+                ),
+              ),
+            ),
+          ),
+          if (t != null) ...[
+            const SizedBox(width: Space.sm),
+            Semantics(
+              label: l10n.dayNet(Money.format(t.net, signed: true)),
+              excludeSemantics: true,
+              child: MoneyText(
+                t.net,
+                key: const Key('day-totals'),
+                signed: true,
+                style: context.amounts.small,
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
+/// A feed row: account-group badge, title, counterpart · account, amount on the right
+/// with a small status chip underneath when it is not plain Done.
 class TransactionRow extends StatelessWidget {
   const TransactionRow(this.tx, {super.key});
   final Transaction tx;
@@ -410,105 +582,111 @@ class TransactionRow extends StatelessWidget {
     final l10n = context.l10n;
     final c = context.colors;
     final who = tx.counterparty?.fullName;
-    final subtitle = [
-      l10n.typeLabel(tx),
-      tx.account.shortName,
-      ?who,
-    ].join(' · ');
+    final subtitle = [?who, tx.account.shortName].join(' · ');
     final reversed = tx.isReversed;
-    return InkWell(
-      onTap: () => context.push(Routes.transaction(tx.id)),
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: context.gutter,
-          vertical: Space.sm,
-        ),
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final icon = Container(
-              width: Sizes.touchTarget - Space.xs,
-              height: Sizes.touchTarget - Space.xs,
-              decoration: BoxDecoration(
-                color: tx.isPosted
-                    ? c.tintOf(tx.typeColor(c))
-                    : c.surfaceContainer,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                tx.typeIcon,
-                size: Sizes.iconSm,
+    // Done is the normal case: only Draft / Pending / Reversed get a chip.
+    final Widget? chip = reversed
+        ? TonalChip(
+            label: l10n.txReversed,
+            icon: Icons.undo,
+            color: c.textSecondary,
+            compact: true,
+          )
+        : tx.isPosted
+        ? null
+        : StatusChip(tx.status, compact: true);
+    return Pressable(
+      child: InkWell(
+        onTap: () => context.push(Routes.transaction(tx.id)),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: context.gutter,
+            vertical: Space.sm,
+          ),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final badge = IconBadge(
+                AppIcons.accountGroup(tx.account.classification),
                 color: tx.typeColorIfPosted(c),
-              ),
-            );
-            final texts = Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  tx.description ?? tx.account.shortName,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.text.bodyLarge?.copyWith(
-                    decoration: reversed ? TextDecoration.lineThrough : null,
-                  ),
-                ),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.text.bodySmall?.copyWith(
-                    color: c.textSecondary,
-                  ),
-                ),
-              ],
-            );
-            final amount = TxAmount(tx, key: const Key('tx-row-amount'));
-            final chip = StatusChip(tx.status, compact: true);
-            // Narrow or big text: amount and status go on their own line under the title.
-            if (shouldStack(context, box.maxWidth, minWidth: 300)) {
-              return Row(
+              );
+              final texts = Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  icon,
+                  Text(
+                    tx.description ?? tx.account.shortName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.titleSmall?.copyWith(
+                      decoration: reversed ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.bodySmall?.copyWith(
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ],
+              );
+              final amount = TxAmount(
+                tx,
+                key: const Key('tx-row-amount'),
+                style: context.amounts.row,
+              );
+              // Narrow or big text: amount and status go under the title.
+              if (shouldStack(context, box.maxWidth, minWidth: 300)) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (!context.largeText) ...[
+                      badge,
+                      const SizedBox(width: Space.sm),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          texts,
+                          const SizedBox(height: Space.xxs),
+                          Wrap(
+                            spacing: Space.sm,
+                            runSpacing: Space.xxs,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [amount, ?chip],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  badge,
+                  const SizedBox(width: Space.md),
+                  Expanded(child: texts),
                   const SizedBox(width: Space.sm),
-                  Expanded(
+                  // Never more than 40% of the row.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: box.maxWidth * 0.4),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        texts,
-                        const SizedBox(height: Space.xxs),
-                        Wrap(
-                          spacing: Space.sm,
-                          runSpacing: Space.xxs,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [amount, chip],
-                        ),
+                        amount,
+                        if (chip != null) ...[
+                          const SizedBox(height: Space.xxs),
+                          chip,
+                        ],
                       ],
                     ),
                   ),
                 ],
               );
-            }
-            return Row(
-              children: [
-                icon,
-                const SizedBox(width: Space.sm),
-                Expanded(child: texts),
-                const SizedBox(width: Space.sm),
-                // Compact trailing block: never more than 40% of the row.
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: box.maxWidth * 0.4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      amount,
-                      const SizedBox(height: Space.xxs),
-                      chip,
-                    ],
-                  ),
-                ),
-              ],
-            );
-          },
+            },
+          ),
         ),
       ),
     );

@@ -27,15 +27,11 @@ class SectionCard extends StatelessWidget {
           child: Row(
             children: [
               if (icon != null) ...[
-                Icon(
-                  icon,
-                  size: Sizes.iconSm,
-                  color: context.colors.textSecondary,
-                ),
+                Icon(icon, size: Sizes.iconSm, color: context.colors.brand),
                 const SizedBox(width: Space.xs),
               ],
               // Long titles wrap at word boundaries instead of overflowing.
-              Flexible(child: Text(title, style: context.text.titleMedium)),
+              Flexible(child: Text(title, style: context.text.titleSmall)),
             ],
           ),
         ),
@@ -114,7 +110,7 @@ class NoticeBanner extends StatelessWidget {
         decoration: BoxDecoration(
           color: c.tintOf(color),
           borderRadius: BorderRadius.circular(Radii.md),
-          border: Border.all(color: color),
+          border: Border.all(color: color.withValues(alpha: 0.4)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -152,8 +148,8 @@ class StickyActionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Material(
-      color: c.surface,
-      elevation: Elevations.overlay,
+      color: c.card,
+      elevation: Elevations.flat,
       child: Container(
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: c.outlineVariant)),

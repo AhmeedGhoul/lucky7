@@ -16,9 +16,13 @@ class PaginatedState<T> {
     this.loadingMore = false,
     this.error,
     this.loadMoreError,
+    this.total,
   });
 
   final List<T> items;
+
+  /// Total count from the backend, when the endpoint sends it.
+  final int? total;
   final Object? next;
   final bool hasMore;
   final bool loadingFirst;
@@ -49,6 +53,7 @@ class PaginatedState<T> {
     loadingMore: loadingMore ?? this.loadingMore,
     error: clearErrors ? null : (error ?? this.error),
     loadMoreError: clearErrors ? null : (loadMoreError ?? this.loadMoreError),
+    total: total,
   );
 }
 
@@ -77,6 +82,7 @@ class PaginatedController<T> extends Notifier<PaginatedState<T>> {
         next: page.next,
         hasMore: page.next != null,
         loadingFirst: false,
+        total: page.total,
       );
     } catch (e) {
       if (gen != _generation) return;
@@ -107,6 +113,7 @@ class PaginatedController<T> extends Notifier<PaginatedState<T>> {
         next: page.next,
         hasMore: page.next != null,
         loadingFirst: false,
+        total: page.total,
       );
     } catch (e) {
       if (gen != _generation) return;

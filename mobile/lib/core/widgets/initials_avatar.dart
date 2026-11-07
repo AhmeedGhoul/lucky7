@@ -7,11 +7,28 @@ import '../theme/tokens/dimens.dart';
 /// for things that are not people (a bank, petty cash). Decorative: the name next to it
 /// carries the meaning for screen readers.
 class InitialsAvatar extends StatelessWidget {
-  const InitialsAvatar({super.key, this.name, this.icon, this.size = 40});
+  const InitialsAvatar({
+    super.key,
+    this.name,
+    this.icon,
+    this.size = 40,
+    this.colorful = false,
+  });
 
   final String? name;
   final IconData? icon;
   final double size;
+
+  /// A stable color per name (people lists) instead of the brand container.
+  final bool colorful;
+
+  /// Same name → same hue, on every device and run.
+  static int hueIndex(String name, int count) =>
+      name.trim().toLowerCase().codeUnits.fold(
+        0,
+        (a, b) => (a * 31 + b) & 0x7fffffff,
+      ) %
+      count;
 
   static String initialsOf(String name) {
     final words = name
@@ -28,21 +45,19 @@ class InitialsAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final n = name;
+    final hue = colorful && n != null
+        ? c.avatarHues[hueIndex(n, c.avatarHues.length)]
+        : null;
+    final bg = hue == null ? c.primaryContainer : c.tintOf(hue);
+    final fg = hue ?? c.onPrimaryContainer;
     return ExcludeSemantics(
       child: Container(
         width: size,
         height: size,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: c.primaryContainer,
-          shape: BoxShape.circle,
-        ),
+        decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
         child: icon != null || n == null
-            ? Icon(
-                icon ?? Icons.person_outline,
-                size: size * 0.5,
-                color: c.onPrimaryContainer,
-              )
+            ? Icon(icon ?? Icons.person_outline, size: size * 0.5, color: fg)
             : Text(
                 initialsOf(n),
                 // The circle has a fixed size, so the initials don't follow the system font.
@@ -50,7 +65,7 @@ class InitialsAvatar extends StatelessWidget {
                 maxLines: 1,
                 softWrap: false,
                 style: context.text.labelLarge?.copyWith(
-                  color: c.onPrimaryContainer,
+                  color: fg,
                   fontSize: size * 0.36,
                 ),
               ),

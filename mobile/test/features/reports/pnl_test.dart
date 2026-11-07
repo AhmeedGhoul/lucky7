@@ -1,5 +1,6 @@
 import 'package:decimal/decimal.dart';
 import 'package:finbardo/core/money/money.dart';
+import 'package:finbardo/core/widgets/surfaces.dart';
 import 'package:finbardo/features/reports/domain/pnl.dart';
 import 'package:finbardo/features/reports/presentation/pnl_account_screen.dart';
 import 'package:finbardo/features/reports/presentation/pnl_screen.dart';
@@ -15,6 +16,20 @@ String tnd(String v) => Money.format(Decimal.parse(v));
 
 void main() {
   group('P&L summary (spec §9.1)', () {
+    testWidgets('the summary is a hero card with the result as a chip', (
+      t,
+    ) async {
+      await pumpRouted(t, const PnlScreen());
+      expect(t.widget(find.byKey(const Key('pnl-summary'))), isA<HeroCard>());
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('pnl-result')),
+          matching: find.byType(HeroChip),
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('contra-revenue is its own line and is subtracted from gross', (
       t,
     ) async {

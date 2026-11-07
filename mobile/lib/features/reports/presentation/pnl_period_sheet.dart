@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/dimens.dart';
+import '../../../core/widgets/surfaces.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_list_tile.dart';
 import '../../../core/widgets/app_segmented.dart';
@@ -83,7 +84,7 @@ class _PnlPeriodSheetState extends ConsumerState<PnlPeriodSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(l10n.pnlPeriodSheetTitle, style: context.text.titleLarge),
+          SheetTitle(l10n.pnlPeriodSheetTitle),
           const SizedBox(height: Space.md),
           AppSegmented<PnlPeriodKind>(
             key: const Key('pnl-period-kind'),

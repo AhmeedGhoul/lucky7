@@ -29,6 +29,7 @@ import 'package:finbardo/features/people/data/people_api.dart';
 import 'package:finbardo/features/people/presentation/people_screen.dart';
 import 'package:finbardo/features/people/presentation/person_profile_screen.dart';
 import 'package:finbardo/features/transactions/data/transactions_api.dart';
+import 'package:finbardo/features/transactions/domain/daily_groups.dart';
 import 'package:finbardo/features/transactions/domain/transaction.dart';
 import 'package:finbardo/features/transactions/presentation/transaction_detail_screen.dart';
 import 'package:finbardo/features/transactions/presentation/transaction_form_screen.dart';
@@ -153,6 +154,19 @@ List<Override> overridesFor({
         for (final t in [draft, done, reversed, pending]) t.id: t,
       },
       listItems: [reversed, draft, pending, done],
+      // Large, realistic totals so the summary strip and day nets are covered.
+      listTotals: {
+        done.date: DayTotals(
+          income: Decimal.parse('12480.250'),
+          expense: Decimal.parse('9875.125'),
+          net: Decimal.parse('2605.125'),
+        ),
+      },
+      listPeriodTotals: DayTotals(
+        income: Decimal.parse('124800.250'),
+        expense: Decimal.parse('98750.125'),
+        net: Decimal.parse('26050.125'),
+      ),
     ),
   ),
   treasuryApiProvider.overrideWithValue(

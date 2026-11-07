@@ -6,6 +6,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/dimens.dart';
+import '../../../core/widgets/surfaces.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/error_text.dart';
 import '../domain/treasury.dart';
@@ -39,10 +40,7 @@ class MemberPositionsSheet extends ConsumerWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(Space.md, Space.md, Space.md, 0),
-          child: Text(
-            l10n.memberKindTitle(kind),
-            style: context.text.titleLarge,
-          ),
+          child: SheetTitle(l10n.memberKindTitle(kind)),
         ),
         Padding(
           padding: const EdgeInsets.all(Space.md),

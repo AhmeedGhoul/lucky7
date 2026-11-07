@@ -5,6 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/widgets/sections.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/layout/breakpoints.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/dimens.dart';
 import '../../../core/widgets/app_button.dart';
@@ -75,117 +78,224 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final expired = session is SignedOut && session.expired;
     final banner = _error ?? (expired ? l10n.sessionExpired : null);
 
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(Space.lg),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: Sizes.maxContentWidth,
+    final form = AutofillGroup(
+      child: Form(
+        key: _form,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l10n.loginTitle, style: context.text.headlineSmall),
+            const SizedBox(height: Space.xxs),
+            Text(
+              l10n.loginSubtitle,
+              style: context.text.bodyMedium?.copyWith(color: c.textSecondary),
+            ),
+            const SizedBox(height: Space.lg),
+            if (banner != null) ...[
+              Semantics(
+                liveRegion: true,
+                child: NoticeBanner(
+                  icon: Icons.error_outline,
+                  title: banner,
+                  color: c.error,
+                ),
               ),
-              child: AutofillGroup(
-                child: Form(
-                  key: _form,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        l10n.appName,
-                        style: context.text.headlineLarge?.copyWith(
-                          color: c.brand,
+              const SizedBox(height: Space.md),
+            ],
+            AppTextField(
+              key: const Key('login.email'),
+              label: l10n.emailLabel,
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const [
+                AutofillHints.email,
+                AutofillHints.username,
+              ],
+              validator: (v) => validateEmail(l10n, v),
+              onSubmitted: (_) => _passwordFocus.requestFocus(),
+              enabled: !_submitting,
+            ),
+            const SizedBox(height: Space.md),
+            AppTextField(
+              key: const Key('login.password'),
+              label: l10n.passwordLabel,
+              controller: _password,
+              focusNode: _passwordFocus,
+              obscureText: _obscure,
+              keyboardType: TextInputType.visiblePassword,
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.password],
+              validator: (v) => validatePassword(l10n, v),
+              onSubmitted: (_) => _submit(),
+              enabled: !_submitting,
+              suffix: IconButton(
+                tooltip: _obscure ? l10n.showPassword : l10n.hidePassword,
+                icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+                onPressed: () => setState(() => _obscure = !_obscure),
+              ),
+            ),
+            const SizedBox(height: Space.lg),
+            AppButton(
+              key: const Key('login.submit'),
+              label: l10n.signIn,
+              expand: true,
+              loading: _submitting,
+              onPressed: _submit,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    // Light status-bar icons over the blue header.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const _BrandHeader(),
+              // The form card overlaps the bottom of the header.
+              Transform.translate(
+                offset: const Offset(0, -Space.xl),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: Sizes.maxContentWidth,
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: context.gutter),
+                      child: _Entrance(
+                        delay: true,
+                        child: AppCard(
+                          padding: const EdgeInsets.all(Space.lg),
+                          child: form,
                         ),
                       ),
-                      const SizedBox(height: Space.xs),
-                      Text(l10n.loginTitle, style: context.text.headlineSmall),
-                      const SizedBox(height: Space.xxs),
-                      Text(
-                        l10n.loginSubtitle,
-                        style: context.text.bodyMedium?.copyWith(
-                          color: c.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: Space.xl),
-                      if (banner != null) ...[
-                        Semantics(
-                          liveRegion: true,
-                          child: Container(
-                            padding: const EdgeInsets.all(Space.sm),
-                            decoration: BoxDecoration(
-                              color: c.surfaceContainer,
-                              borderRadius: BorderRadius.circular(Radii.md),
-                              border: Border.all(color: c.error),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(Icons.error_outline, color: c.error),
-                                const SizedBox(width: Space.sm),
-                                Expanded(
-                                  child: Text(
-                                    banner,
-                                    style: context.text.bodyMedium?.copyWith(
-                                      color: c.error,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: Space.md),
-                      ],
-                      AppTextField(
-                        key: const Key('login.email'),
-                        label: l10n.emailLabel,
-                        controller: _email,
-                        keyboardType: TextInputType.emailAddress,
-                        autofillHints: const [
-                          AutofillHints.email,
-                          AutofillHints.username,
-                        ],
-                        validator: (v) => validateEmail(l10n, v),
-                        onSubmitted: (_) => _passwordFocus.requestFocus(),
-                        enabled: !_submitting,
-                      ),
-                      const SizedBox(height: Space.md),
-                      AppTextField(
-                        key: const Key('login.password'),
-                        label: l10n.passwordLabel,
-                        controller: _password,
-                        focusNode: _passwordFocus,
-                        obscureText: _obscure,
-                        keyboardType: TextInputType.visiblePassword,
-                        textInputAction: TextInputAction.done,
-                        autofillHints: const [AutofillHints.password],
-                        validator: (v) => validatePassword(l10n, v),
-                        onSubmitted: (_) => _submit(),
-                        enabled: !_submitting,
-                        suffix: IconButton(
-                          tooltip: _obscure
-                              ? l10n.showPassword
-                              : l10n.hidePassword,
-                          icon: Icon(
-                            _obscure ? Icons.visibility : Icons.visibility_off,
-                          ),
-                          onPressed: () => setState(() => _obscure = !_obscure),
-                        ),
-                      ),
-                      const SizedBox(height: Space.lg),
-                      AppButton(
-                        key: const Key('login.submit'),
-                        label: l10n.signIn,
-                        expand: true,
-                        loading: _submitting,
-                        onPressed: _submit,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
+              SizedBox(height: MediaQuery.paddingOf(context).bottom),
+            ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Gradient header with the FinBardo wordmark, a green accent dot and the tagline.
+class _BrandHeader extends StatelessWidget {
+  const _BrandHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final l10n = context.l10n;
+    final top = MediaQuery.paddingOf(context).top;
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [c.heroStart, c.heroEnd],
+        ),
+      ),
+      constraints: BoxConstraints(
+        minHeight: MediaQuery.sizeOf(context).height * 0.32,
+      ),
+      padding: EdgeInsets.fromLTRB(
+        context.gutter + Space.xs,
+        top + Space.xl,
+        context.gutter + Space.xs,
+        Space.xl + Space.xl,
+      ),
+      alignment: AlignmentDirectional.bottomStart,
+      child: _Entrance(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Semantics(
+              header: true,
+              label: l10n.appName,
+              excludeSemantics: true,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        l10n.appName,
+                        style: context.text.displaySmall?.copyWith(
+                          color: c.onHero,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Decorative AIESEC-green accent (no text on it).
+                  Container(
+                    width: Space.sm,
+                    height: Space.sm,
+                    margin: const EdgeInsets.only(
+                      left: Space.xxs,
+                      bottom: Space.sm,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.accent,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: Space.xs),
+            Text(
+              l10n.loginTagline,
+              style: context.text.titleMedium?.copyWith(
+                color: c.onHeroMuted,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Fades in and slides up 16 dp (300 ms). Instant with reduce motion.
+class _Entrance extends StatelessWidget {
+  const _Entrance({required this.child, this.delay = false});
+  final Widget child;
+
+  /// Starts a little later (the form after the header).
+  final bool delay;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = context.motion(Duration(milliseconds: delay ? 400 : 300));
+    if (d == Duration.zero) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: d,
+      curve: delay
+          ? const Interval(0.25, 1, curve: Motion.enter)
+          : Motion.enter,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, Space.md * (1 - t)),
+          child: child,
+        ),
+      ),
+      child: child,
     );
   }
 }

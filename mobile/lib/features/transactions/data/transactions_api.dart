@@ -11,9 +11,12 @@ import '../domain/transaction_filters.dart';
 
 /// One page of the list plus the backend's Done-only daily totals for the whole filtered range.
 class TransactionPage {
-  const TransactionPage(this.page, this.dailyTotals);
+  const TransactionPage(this.page, this.dailyTotals, [this.totals]);
   final PageResult<Transaction> page;
   final Map<DateTime, DayTotals> dailyTotals;
+
+  /// Done-only totals of the whole filtered range (backend `totals`), if sent.
+  final DayTotals? totals;
 }
 
 /// Everything the transaction book calls on the backend. Tests replace it with a fake.
@@ -31,6 +34,9 @@ class TransactionsApi {
         return TransactionPage(
           PageResult.fromJson(data, Transaction.fromJson),
           parseDailyTotals(data['dailyTotals'] as List<dynamic>?),
+          data['totals'] is Map<String, dynamic>
+              ? DayTotals.fromJson(data['totals'] as Map<String, dynamic>)
+              : null,
         );
       });
 

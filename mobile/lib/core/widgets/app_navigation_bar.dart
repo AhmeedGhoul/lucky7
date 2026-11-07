@@ -40,8 +40,8 @@ class AppNavigationBar extends StatelessWidget {
     final c = context.colors;
     final selectedOnly = context.textScale >= selectedOnlyTextScale;
     return Material(
-      color: c.surface,
-      elevation: Elevations.raised,
+      color: c.card,
+      shape: Border(top: BorderSide(color: c.outlineVariant)),
       child: SafeArea(
         top: false,
         child: Row(
@@ -65,6 +65,8 @@ class AppNavigationBar extends StatelessWidget {
 }
 
 class _Item extends StatelessWidget {
+  static const _pop = Duration(milliseconds: 200);
+
   const _Item({
     super.key,
     required this.d,
@@ -100,29 +102,55 @@ class _Item extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AnimatedContainer(
+                // Fixed 56×32 slot so every icon sits on the same line.
+                SizedBox(
                   key: const Key('nav-icon'),
-                  duration: context.reduceMotion ? Duration.zero : Motion.fast,
                   width: 56,
                   height: 32,
-                  decoration: BoxDecoration(
-                    color: selected ? c.primaryContainer : Colors.transparent,
-                    borderRadius: BorderRadius.circular(Radii.pill),
-                  ),
-                  child: Icon(
-                    selected ? d.selectedIcon : d.icon,
-                    color: color,
-                    size: Sizes.icon,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      // The pill grows out from the centre behind the selected icon.
+                      AnimatedScale(
+                        scale: selected ? 1 : 0.3,
+                        duration: context.motion(Motion.medium),
+                        curve: Motion.enter,
+                        child: AnimatedOpacity(
+                          opacity: selected ? 1 : 0,
+                          duration: context.motion(Motion.fast),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: c.primaryContainer,
+                              borderRadius: BorderRadius.circular(Radii.pill),
+                            ),
+                          ),
+                        ),
+                      ),
+                      // Outlined → filled, with a small ease-out-back "pop".
+                      TweenAnimationBuilder<double>(
+                        key: ValueKey(selected),
+                        tween: Tween(begin: selected ? 0.8 : 1, end: 1),
+                        duration: context.motion(_pop),
+                        curve: Curves.easeOutBack,
+                        builder: (context, scale, child) =>
+                            Transform.scale(scale: scale, child: child),
+                        child: Icon(
+                          selected ? d.selectedIcon : d.icon,
+                          color: color,
+                          size: Sizes.icon,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 if (showLabel) ...[
                   const SizedBox(height: Space.xxs),
-                  OneLineLabel(
-                    d.label,
-                    minScale: 0.8,
-                    style: context.text.labelMedium?.copyWith(
+                  AnimatedDefaultTextStyle(
+                    duration: context.motion(Motion.fast),
+                    style: context.text.labelMedium!.copyWith(
                       color: selected ? c.textPrimary : c.textSecondary,
                     ),
+                    child: OneLineLabel(d.label, minScale: 0.8),
                   ),
                 ],
               ],

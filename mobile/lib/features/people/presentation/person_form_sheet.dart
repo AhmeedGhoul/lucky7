@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/dimens.dart';
+import '../../../core/widgets/surfaces.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_segmented.dart';
 import '../../../core/widgets/app_text_field.dart';
@@ -100,9 +101,8 @@ class _PersonFormSheetState extends ConsumerState<PersonFormSheet> {
             children: [
               Semantics(
                 header: true,
-                child: Text(
+                child: SheetTitle(
                   widget.existing == null ? l10n.personNew : l10n.personEdit,
-                  style: context.text.titleLarge,
                 ),
               ),
               gap,

@@ -3,10 +3,13 @@
 /// - page:   `{items, page, pageSize, total}`   (`?page=&pageSize=`)
 /// Both become a [PageResult] whose [next] is what to pass to fetch the next page (or null).
 class PageResult<T> {
-  const PageResult({required this.items, required this.next});
+  const PageResult({required this.items, required this.next, this.total});
 
   final List<T> items;
   final Object? next;
+
+  /// Total number of items (page-shaped endpoints only).
+  final int? total;
 
   static PageResult<T> fromJson<T>(
     Map<String, dynamic> json,
@@ -24,6 +27,7 @@ class PageResult<T> {
     return PageResult(
       items: items,
       next: page * pageSize < total ? page + 1 : null,
+      total: total,
     );
   }
 }

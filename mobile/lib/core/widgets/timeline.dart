@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme_context.dart';
+import '../theme/tokens/colors.dart';
 import '../theme/tokens/dimens.dart';
 
 class TimelineItem {
@@ -23,6 +24,12 @@ class Timeline extends StatelessWidget {
   const Timeline(this.items, {super.key});
   final List<TimelineItem> items;
 
+  static const double _dot = 36;
+
+  /// The event's own color; otherwise the latest event in brand blue, older ones grey.
+  Color _color(AppColors c, int i) =>
+      items[i].color ?? (i == items.length - 1 ? c.brand : c.textSecondary);
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -34,20 +41,23 @@ class Timeline extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SizedBox(
-                  width: Sizes.icon + Space.xs,
+                  width: _dot,
                   child: Column(
                     children: [
                       Container(
-                        width: Sizes.icon + Space.xs,
-                        height: Sizes.icon + Space.xs,
+                        width: _dot,
+                        height: _dot,
                         decoration: BoxDecoration(
-                          color: c.surfaceContainer,
+                          color: c.tintOf(_color(c, i)),
                           shape: BoxShape.circle,
+                          border: Border.all(
+                            color: _color(c, i).withValues(alpha: 0.35),
+                          ),
                         ),
                         child: Icon(
                           items[i].icon,
                           size: Sizes.iconSm,
-                          color: items[i].color ?? c.textSecondary,
+                          color: _color(c, i),
                         ),
                       ),
                       if (i < items.length - 1)
@@ -63,7 +73,7 @@ class Timeline extends StatelessWidget {
                     container: true,
                     child: Padding(
                       padding: EdgeInsets.only(
-                        top: Space.xxs,
+                        top: Space.xs,
                         bottom: i < items.length - 1 ? Space.md : 0,
                       ),
                       child: Column(

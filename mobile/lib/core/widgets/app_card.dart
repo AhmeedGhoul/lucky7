@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../theme/tokens/dimens.dart';
+import 'pressable.dart';
 
+/// The standard card (style from the theme's CardTheme). Tappable cards get ink and a
+/// subtle press scale.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -16,11 +19,14 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(padding: padding, child: child),
+    return Pressable(
+      enabled: onTap != null,
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(padding: padding, child: child),
+        ),
       ),
     );
   }

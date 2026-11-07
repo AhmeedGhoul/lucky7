@@ -35,6 +35,18 @@ final dailyTotalsProvider =
       DailyTotalsController.new,
     );
 
+/// Done-only totals of the whole filtered range, from the latest first page (null = not sent).
+class PeriodTotalsController extends Notifier<DayTotals?> {
+  @override
+  DayTotals? build() => null;
+  void set(DayTotals? v) => state = v;
+}
+
+final periodTotalsProvider =
+    NotifierProvider<PeriodTotalsController, DayTotals?>(
+      PeriodTotalsController.new,
+    );
+
 /// The list for the current filters. The screen invalidates it when the filters change.
 final transactionListProvider = paginatedProvider<Transaction>((
   ref,
@@ -45,7 +57,10 @@ final transactionListProvider = paginatedProvider<Transaction>((
       .read(transactionsApiProvider)
       .list(ref.read(transactionFiltersProvider), page: page);
   // Totals cover the whole range, so the first page is enough.
-  if (page == 1) ref.read(dailyTotalsProvider.notifier).set(result.dailyTotals);
+  if (page == 1) {
+    ref.read(dailyTotalsProvider.notifier).set(result.dailyTotals);
+    ref.read(periodTotalsProvider.notifier).set(result.totals);
+  }
   return PageResult(items: result.page.items, next: result.page.next);
 });
 

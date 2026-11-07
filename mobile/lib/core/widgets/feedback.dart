@@ -8,6 +8,7 @@ import '../theme/theme_context.dart';
 import '../theme/tokens/dimens.dart';
 import 'app_button.dart';
 import 'error_text.dart';
+import 'surfaces.dart';
 
 enum SnackKind { success, error, info }
 
@@ -64,41 +65,28 @@ Future<bool> showConfirmSheet(
     useSafeArea: true,
     builder: (context) {
       final l10n = context.l10n;
-      return SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          Space.lg,
-          0,
-          Space.lg,
-          Space.lg + MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(title, style: context.text.headlineSmall),
-            const SizedBox(height: Space.sm),
-            Text(message, style: context.text.bodyLarge),
-            const SizedBox(height: Space.lg),
-            destructive
-                ? AppButton.destructive(
-                    label: confirmLabel,
-                    expand: true,
-                    onPressed: () => Navigator.pop(context, true),
-                  )
-                : AppButton(
-                    label: confirmLabel,
-                    expand: true,
-                    haptic: true,
-                    onPressed: () => Navigator.pop(context, true),
-                  ),
-            const SizedBox(height: Space.xs),
-            AppButton.text(
-              label: l10n.cancel,
-              expand: true,
-              onPressed: () => Navigator.pop(context, false),
-            ),
-          ],
-        ),
+      return SheetScaffold(
+        title: title,
+        message: message,
+        actions: [
+          destructive
+              ? AppButton.destructive(
+                  label: confirmLabel,
+                  expand: true,
+                  onPressed: () => Navigator.pop(context, true),
+                )
+              : AppButton(
+                  label: confirmLabel,
+                  expand: true,
+                  haptic: true,
+                  onPressed: () => Navigator.pop(context, true),
+                ),
+          AppButton.text(
+            label: l10n.cancel,
+            expand: true,
+            onPressed: () => Navigator.pop(context, false),
+          ),
+        ],
       );
     },
   );

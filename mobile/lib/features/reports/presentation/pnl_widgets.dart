@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/dimens.dart';
+import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/one_line_label.dart';
 import '../../transactions/domain/done_rules.dart';
 import '../../transactions/presentation/tx_labels.dart';
@@ -57,9 +58,17 @@ String pnlPeriodLabel(PnlPeriod p) => switch (p.kind) {
 
 /// Surplus / Deficit / Break-even: icon + text + color, so it never relies on color alone.
 class PnlResultLabel extends StatelessWidget {
-  const PnlResultLabel(this.result, {super.key, this.style});
+  const PnlResultLabel(
+    this.result, {
+    super.key,
+    this.style,
+    this.onHero = false,
+  });
   final PnlResult result;
   final TextStyle? style;
+
+  /// On a HeroCard: white icon and word (the word and icon carry the meaning).
+  final bool onHero;
 
   @override
   Widget build(BuildContext context) {
@@ -69,11 +78,12 @@ class PnlResultLabel extends StatelessWidget {
       PnlResult.deficit => (Icons.trending_down, c.expense),
       PnlResult.breakEven => (Icons.trending_flat, c.textSecondary),
     };
-    final s = (style ?? context.text.labelLarge)?.copyWith(color: color);
+    final fg = onHero ? context.hero.fg : color;
+    final s = (style ?? context.text.labelLarge)?.copyWith(color: fg);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: color, size: Sizes.iconSm),
+        Icon(icon, color: fg, size: Sizes.iconSm),
         const SizedBox(width: Space.xxs),
         Flexible(child: OneLineLabel(context.l10n.pnlResult(result), style: s)),
       ],
@@ -83,3 +93,10 @@ class PnlResultLabel extends StatelessWidget {
 
 /// Net result amount: shown without a sign, because the label next to it says surplus/deficit.
 Decimal pnlNetMagnitude(Decimal net) => net.abs();
+
+/// The icon of a P&L section: the same as its classification everywhere (AppIcons).
+IconData pnlSectionIcon(String key) => AppIcons.accountGroup(switch (key) {
+  'revenue' => 'REVENUE',
+  'contraRevenue' => 'CONTRA_REVENUE',
+  _ => key,
+});

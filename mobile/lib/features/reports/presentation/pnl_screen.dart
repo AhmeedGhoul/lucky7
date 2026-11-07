@@ -8,6 +8,8 @@ import '../../../core/layout/breakpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/dimens.dart';
+import '../../../core/widgets/count_up_money.dart';
+import '../../../core/widgets/surfaces.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/sections.dart';
@@ -180,6 +182,7 @@ class _Body extends StatelessWidget {
 }
 
 /// Gross revenue, refunds & discounts (subtracted), net revenue, expenses and the result.
+/// The P&L at a glance: the result as the big figure on a HeroCard, then how it is made.
 class PnlSummaryCard extends StatelessWidget {
   const PnlSummaryCard(this.r, {super.key});
   final PnlReport r;
@@ -187,12 +190,42 @@ class PnlSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final c = context.colors;
-    return AppCard(
+    return HeroCard(
       key: const Key('pnl-summary'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          MergeSemantics(
+            key: const Key('pnl-result'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                HeroChip(
+                  label: l10n.pnlResult(r.result),
+                  icon: switch (r.result) {
+                    PnlResult.surplus => Icons.trending_up,
+                    PnlResult.deficit => Icons.trending_down,
+                    PnlResult.breakEven => Icons.trending_flat,
+                  },
+                ),
+                const SizedBox(height: Space.sm),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: CountUpMoney(
+                    pnlNetMagnitude(r.net),
+                    key: const Key('pnl-net'),
+                    style: context.amounts.hero.copyWith(
+                      color: context.hero.fg,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: Space.md),
+          Container(height: 1, color: context.hero.fg.withValues(alpha: 0.2)),
+          const SizedBox(height: Space.sm),
           _Line(
             key: const Key('pnl-gross'),
             label: l10n.pnlGrossRevenue,
@@ -203,7 +236,6 @@ class PnlSummaryCard extends StatelessWidget {
             key: const Key('pnl-contra'),
             label: l10n.pnlContraRevenue,
             amount: -r.contraRevenue.total,
-            muted: true,
           ),
           _Line(
             key: const Key('pnl-net-revenue'),
@@ -215,57 +247,42 @@ class PnlSummaryCard extends StatelessWidget {
             key: const Key('pnl-expenses'),
             label: l10n.pnlTotalExpenses,
             amount: -r.totalExpenses,
+            strong: true,
           ),
-          Divider(color: c.outlineVariant, height: Space.lg),
-          _ResultLine(net: r.net, result: r.result),
         ],
       ),
     );
   }
 }
 
+/// A label / amount line on the hero card.
 class _Line extends StatelessWidget {
   const _Line({
     super.key,
     required this.label,
     required this.amount,
     this.strong = false,
-    this.muted = false,
   });
   final String label;
   final Decimal amount;
   final bool strong;
-  final bool muted;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
-    final style = strong ? context.text.titleMedium : context.text.bodyLarge;
-    final labelStyle = style?.copyWith(color: muted ? c.textSecondary : null);
     return _LabelAmount(
-      label: Text(label, style: labelStyle),
-      amount: SlotAmount(amount, style: style),
+      label: Text(
+        label,
+        style: (strong ? context.text.titleSmall : context.text.bodyMedium)
+            ?.copyWith(color: strong ? context.hero.fg : context.hero.muted),
+      ),
+      amount: SlotAmount(
+        amount,
+        style: (strong ? context.amounts.row : context.amounts.small).copyWith(
+          color: context.hero.fg,
+        ),
+      ),
     );
   }
-}
-
-class _ResultLine extends StatelessWidget {
-  const _ResultLine({required this.net, required this.result});
-  final Decimal net;
-  final PnlResult result;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    key: const Key('pnl-result'),
-    child: _LabelAmount(
-      label: PnlResultLabel(result, style: context.text.titleMedium),
-      amount: SlotAmount(
-        pnlNetMagnitude(net),
-        key: const Key('pnl-net'),
-        style: context.text.titleLarge,
-      ),
-    ),
-  );
 }
 
 /// Label left, amount right; stacked when narrow or with big text.
@@ -322,15 +339,30 @@ class _SectionCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: Space.md),
             child: Semantics(
               header: true,
-              child: _LabelAmount(
-                label: Text(
-                  l10n.pnlSectionTitle(section.key),
-                  style: context.text.titleMedium,
-                ),
-                amount: SlotAmount(
-                  section.total,
-                  key: Key('pnl-section-total-${section.key}'),
-                ),
+              child: Row(
+                children: [
+                  if (!context.largeText) ...[
+                    IconBadge(
+                      pnlSectionIcon(section.key),
+                      color: section.key == 'revenue' ? c.success : c.info,
+                      size: 36,
+                    ),
+                    const SizedBox(width: Space.sm),
+                  ],
+                  Expanded(
+                    child: _LabelAmount(
+                      label: Text(
+                        l10n.pnlSectionTitle(section.key),
+                        style: context.text.titleMedium,
+                      ),
+                      amount: SlotAmount(
+                        section.total,
+                        key: Key('pnl-section-total-${section.key}'),
+                        style: context.amounts.row,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -416,6 +448,7 @@ class _GroupTileState extends State<_GroupTile> {
                   AnimatedRotation(
                     turns: _open ? 0.5 : 0,
                     duration: duration,
+                    curve: Motion.standard,
                     child: Icon(Icons.expand_more, color: c.textSecondary),
                   ),
                 ],
@@ -425,6 +458,7 @@ class _GroupTileState extends State<_GroupTile> {
         ),
         AnimatedSize(
           duration: duration,
+          curve: Motion.standard,
           alignment: Alignment.topCenter,
           child: _open
               ? Padding(

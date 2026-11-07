@@ -40,13 +40,26 @@ class _Message extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    // Large icon on a soft tint of its color.
                     ExcludeSemantics(
-                      child: Icon(icon, size: Sizes.iconLg, color: iconColor),
+                      child: Container(
+                        width: Sizes.emptyIcon,
+                        height: Sizes.emptyIcon,
+                        decoration: BoxDecoration(
+                          color: context.colors.tintOf(iconColor),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          icon,
+                          size: Sizes.iconLg * 0.75,
+                          color: iconColor,
+                        ),
+                      ),
                     ),
                     const SizedBox(height: Space.md),
                     Text(
                       title,
-                      style: context.text.titleLarge,
+                      style: context.text.titleMedium,
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: Space.xs),
@@ -131,7 +144,7 @@ class ErrorState extends StatelessWidget {
   }
 }
 
-/// A pulsing placeholder block. Stops pulsing when the user asked to reduce motion.
+/// A placeholder block with a soft shimmer sweeping across it. Static with reduce motion.
 class SkeletonBox extends StatefulWidget {
   const SkeletonBox({
     super.key,
@@ -159,9 +172,8 @@ class _SkeletonBoxState extends State<SkeletonBox>
     super.didChangeDependencies();
     if (context.reduceMotion) {
       _c.stop();
-      _c.value = 0.5;
     } else if (!_c.isAnimating) {
-      _c.repeat(reverse: true);
+      _c.repeat();
     }
   }
 
@@ -173,17 +185,33 @@ class _SkeletonBoxState extends State<SkeletonBox>
 
   @override
   Widget build(BuildContext context) {
-    final color = context.colors.skeleton;
-    return FadeTransition(
-      opacity: Tween<double>(begin: 0.45, end: 1).animate(_c),
-      child: Container(
+    final c = context.colors;
+    final radius = BorderRadius.circular(widget.radius);
+    if (context.reduceMotion) {
+      return Container(
         width: widget.width,
         height: widget.height,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(widget.radius),
-        ),
-      ),
+        decoration: BoxDecoration(color: c.skeleton, borderRadius: radius),
+      );
+    }
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) {
+        // The highlight band travels from left (-1) to right (+1) of the box.
+        final x = -2 + 4 * _c.value;
+        return Container(
+          width: widget.width,
+          height: widget.height,
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            gradient: LinearGradient(
+              begin: Alignment(x - 1, 0),
+              end: Alignment(x + 1, 0),
+              colors: [c.skeleton, c.skeletonHighlight, c.skeleton],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -208,9 +236,9 @@ class SkeletonList extends StatelessWidget {
           child: Row(
             children: [
               SkeletonBox(
-                width: Sizes.touchTarget - Space.xs,
-                height: Sizes.touchTarget - Space.xs,
-                radius: Radii.pill,
+                width: Sizes.iconBadge,
+                height: Sizes.iconBadge,
+                radius: Radii.md,
               ),
               SizedBox(width: Space.md),
               Expanded(
@@ -223,6 +251,54 @@ class SkeletonList extends StatelessWidget {
                   ],
                 ),
               ),
+              SizedBox(width: Space.md),
+              // Amount + status, like a transaction row.
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  SkeletonBox(width: 72, height: Space.md),
+                  SizedBox(height: Space.xs),
+                  SkeletonBox(width: 48, height: Space.sm, radius: Radii.pill),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Skeleton shaped like a card with a label and a big figure (dashboard, summaries).
+class SkeletonCard extends StatelessWidget {
+  const SkeletonCard({super.key, this.lines = 2});
+
+  /// Label / value lines under the figure.
+  final int lines;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: context.l10n.loading,
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(Space.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SkeletonBox(width: 96, height: Space.sm),
+              const SizedBox(height: Space.sm),
+              const SkeletonBox(width: 180, height: Space.xl),
+              for (var i = 0; i < lines; i++) ...[
+                const SizedBox(height: Space.md),
+                const Row(
+                  children: [
+                    Expanded(child: SkeletonBox(height: Space.sm)),
+                    SizedBox(width: Space.xl),
+                    SkeletonBox(width: 72, height: Space.sm),
+                  ],
+                ),
+              ],
             ],
           ),
         ),

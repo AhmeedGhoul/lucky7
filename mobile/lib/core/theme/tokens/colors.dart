@@ -36,6 +36,15 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.textSecondary,
     required this.textDisabled,
     required this.skeleton,
+    required this.background,
+    required this.card,
+    required this.heroStart,
+    required this.heroEnd,
+    required this.onHero,
+    required this.onHeroMuted,
+    required this.skeletonHighlight,
+    required this.shadow,
+    required this.avatarHues,
   });
 
   /// The brand blue: large text, icons, focus rings, selected indicators.
@@ -74,6 +83,29 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color textDisabled;
   final Color skeleton;
 
+  /// Screen background (behind cards). Light: soft grey; dark: the deepest surface.
+  final Color background;
+
+  /// Cards, sheets and inputs: one step above [background] in both themes.
+  final Color card;
+
+  /// Hero card gradient (brand dark blue → blue). White text on both ends passes 4.5:1.
+  final Color heroStart;
+  final Color heroEnd;
+  final Color onHero;
+
+  /// Labels on the hero card (quieter than [onHero], still ≥ 4.5:1).
+  final Color onHeroMuted;
+
+  /// The moving highlight of the skeleton shimmer.
+  final Color skeletonHighlight;
+
+  /// Card shadow color (transparent in dark mode: surfaces separate by lightness).
+  final Color shadow;
+
+  /// Initials avatar colors (text on its own tint, ≥ 4.5:1). Picked per person, stable.
+  final List<Color> avatarHues;
+
   static const light = AppColors(
     brand: Brand.blue,
     primary: Brand.darkBlue,
@@ -99,6 +131,22 @@ class AppColors extends ThemeExtension<AppColors> {
     textSecondary: Color(0xFF4A5568),
     textDisabled: Color(0xFF8A94A6),
     skeleton: Color(0xFFE4E9F0),
+    background: Color(0xFFF5F7FA),
+    card: Color(0xFFFFFFFF),
+    heroStart: Brand.darkBlue,
+    heroEnd: Color(0xFF0565C4),
+    onHero: Brand.white,
+    onHeroMuted: Color(0xFFE3EFFD),
+    skeletonHighlight: Color(0xFFF4F6F9),
+    shadow: Color(0x140B1F33),
+    avatarHues: [
+      Color(0xFF0A5FB4),
+      Color(0xFF006B3D),
+      Color(0xFF8A5100),
+      Color(0xFF6B3FA0),
+      Color(0xFF00727A),
+      Color(0xFF9C2F66),
+    ],
   );
 
   static const dark = AppColors(
@@ -126,10 +174,30 @@ class AppColors extends ThemeExtension<AppColors> {
     textSecondary: Color(0xFFB4BDCB),
     textDisabled: Color(0xFF6B7586),
     skeleton: Color(0xFF252D3A),
+    background: Color(0xFF0F141B),
+    card: Color(0xFF1A212C),
+    heroStart: Color(0xFF0A3768),
+    heroEnd: Color(0xFF0B4F96),
+    onHero: Brand.white,
+    onHeroMuted: Color(0xFFE3EFFD),
+    skeletonHighlight: Color(0xFF323C4B),
+    shadow: Color(0x00000000),
+    avatarHues: [
+      Color(0xFF8EC5FF),
+      Color(0xFF4ADE9A),
+      Color(0xFFFFB74D),
+      Color(0xFFC9A7F5),
+      Color(0xFF5FD4DC),
+      Color(0xFFF59AC4),
+    ],
   );
 
   /// A subtle background tint of [c] over [surface] (hero headers, banners).
   Color tintOf(Color c) => Color.alphaBlend(c.withValues(alpha: 0.12), surface);
+
+  /// The inset pill behind chips on the hero card: a slightly darker shade of the gradient.
+  Color heroChipOn(Color heroBg) =>
+      Color.alphaBlend(const Color(0x29000000), heroBg);
 
   /// Every (foreground, background, minimum ratio) pair the UI uses. Tested for contrast.
   List<(String, Color, Color, double)> get usedPairs => [
@@ -142,7 +210,14 @@ class AppColors extends ThemeExtension<AppColors> {
     ),
     ('onAccent/accent', onAccent, accent, 4.5),
     ('onError/error (destructive button)', onError, error, 4.5),
-    for (final bg in [surface, surfaceLow, surfaceContainer, surfaceHigh]) ...[
+    for (final bg in [
+      surface,
+      surfaceLow,
+      surfaceContainer,
+      surfaceHigh,
+      background,
+      card,
+    ]) ...[
       ('textPrimary', textPrimary, bg, 4.5),
       ('textSecondary', textSecondary, bg, 4.5),
       ('income', income, bg, 4.5),
@@ -164,6 +239,23 @@ class AppColors extends ThemeExtension<AppColors> {
       ('textPrimary on $name tint', textPrimary, tintOf(accent), 4.5),
       ('textSecondary on $name tint', textSecondary, tintOf(accent), 4.5),
       ('$name on $name tint', accent, tintOf(accent), 4.5),
+    ],
+    // Tonal chips and icon badges: colored text/icon on its own tint.
+    for (final (name, color) in [
+      ('success', success),
+      ('info', info),
+      ('textSecondary', textSecondary),
+    ])
+      ('$name on $name tint (chip text)', color, tintOf(color), 4.5),
+    ('brand on brand tint (icon badge)', brand, tintOf(brand), 3),
+    for (final (i, h) in avatarHues.indexed)
+      ('avatar hue $i on its tint', h, tintOf(h), 4.5),
+    // Hero card: white and muted labels on both ends of the gradient.
+    for (final bg in [heroStart, heroEnd]) ...[
+      ('onHero on hero', onHero, bg, 4.5),
+      ('onHeroMuted on hero', onHeroMuted, bg, 4.5),
+      ('onHero on hero chip', onHero, heroChipOn(bg), 4.5),
+      ('onHeroMuted on hero chip', onHeroMuted, heroChipOn(bg), 4.5),
     ],
   ];
 
@@ -199,6 +291,15 @@ class AppColors extends ThemeExtension<AppColors> {
       textSecondary: l(textSecondary, other.textSecondary),
       textDisabled: l(textDisabled, other.textDisabled),
       skeleton: l(skeleton, other.skeleton),
+      background: l(background, other.background),
+      card: l(card, other.card),
+      heroStart: l(heroStart, other.heroStart),
+      heroEnd: l(heroEnd, other.heroEnd),
+      onHero: l(onHero, other.onHero),
+      onHeroMuted: l(onHeroMuted, other.onHeroMuted),
+      skeletonHighlight: l(skeletonHighlight, other.skeletonHighlight),
+      shadow: l(shadow, other.shadow),
+      avatarHues: t < 0.5 ? avatarHues : other.avatarHues,
     );
   }
 }

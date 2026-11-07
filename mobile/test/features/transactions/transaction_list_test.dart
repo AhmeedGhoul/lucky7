@@ -74,17 +74,29 @@ void main() {
       expect(find.byKey(const Key('day-totals')), findsNothing);
     });
 
-    testWidgets('only non-zero parts: Out only', (tester) async {
+    testWidgets('shows the day net on the right (Out only day)', (
+      tester,
+    ) async {
       await tester.pumpWidget(wrap(DayHeader(day, totals('0', '60'))));
-      expect(find.text('Out 60.000 TND'), findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(
+              find.descendant(
+                of: find.byKey(const Key('day-totals')),
+                matching: find.byType(Text),
+              ),
+            )
+            .data,
+        '−60.000 TND',
+      );
     });
 
-    testWidgets('In and Out both shown with Net', (tester) async {
+    testWidgets('In and Out: the signed net, spoken as "Net …"', (
+      tester,
+    ) async {
       await tester.pumpWidget(wrap(DayHeader(day, totals('100', '30.5'))));
-      expect(
-        find.text('In 100.000 TND · Out 30.500 TND · Net +69.500 TND'),
-        findsOneWidget,
-      );
+      expect(find.text('+69.500 TND'), findsOneWidget);
+      expect(find.bySemanticsLabel('Net +69.500 TND'), findsOneWidget);
     });
 
     test('a Done −60 day gets Out 60 totals; a Draft-only day gets none', () {
@@ -132,7 +144,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView).last, const Offset(0, -5000));
+    // The list is a CustomScrollView (sticky day headers).
+    await tester.drag(
+      find.byType(CustomScrollView).last,
+      const Offset(0, -5000),
+    );
     await tester.pumpAndSettle();
     final lastRow = tester.getRect(find.byType(TransactionRow).last);
     final fab = tester.getRect(find.byKey(const Key('tx-new')));
@@ -159,4 +175,69 @@ void main() {
       expect(find.byTooltip('Sort: Date (newest first)'), findsOneWidget);
     },
   );
+
+  group('feed (phase B2)', () {
+    Future<void> pumpList(
+      WidgetTester tester, {
+      List<Transaction> items = const [],
+      DayTotals? period,
+    }) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            transactionsApiProvider.overrideWithValue(
+              FakeTransactionsApi(listItems: items, listPeriodTotals: period),
+            ),
+            currentUserProvider.overrideWithValue(fm),
+            isVpProvider.overrideWithValue(false),
+            clockProvider.overrideWithValue(() => DateTime(2026, 11, 5, 10)),
+          ],
+          child: wrap(const TransactionsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('summary strip shows the period In / Out / Net (Done only)', (
+      tester,
+    ) async {
+      await pumpList(
+        tester,
+        items: [tx(id: 'a', status: 'DONE', date: '2026-11-05')],
+        period: totals('100', '30.5'),
+      );
+      expect(find.byKey(const Key('period-summary')), findsOneWidget);
+      expect(find.text('+69.500 TND'), findsWidgets);
+      expect(find.text('100.000 TND'), findsOneWidget);
+    });
+
+    testWidgets('no summary strip when the backend sends no totals', (
+      tester,
+    ) async {
+      await pumpList(
+        tester,
+        items: [tx(id: 'a', status: 'DONE')],
+      );
+      expect(find.byKey(const Key('period-summary')), findsNothing);
+    });
+
+    testWidgets('Done rows have no chip; Draft rows keep theirs', (
+      tester,
+    ) async {
+      await pumpRow(tester, tx(status: 'DONE'));
+      expect(find.text('Done'), findsNothing);
+      await pumpRow(tester, tx(status: 'DRAFT'));
+      expect(find.text('Draft'), findsOneWidget);
+    });
+
+    testWidgets('empty state names the period', (tester) async {
+      await pumpList(tester);
+      expect(
+        find.textContaining(
+          RegExp(r'^No transactions (today|this week|this month|yesterday)$'),
+        ),
+        findsOneWidget,
+      );
+    });
+  });
 }

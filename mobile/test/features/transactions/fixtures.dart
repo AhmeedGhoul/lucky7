@@ -136,18 +136,23 @@ class FakeTransactionsApi extends TransactionsApi {
     this.byId = const {},
     this.listItems = const [],
     this.listTotals = const {},
+    this.listPeriodTotals,
   }) : super(Dio());
   final Map<String, Transaction> byId;
   final List<Transaction> listItems;
   final Map<DateTime, DayTotals> listTotals;
+  final DayTotals? listPeriodTotals;
   final writes = <Map<String, dynamic>>[];
 
   @override
   Future<TransactionPage> list(
     TransactionFilters f, {
     required int page,
-  }) async =>
-      TransactionPage(PageResult(items: listItems, next: null), listTotals);
+  }) async => TransactionPage(
+    PageResult(items: listItems, next: null),
+    listTotals,
+    listPeriodTotals,
+  );
 
   @override
   Future<List<AccountNode>> accounts(TxType? type) async => [

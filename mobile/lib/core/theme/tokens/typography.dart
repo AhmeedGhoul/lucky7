@@ -41,4 +41,41 @@ abstract final class AppTypography {
       labelSmall: s(11, 16, b, spacing: 0.5),
     );
   }
+
+  /// Money styles: Lato Black/Bold, tabular figures, slightly tight tracking so big
+  /// numbers look confident. Read with `context.amounts`.
+  static AmountStyles amounts(TextTheme t) => AmountStyles(t);
+}
+
+/// The money type scale. Every amount on screen uses one of these four.
+class AmountStyles {
+  AmountStyles(TextTheme t)
+    : hero = _money(t.displaySmall!, 40, 48, FontWeight.w900, -0.5),
+      large = _money(t.headlineMedium!, 28, 36, FontWeight.w900, -0.25),
+      row = _money(t.titleMedium!, 16, 24, FontWeight.w700, 0),
+      small = _money(t.titleSmall!, 14, 20, FontWeight.w700, 0);
+
+  /// The one number a screen is about (treasury total, a transaction's amount).
+  final TextStyle hero;
+
+  /// Card figures (a location's balance, the month result).
+  final TextStyle large;
+
+  /// Amounts in list rows and label / value lines.
+  final TextStyle row;
+  final TextStyle small;
+
+  static TextStyle _money(
+    TextStyle base,
+    double size,
+    double height,
+    FontWeight w,
+    double spacing,
+  ) => base.copyWith(
+    fontSize: size,
+    height: height / size,
+    fontWeight: w,
+    letterSpacing: spacing,
+    fontFeatures: AppTypography.tabular,
+  );
 }

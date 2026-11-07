@@ -9,7 +9,7 @@ import '../../../core/theme/tokens/dimens.dart';
 import '../../../core/widgets/error_text.dart';
 import '../../../core/widgets/initials_avatar.dart';
 import '../../../core/widgets/money_text.dart';
-import '../../../core/widgets/one_line_label.dart';
+import '../../../core/widgets/surfaces.dart';
 import '../domain/insufficient_balance.dart';
 import '../domain/treasury.dart';
 import 'treasury_labels.dart';
@@ -34,7 +34,7 @@ class HeroAmount extends StatelessWidget {
       amount,
       reversed: reversed,
       signed: signed,
-      style: context.text.displaySmall,
+      style: context.amounts.hero,
     ),
   );
 }
@@ -61,7 +61,7 @@ class SlotAmount extends StatelessWidget {
       amount,
       signed: signed,
       reversed: reversed,
-      style: style ?? context.text.titleMedium,
+      style: style ?? context.amounts.row,
     ),
   );
 }
@@ -82,26 +82,11 @@ class ReconciliationChip extends StatelessWidget {
       ),
       ReconciliationStatus.resolvedNoLoss => (Icons.check_circle, c.success),
     };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: Space.xs, vertical: 2),
-      decoration: BoxDecoration(
-        color: c.surfaceContainer,
-        borderRadius: BorderRadius.circular(Radii.pill),
-        border: Border.all(color: color),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: color),
-          const SizedBox(width: Space.xxs),
-          Flexible(
-            child: OneLineLabel(
-              context.l10n.reconciliationStatusLabel(status),
-              style: context.text.labelSmall?.copyWith(color: color),
-            ),
-          ),
-        ],
-      ),
+    return TonalChip(
+      label: context.l10n.reconciliationStatusLabel(status),
+      icon: icon,
+      color: color,
+      compact: true,
     );
   }
 }
@@ -226,7 +211,7 @@ Future<Location?> pickLocation(
     children: [
       Padding(
         padding: const EdgeInsets.all(Space.md),
-        child: Text(title, style: context.text.titleLarge),
+        child: SheetTitle(title),
       ),
       for (final l in Location.values)
         ListTile(
@@ -262,7 +247,7 @@ Future<MemberPosition?> pickMemberPosition(
     children: [
       Padding(
         padding: const EdgeInsets.all(Space.md),
-        child: Text(title, style: context.text.titleLarge),
+        child: SheetTitle(title),
       ),
       if (positions.isEmpty)
         Padding(

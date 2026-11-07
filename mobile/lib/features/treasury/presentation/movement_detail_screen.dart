@@ -7,6 +7,8 @@ import '../../../core/layout/breakpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/dimens.dart';
+import '../../../core/widgets/app_icons.dart';
+import '../../../core/widgets/surfaces.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../../core/widgets/flow_diagram.dart';
@@ -141,24 +143,40 @@ class _Body extends StatelessWidget {
           key: const Key('mv-hero'),
           padding: const EdgeInsets.all(Space.lg),
           decoration: BoxDecoration(
-            color: m.reversed ? c.surfaceContainer : c.tintOf(c.primary),
+            color: m.reversed ? c.surfaceContainer : c.tintOf(c.brand),
             borderRadius: BorderRadius.circular(Radii.lg),
+            border: Border.all(
+              color: (m.reversed ? c.textSecondary : c.brand).withValues(
+                alpha: 0.3,
+              ),
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                l10n.movementTypeLabel(m.type, m.nature),
-                style: context.text.labelLarge,
+              Row(
+                children: [
+                  IconBadge(
+                    m.reversed ? AppIcons.reverse : AppIcons.transfer,
+                    color: m.reversed ? c.textSecondary : c.brand,
+                    size: 36,
+                  ),
+                  const SizedBox(width: Space.sm),
+                  Expanded(
+                    child: Text(
+                      l10n.movementTypeLabel(m.type, m.nature),
+                      style: context.text.titleSmall,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: Space.sm),
+              const SizedBox(height: Space.md),
               HeroAmount(m.amount, reversed: m.reversed),
-              const SizedBox(height: Space.xs),
-              Text(
-                formatDay(m.date),
-                style: context.text.bodyMedium?.copyWith(
-                  color: c.textSecondary,
-                ),
+              const SizedBox(height: Space.sm),
+              TonalChip(
+                label: formatDay(m.date),
+                icon: Icons.event_outlined,
+                color: c.textSecondary,
               ),
             ],
           ),

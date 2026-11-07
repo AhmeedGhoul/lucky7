@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/dimens.dart';
+import '../../../core/widgets/surfaces.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../../auth/presentation/session_controller.dart';
@@ -114,9 +115,7 @@ class _FiltersSheetState extends ConsumerState<_FiltersSheet> {
           padding: const EdgeInsets.all(Space.md),
           child: Row(
             children: [
-              Expanded(
-                child: Text(l10n.filters, style: context.text.titleLarge),
-              ),
+              Expanded(child: SheetTitle(l10n.filters)),
               AppButton.text(label: l10n.filtersReset, onPressed: _reset),
             ],
           ),

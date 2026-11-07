@@ -50,21 +50,28 @@ abstract final class AppTheme {
       brightness: brightness,
       fontFamily: AppTypography.family,
       textTheme: text,
-      scaffoldBackgroundColor: c.surfaceLow,
+      scaffoldBackgroundColor: c.background,
       extensions: [c],
       materialTapTargetSize: MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,
       appBarTheme: AppBarTheme(
-        backgroundColor: c.surfaceLow,
+        backgroundColor: c.background,
+        surfaceTintColor: Colors.transparent,
         foregroundColor: c.textPrimary,
         elevation: Elevations.flat,
         scrolledUnderElevation: Elevations.raised,
         titleTextStyle: text.titleLarge,
         centerTitle: false,
       ),
+      // Light: white card, hairline border and a very soft shadow.
+      // Dark: no shadow; the card is one step lighter than the background.
       cardTheme: CardThemeData(
-        color: c.surface,
-        elevation: Elevations.flat,
+        color: c.card,
+        surfaceTintColor: Colors.transparent,
+        shadowColor: c.shadow,
+        elevation: brightness == Brightness.light
+            ? Elevations.raised
+            : Elevations.flat,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.lg),
@@ -103,7 +110,7 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: c.surface,
+        fillColor: c.card,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: Space.md,
           vertical: Space.md,
@@ -147,7 +154,10 @@ abstract final class AppTheme {
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: c.surface,
+        backgroundColor: c.card,
+        surfaceTintColor: Colors.transparent,
+        dragHandleColor: c.outlineVariant,
+        dragHandleSize: const Size(36, 4),
         showDragHandle: true,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.xl)),
@@ -155,8 +165,15 @@ abstract final class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        elevation: Elevations.overlay,
+        insetPadding: const EdgeInsets.fromLTRB(
+          Space.md,
+          0,
+          Space.md,
+          Space.md,
+        ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.sm),
+          borderRadius: BorderRadius.circular(Radii.md),
         ),
       ),
       chipTheme: ChipThemeData(
