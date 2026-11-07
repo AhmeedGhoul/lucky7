@@ -188,6 +188,22 @@ These answer gap-analysis questions (GA-Qn in `docs/gap-analysis-2026-11-07.md` 
 - **A18 (GA-Q13) Sync:** hourly; "Sync now" for VP_FINANCE only.
 - **A19 (GA-Q15) Participants:** linked to People as Other Persons.
 
+### A20–A24. GIS sync details (assumed 2026-11-07, phases P5/P6)
+**Status: Assumed, to confirm.**
+- **A20 Status regression:** GIS statuses are ranked open < applied < accepted < approved < realized < finished < completed.
+  Withdrawn, rejected, declined and "broken" statuses count as going backwards. When a known participant goes
+  backwards, the sync updates its GIS fields, sets `needsReview` (reason `STATUS_REGRESSED`), and never changes its
+  amount due or payments. Unknown status names are stored as they are and never flagged as a regression.
+- **A21 Unknown GIS values:** a programme other than GTa/GTe/GV, or a duration other than short/mid/long, is kept with
+  an empty category or duration and flagged (`UNKNOWN_PROGRAMME` / `UNKNOWN_DURATION`). Nothing is guessed.
+- **A22 Fee reference date:** the fee in force on the approval date (OGX) or the realization date (ICX) sets the amount
+  due. The amount is fixed when the participant is first synced; a later fee change never re-prices it.
+- **A23 Query form:** the client sends the LC id, dates and page as GraphQL variables. If the API refuses variables,
+  it switches once to the same query with the values written in. Only whole numbers and exact `YYYY-MM-DD` dates are
+  ever written in. `npm run exchange:sync:dry` prints which form the API accepted.
+- **A24 Date window:** GIS is queried by Tunis calendar dates. The end of the range is tomorrow, so today's
+  applications are always included. The watermark (max date observed) only advances after a fully successful run.
+
 ## Open questions
 
 ### Q1. National Committee payments

@@ -37,6 +37,7 @@ export function isValidDateOnly(value: string): boolean {
   const m = DATE_ONLY_RE.exec(value);
   if (!m) return false;
   const d = parseDateOnly(value);
+  if (Number.isNaN(d.getTime())) return false; // e.g. month 13
   return formatDateOnly(d) === value; // rejects 2026-02-30
 }
 

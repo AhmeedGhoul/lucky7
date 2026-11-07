@@ -1,0 +1,97 @@
+{
+  "data": {
+    "allOpportunityApplication": {
+      "data": [
+        {
+          "id": "2001",
+          "person": {
+            "id": "601",
+            "full_name": "Test Incoming One",
+            "home_lc": { "name": "Lyon" },
+            "home_mc": { "name": "France" }
+          },
+          "created_at": "2026-10-01T09:00:00Z",
+          "host_lc_name": "Bardo",
+          "current_status": "realized",
+          "date_approved": "2026-10-20T10:00:00Z",
+          "date_realized": "2026-11-02T09:00:00Z",
+          "experience_end_date": "2027-01-01",
+          "opportunity": {
+            "title": "Opportunity 2001",
+            "id": "92001",
+            "opportunity_duration_type": { "duration_type": "short" },
+            "programme": { "short_name_display": "GTa" }
+          },
+          "slot": { "start_date": "2026-12-01", "end_date": null }
+        },
+        {
+          "id": "2002",
+          "person": {
+            "id": "602",
+            "full_name": "Test Incoming Two",
+            "home_lc": { "name": "Milano" },
+            "home_mc": { "name": "Italy" }
+          },
+          "created_at": "2026-10-01T09:00:00Z",
+          "host_lc_name": "Bardo",
+          "current_status": "realized",
+          "date_approved": "2026-10-21T10:00:00Z",
+          "date_realized": "2026-11-03T09:00:00Z",
+          "experience_end_date": "2027-05-01",
+          "opportunity": {
+            "title": "Opportunity 2002",
+            "id": "92002",
+            "opportunity_duration_type": { "duration_type": "long" },
+            "programme": { "short_name_display": "GTe" }
+          },
+          "slot": { "start_date": "2026-12-01", "end_date": null }
+        },
+        {
+          "id": "2003",
+          "person": {
+            "id": "603",
+            "full_name": "Test Incoming Three",
+            "home_lc": { "name": "Porto" },
+            "home_mc": { "name": "Portugal" }
+          },
+          "created_at": "2026-10-01T09:00:00Z",
+          "host_lc_name": "Bardo",
+          "current_status": "realized",
+          "date_approved": "2026-10-22T10:00:00Z",
+          "date_realized": "2026-11-04T09:00:00Z",
+          "experience_end_date": "2027-02-01",
+          "opportunity": {
+            "title": "Opportunity 2003",
+            "id": "92003",
+            "opportunity_duration_type": { "duration_type": "mid" },
+            "programme": { "short_name_display": "GV" }
+          },
+          "slot": { "start_date": "2026-12-01", "end_date": null }
+        },
+        {
+          "id": "2004",
+          "person": {
+            "id": "604",
+            "full_name": "Test Incoming Four",
+            "home_lc": { "name": "Ghent" },
+            "home_mc": { "name": "Belgium" }
+          },
+          "created_at": "2026-10-01T09:00:00Z",
+          "host_lc_name": "Bardo",
+          "current_status": "realized",
+          "date_approved": "2026-10-23T10:00:00Z",
+          "date_realized": "2026-11-05T09:00:00Z",
+          "experience_end_date": "2027-01-01",
+          "opportunity": {
+            "title": "Opportunity 2004",
+            "id": "92004",
+            "opportunity_duration_type": { "duration_type": "short" },
+            "programme": { "short_name_display": "GX" }
+          },
+          "slot": { "start_date": "2026-12-01", "end_date": null }
+        }
+      ],
+      "paging": { "total_pages": 1 }
+    }
+  }
+}

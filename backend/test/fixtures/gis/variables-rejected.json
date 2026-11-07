@@ -1,0 +1,6 @@
+{
+  "errors": [
+    { "message": "Variable $from of type String! was provided invalid value" }
+  ],
+  "data": null
+}

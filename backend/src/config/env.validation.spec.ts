@@ -110,6 +110,22 @@ describe('validateEnv', () => {
       ).toThrow(/EXPA_LC_ID/);
     });
 
+    it('overlap and timeout have safe defaults and limits', () => {
+      const env = validateEnv(base);
+      expect(env.EXCHANGE_SYNC_OVERLAP_HOURS).toBe(48);
+      expect(env.EXPA_TIMEOUT_MS).toBe(60000);
+      expect(
+        validateEnv({ ...base, EXCHANGE_SYNC_OVERLAP_HOURS: '72' })
+          .EXCHANGE_SYNC_OVERLAP_HOURS,
+      ).toBe(72);
+      expect(() =>
+        validateEnv({ ...base, EXCHANGE_SYNC_OVERLAP_HOURS: '0' }),
+      ).toThrow(/EXCHANGE_SYNC_OVERLAP_HOURS/);
+      expect(() => validateEnv({ ...base, EXPA_TIMEOUT_MS: '10' })).toThrow(
+        /EXPA_TIMEOUT_MS/,
+      );
+    });
+
     it('refuses a flag that is not true/false', () => {
       expect(() =>
         validateEnv({ ...base, EXCHANGE_SYNC_ENABLED: 'yes' }),

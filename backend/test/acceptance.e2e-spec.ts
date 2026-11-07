@@ -6,6 +6,10 @@ import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 import { Clock } from '../src/common/clock';
+import { ExchangeSyncService } from '../src/exchange/exchange-sync.service';
+import { GIS_CLIENT } from '../src/exchange/exchange.tokens';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { FakeGis, fixture } from './fake-gis';
 import { TestData, TestUser } from './helpers';
 
 /**
@@ -132,10 +136,15 @@ describe('Spec §18 acceptance table', () => {
   const person = async (type: 'LC_MEMBER' | 'OTHER', fullName: string) =>
     (await postOk('/people', { type, fullName })) as { id: string };
 
+  // Recorded GIS responses for the exchange rows — never the real API.
+  const gis = new FakeGis();
+
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(Clock)
       .useValue({ now: () => NOW })
+      .overrideProvider(GIS_CLIENT)
+      .useValue(gis.client())
       .compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
@@ -525,15 +534,105 @@ describe('Spec §18 acceptance table', () => {
 
   // ── Exchange collections ─────────────────────────────────────────
 
-  it.todo(
-    'API records outgoing APD → Create one amount-due record; no payment or P&L income assumed  [waits for: Exchange module]',
-  );
-  it.todo(
-    'API records incoming realization → Create one amount-due record; no payment or P&L income assumed  [waits for: Exchange module]',
-  );
-  it.todo(
-    'Incoming iGTa/iGTe fee → Short 250, Mid 320, Long 350 TND  [waits for: Exchange module]',
-  );
+  type GisRow = Record<string, unknown> & {
+    opportunity: Record<string, unknown>;
+  };
+  /** One GIS page with the given rows, built from the recorded fixture shape. */
+  function gisPage(base: string, rows: Partial<GisRow>[]) {
+    const f = structuredClone(fixture(base)) as {
+      data: { allOpportunityApplication: { data: GisRow[] } };
+    };
+    const template = f.data.allOpportunityApplication.data[0];
+    f.data.allOpportunityApplication.data = rows.map((r) => ({
+      ...template,
+      ...r,
+    }));
+    return f;
+  }
+  const opportunity = (programme: string, duration: string) => ({
+    title: 'Acceptance opportunity',
+    id: '1',
+    programme: { short_name_display: programme },
+    opportunity_duration_type: { duration_type: duration },
+  });
+  const syncStream = (stream: 'OGX' | 'ICX') =>
+    app.get(ExchangeSyncService).runStream(stream, 'CRON');
+  const exchangeRecord = (applicationId: string) =>
+    app.get(PrismaService).exchangeParticipant.findUniqueOrThrow({
+      where: { applicationId },
+      include: { collection: { include: { payments: true } } },
+    });
+
+  it('API records outgoing APD → Create one amount-due record; no payment or P&L income assumed', async () => {
+    gis.pages.OGX = [
+      gisPage('ogx-page-1', [
+        { id: 'acc-ogx-1', opportunity: opportunity('GV', 'short') },
+      ]),
+    ];
+    const entries = await app.get(PrismaService).journalEntry.count();
+    // Synced twice: the second run must not create a second record.
+    await expectChange(async () => {
+      expect((await syncStream('OGX')).status).toBe('SUCCESS');
+      expect((await syncStream('OGX')).status).toBe('SUCCESS');
+    }, {});
+    expect(await app.get(PrismaService).journalEntry.count()).toBe(entries);
+    const p = await exchangeRecord('acc-ogx-1');
+    expect(p.category).toBe('OGV');
+    expect(p.collection).not.toBeNull();
+    expect(p.collection?.payments).toEqual([]);
+    expect(
+      await app
+        .get(PrismaService)
+        .exchangeCollection.count({ where: { participantId: p.id } }),
+    ).toBe(1);
+  });
+
+  it('API records incoming realization → Create one amount-due record; no payment or P&L income assumed', async () => {
+    gis.pages.ICX = [
+      gisPage('icx-page-1', [
+        { id: 'acc-icx-1', opportunity: opportunity('GTa', 'mid') },
+      ]),
+    ];
+    const entries = await app.get(PrismaService).journalEntry.count();
+    await expectChange(async () => {
+      expect((await syncStream('ICX')).status).toBe('SUCCESS');
+      expect((await syncStream('ICX')).status).toBe('SUCCESS');
+    }, {});
+    expect(await app.get(PrismaService).journalEntry.count()).toBe(entries);
+    const p = await exchangeRecord('acc-icx-1');
+    expect(p.category).toBe('IGTA');
+    expect(p.collection?.expectedAmount?.toFixed(3)).toBe('320.000');
+    expect(p.collection?.payments).toEqual([]);
+    const detail = await get<Body>(`/exchange/participants/${p.id}`);
+    expect(detail).toMatchObject({ paid: '0.000', status: 'UNPAID' });
+  });
+
+  it('Incoming iGTa/iGTe fee → Short 250, Mid 320, Long 350 TND', async () => {
+    const cases = [
+      ['GTa', 'short', '250.000'],
+      ['GTa', 'mid', '320.000'],
+      ['GTa', 'long', '350.000'],
+      ['GTe', 'short', '250.000'],
+      ['GTe', 'mid', '320.000'],
+      ['GTe', 'long', '350.000'],
+    ] as const;
+    gis.pages.ICX = [
+      gisPage(
+        'icx-page-1',
+        cases.map(([programme, duration]) => ({
+          id: `acc-fee-${programme}-${duration}`,
+          opportunity: opportunity(programme, duration),
+        })),
+      ),
+    ];
+    await expectChange(async () => {
+      expect((await syncStream('ICX')).status).toBe('SUCCESS');
+    }, {});
+    for (const [programme, duration, amount] of cases) {
+      const p = await exchangeRecord(`acc-fee-${programme}-${duration}`);
+      expect(p.collection?.expectedAmount?.toFixed(3)).toBe(amount);
+    }
+  });
 
   // ── National Committee ───────────────────────────────────────────
 

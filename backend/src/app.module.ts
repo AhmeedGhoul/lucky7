@@ -12,6 +12,7 @@ import { ChartOfAccountsModule } from './chart-of-accounts/chart-of-accounts.mod
 import { ClockModule } from './common/clock';
 import { validateEnv } from './config/env.validation';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { ExchangeModule } from './exchange/exchange.module';
 import { HealthModule } from './health/health.module';
 import { LedgerModule } from './ledger/ledger.module';
 import { PeopleModule } from './people/people.module';
@@ -49,6 +50,7 @@ import { UsersModule } from './users/users.module';
     SemestersModule,
     ReportsModule,
     DashboardModule,
+    ExchangeModule,
     HealthModule,
   ],
   providers: [

@@ -11,6 +11,12 @@ export const AUDITABLE_ENTITIES = {
     prisma.person.findUnique({ where: { id } }),
   FinancialEvent: (prisma: PrismaService, id: string) =>
     prisma.financialEvent.findUnique({ where: { id } }),
+  ExchangeParticipant: (prisma: PrismaService, id: string) =>
+    prisma.exchangeParticipant.findUnique({ where: { id } }),
+  ExchangeCollection: (prisma: PrismaService, id: string) =>
+    prisma.exchangeCollection.findUnique({ where: { id } }),
+  ExchangeFeeRate: (prisma: PrismaService, id: string) =>
+    prisma.exchangeFeeRate.findUnique({ where: { id } }),
 } as const;
 
 export type AuditableEntity = keyof typeof AUDITABLE_ENTITIES;

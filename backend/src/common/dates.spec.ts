@@ -10,6 +10,7 @@ describe('dates', () => {
   it('validates real calendar dates only', () => {
     expect(isValidDateOnly('2026-11-04')).toBe(true);
     expect(isValidDateOnly('2026-02-30')).toBe(false);
+    expect(isValidDateOnly('2026-13-01')).toBe(false);
     expect(isValidDateOnly('04/11/2026')).toBe(false);
   });
 

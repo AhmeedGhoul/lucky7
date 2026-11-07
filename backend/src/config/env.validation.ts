@@ -120,6 +120,22 @@ export class EnvironmentVariables {
   @Min(1, { message: 'EXPA_LC_ID must be at least 1' })
   EXPA_LC_ID?: number;
 
+  /** Hours re-read before the watermark on each incremental sync (VP §7: overlapping window). */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(720)
+  EXCHANGE_SYNC_OVERLAP_HOURS: number = 48;
+
+  /** Timeout of one GIS API call, in milliseconds. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1000)
+  @Max(600000)
+  EXPA_TIMEOUT_MS: number = 60000;
+
   /**
    * Allows Petty Cash as the location of a deposit or withdrawal. Off by VP decision V4:
    * cash moves to and from Petty Cash only through transfers.
