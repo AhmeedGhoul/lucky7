@@ -47,7 +47,7 @@ import {
   TransactionRow,
   TransactionView,
 } from './transaction.mapper';
-import { checkTransactionRules } from './transaction-rules';
+import { checkTransactionRules, sourceFromMethod } from './transaction-rules';
 
 const ENTITY = 'FinancialEvent';
 const EDITABLE: Status[] = [Status.DRAFT, Status.PENDING];
@@ -115,6 +115,7 @@ export class TransactionsService {
       null,
     );
     const people = peopleFieldsFor(dto.type, dto);
+    const payment = resolvePayment(dto.type, dto, people.memberId ?? null);
     const status: SettableStatus = dto.status ?? Status.DRAFT;
     const state: TransactionState = {
       type: dto.type,
@@ -122,9 +123,9 @@ export class TransactionsService {
       date: dto.date ?? todayIn(this.clock.now()),
       accountId: dto.accountId,
       description: dto.description ?? null,
-      paymentSource: dto.paymentSource ?? null,
+      paymentSource: payment.paymentSource ?? null,
       counterpartyId: people.counterpartyId ?? null,
-      memberId: people.memberId ?? null,
+      memberId: payment.memberId,
     };
     const classification = await this.validate(state, status === Status.DONE, [
       state.counterpartyId,
@@ -176,6 +177,11 @@ export class TransactionsService {
       existing.id,
     );
     const people = peopleFieldsFor(existing.type, dto);
+    const payment = resolvePayment(
+      existing.type,
+      dto,
+      people.memberId !== undefined ? people.memberId : existing.memberId,
+    );
     const status = dto.status ?? (existing.status as SettableStatus);
     const state: TransactionState = {
       type: existing.type,
@@ -185,15 +191,14 @@ export class TransactionsService {
       description:
         dto.description !== undefined ? dto.description : existing.description,
       paymentSource:
-        dto.paymentSource !== undefined
-          ? dto.paymentSource
+        payment.paymentSource !== undefined
+          ? payment.paymentSource
           : existing.paymentSource,
       counterpartyId:
         people.counterpartyId !== undefined
           ? people.counterpartyId
           : existing.counterpartyId,
-      memberId:
-        people.memberId !== undefined ? people.memberId : existing.memberId,
+      memberId: payment.memberId,
     };
     // Only people newly set on this record must be active (old drafts stay editable).
     const classification = await this.validate(state, status === Status.DONE, [
@@ -646,6 +651,47 @@ function peopleFieldsFor(
     });
   }
   return { counterpartyId: dto.payeeId, memberId: dto.paidByMemberId };
+}
+
+/**
+ * Works out the payment source and member to store.
+ * - paymentMethod sent: the source is derived with sourceFromMethod (VP decision V1). A bank
+ *   clears a member kept from before; a member sent together with a bank is rejected.
+ * - otherwise: paymentSource as sent (or undefined = keep), the legacy path for old records.
+ * `memberId` is the effective member (sent, else existing). Returned `paymentSource`
+ * undefined = keep the current value.
+ */
+export function resolvePayment(
+  type: TransactionType,
+  dto: Pick<
+    CreateTransactionDto,
+    'paymentSource' | 'paymentMethod' | 'receivedByMemberId' | 'paidByMemberId'
+  >,
+  memberId: string | null,
+): { paymentSource?: PaymentSource | null; memberId: string | null } {
+  if (dto.paymentMethod === undefined)
+    return { paymentSource: dto.paymentSource, memberId };
+  if (dto.paymentSource !== undefined) {
+    throw new BadRequestException({
+      message: ['Send either paymentMethod or paymentSource, not both'],
+    });
+  }
+  const memberSent =
+    (type === TransactionType.INCOME
+      ? dto.receivedByMemberId
+      : dto.paidByMemberId) ?? null;
+  const isBank =
+    dto.paymentMethod === 'BANK_1' || dto.paymentMethod === 'BANK_2';
+  if (isBank && memberSent) {
+    throw new BadRequestException({
+      message: ['A bank payment has no member: leave the member empty'],
+    });
+  }
+  const effectiveMember = isBank ? null : memberId;
+  return {
+    paymentSource: sourceFromMethod(type, dto.paymentMethod, effectiveMember),
+    memberId: effectiveMember,
+  };
 }
 
 /** A reimbursed expense can't disappear: the member would silently end up owing the LC. */

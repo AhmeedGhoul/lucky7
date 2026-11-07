@@ -196,4 +196,10 @@ class FakeTransactionsApi extends TransactionsApi {
     writes.add(body);
     return tx();
   }
+
+  @override
+  Future<Transaction> update(String id, Map<String, dynamic> body) async {
+    writes.add(body);
+    return byId[id] ?? tx(id: id);
+  }
 }

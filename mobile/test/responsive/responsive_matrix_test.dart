@@ -477,6 +477,20 @@ void main() {
     ),
     'account picker': (const TransactionForm(), tap('tx-account')),
     'person picker': (const TransactionForm(), tap('tx-counterparty')),
+    // VP decision V1: Bank 1 / Bank 2 / Cash, member shown by default, hidden for a bank.
+    'payment method menu': (const TransactionForm(), tap('tx-source')),
+    'member picker (shown by default)': (
+      const TransactionForm(),
+      tap('tx-member'),
+    ),
+    'form with a bank chosen (member hidden)': (
+      const TransactionForm(),
+      steps([tap('tx-source'), (t) => tapVisible(t, find.text('Bank 2'))]),
+    ),
+    'form with Cash chosen (member optional)': (
+      const TransactionForm(),
+      steps([tap('tx-source'), (t) => tapVisible(t, find.text('Cash'))]),
+    ),
     'member positions sheet': (const TreasuryScreen(), tap('people-held')),
     'location picker': (
       const MovementFormScreen(kind: OperationKind.transfer),

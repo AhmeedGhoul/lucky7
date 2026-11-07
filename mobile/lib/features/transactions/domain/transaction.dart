@@ -47,6 +47,40 @@ enum PaymentSource {
   bool get needsMember => !isTreasury;
 }
 
+/// What the form offers (VP decision V1): Bank 1 / Bank 2 / Cash plus an optional member.
+/// The backend stores a [PaymentSource]; [sourceFor] mirrors its `sourceFromMethod`
+/// (gap analysis §3, decision A14) so the form can preview the money impact.
+enum PaymentMethod {
+  bank1('BANK_1'),
+  bank2('BANK_2'),
+  cash('CASH');
+
+  const PaymentMethod(this.apiValue);
+  final String apiValue;
+
+  bool get isBank => this != cash;
+
+  /// Every non-bank source (Petty Cash and the member sources) shows as Cash.
+  static PaymentMethod? fromSource(PaymentSource? s) => switch (s) {
+    null => null,
+    PaymentSource.bank1 => bank1,
+    PaymentSource.bank2 => bank2,
+    _ => cash,
+  };
+
+  /// Cash with a member: income -> member holds it; expense -> the member's own money (A14).
+  PaymentSource sourceFor(TxType type, {required bool hasMember}) =>
+      switch (this) {
+        bank1 => PaymentSource.bank1,
+        bank2 => PaymentSource.bank2,
+        cash when !hasMember => PaymentSource.pettyCash,
+        cash =>
+          type == TxType.income
+              ? PaymentSource.memberHeld
+              : PaymentSource.personalFunds,
+      };
+}
+
 class PersonRef {
   const PersonRef({required this.id, required this.fullName, this.isMember});
   factory PersonRef.fromJson(Map<String, dynamic> j) => PersonRef(

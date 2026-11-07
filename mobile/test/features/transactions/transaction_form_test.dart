@@ -68,71 +68,175 @@ void main() {
       expect(find.text('Farid FM'), findsOneWidget);
     });
 
-    testWidgets('people fields switch with the type (§4.2)', (tester) async {
-      await pump(tester, const TransactionForm());
-      expect(find.text('Who paid'), findsOneWidget);
-      expect(find.text('Recipient / supplier'), findsNothing);
-      expect(find.text('Member who received it'), findsNothing);
-
-      await chooseSource(tester, 'Collected by a member');
-      expect(find.text('Member who received it'), findsOneWidget);
-
-      await tester.tap(find.text('Expense'));
-      await tester.pumpAndSettle();
-      expect(find.text('Recipient / supplier'), findsOneWidget);
-      expect(find.text('Who paid'), findsNothing);
-      // The source was kept (allowed for Expense too), so the member field follows it.
-      expect(find.text('Member who paid'), findsOneWidget);
-      expect(find.text('Member who received it'), findsNothing);
-
-      await chooseSource(tester, 'Bank 1');
-      expect(find.text('Member who paid'), findsNothing);
-    });
-
-    testWidgets('expense offers the member sources of decision D2', (
-      tester,
-    ) async {
-      await pump(tester, const TransactionForm(), features: Features.all);
-      await tester.tap(find.text('Expense'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('tx-source')));
-      await tester.pumpAndSettle();
-      for (final s in [
-        'Bank 1',
-        'Bank 2',
-        'Petty Cash',
-        'Paid personally by a member',
-        'From money a member holds',
-        "From a member's advance",
-      ]) {
-        expect(find.text(s), findsWidgets, reason: s);
-      }
-    });
-
     testWidgets(
-      'advances hidden (VP decision V3): no "Member advance" source',
+      'people fields switch with the type (§4.2); member shown by default',
       (tester) async {
         await pump(tester, const TransactionForm());
+        expect(find.text('Who paid'), findsOneWidget);
+        expect(find.text('Recipient / supplier'), findsNothing);
+        // No method chosen yet: the member field shows, optional (VP decision V1).
+        expect(find.text('Collected by member'), findsOneWidget);
+        expect(find.text('Optional'), findsOneWidget);
+
         await tester.tap(find.text('Expense'));
+        await tester.pumpAndSettle();
+        expect(find.text('Recipient / supplier'), findsOneWidget);
+        expect(find.text('Who paid'), findsNothing);
+        expect(find.text('Paid by member'), findsOneWidget);
+        expect(find.text('Collected by member'), findsNothing);
+
+        await chooseSource(tester, 'Cash');
+        expect(find.text('Paid by member'), findsOneWidget);
+        await chooseSource(tester, 'Bank 1');
+        expect(find.text('Paid by member'), findsNothing);
+        await chooseSource(tester, 'Bank 2');
+        expect(find.byKey(const Key('tx-member')), findsNothing);
+      },
+    );
+
+    testWidgets('the payment method offers only Bank 1 / Bank 2 / Cash', (
+      tester,
+    ) async {
+      // Even with every hidden feature on, the old member sources are gone from the form.
+      await pump(tester, const TransactionForm(), features: Features.all);
+      for (final type in ['Income', 'Expense']) {
+        await tester.tap(find.text(type));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('tx-source')));
         await tester.pumpAndSettle();
-        expect(find.text('Paid personally by a member'), findsWidgets);
-        expect(find.text("From a member's advance"), findsNothing);
-      },
-    );
+        for (final s in ['Bank 1', 'Bank 2', 'Cash']) {
+          expect(find.text(s), findsWidgets, reason: '$type: $s');
+        }
+        for (final s in [
+          'Petty Cash',
+          'Paid personally by a member',
+          'From money a member holds',
+          "From a member's advance",
+          'Collected by a member',
+        ]) {
+          expect(find.text(s), findsNothing, reason: '$type: $s');
+        }
+        await tester.tap(find.text('Cash').last);
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('description comes right after Amount and Account (R2)', (
+      tester,
+    ) async {
+      await pump(tester, const TransactionForm());
+      double y(String key) => tester.getTopLeft(find.byKey(Key(key))).dy;
+      expect(y('tx-description'), greaterThan(y('tx-account')));
+      expect(y('tx-account'), greaterThan(y('tx-amount')));
+      expect(y('tx-description'), lessThan(y('tx-source')));
+      expect(y('tx-description'), lessThan(y('tx-counterparty')));
+    });
+
+    testWidgets('a Cash prefill fills the member; choosing a bank clears it', (
+      tester,
+    ) async {
+      const amira = PersonRef(
+        id: 'p2',
+        fullName: 'Amira Ben Salah',
+        isMember: true,
+      );
+      await pump(tester, const TransactionForm(person: amira));
+      await tester.tap(find.text('Expense'));
+      await tester.pumpAndSettle();
+      await chooseSource(tester, 'Cash');
+      // Payee and member are both prefilled with the LC member.
+      expect(find.text('Amira Ben Salah'), findsNWidgets(2));
+      await chooseSource(tester, 'Bank 1');
+      expect(find.text('Amira Ben Salah'), findsOneWidget);
+      await chooseSource(tester, 'Cash');
+      expect(find.text('Amira Ben Salah'), findsNWidgets(2));
+    });
+  });
+
+  group('payment method payload (VP decision V1)', () {
+    Future<Map<String, dynamic>> save(
+      WidgetTester tester,
+      FakeTransactionsApi api,
+    ) async {
+      await tester.tap(find.byKey(const Key('tx-save')));
+      await tester.pumpAndSettle();
+      return api.writes.last;
+    }
 
     testWidgets(
-      'advances hidden: editing an old "Member advance" record keeps it',
+      'Cash with a member sends paymentMethod + member, no paymentSource',
       (tester) async {
-        final old = Transaction.fromJson(
-          txJson(paymentSource: 'MEMBER_ADVANCE', member: 'Ali Member'),
-        );
-        await pump(tester, TransactionForm(initial: old));
-        expect(find.text("From a member's advance"), findsWidgets);
+        final t = Transaction.fromJson(txJson(paymentSource: 'PETTY_CASH'));
+        final api = await pump(tester, TransactionForm(initial: t));
+        expect(find.text('Cash'), findsOneWidget);
+        expect(find.text('Paid by member'), findsOneWidget);
+        final body = await save(tester, api);
+        expect(body['paymentMethod'], 'CASH');
+        expect(body.containsKey('paymentSource'), isFalse);
+        expect(body['paidByMemberId'], isNull); // optional: none chosen
       },
     );
 
+    testWidgets('choosing a bank on a Cash + member draft clears the member', (
+      tester,
+    ) async {
+      final t = Transaction.fromJson(
+        txJson(paymentSource: 'PERSONAL_FUNDS', member: 'Ali Member'),
+      );
+      final api = await pump(tester, TransactionForm(initial: t));
+      expect(find.text('Ali Member'), findsOneWidget);
+      await chooseSource(tester, 'Bank 2');
+      expect(find.text('Ali Member'), findsNothing);
+      final body = await save(tester, api);
+      expect(body['paymentMethod'], 'BANK_2');
+      expect(body['paidByMemberId'], isNull);
+    });
+
+    testWidgets('a member with no method yet is kept on a Draft', (
+      tester,
+    ) async {
+      final t = Transaction.fromJson(
+        txJson(paymentSource: null, member: 'Ali Member'),
+      );
+      final api = await pump(tester, TransactionForm(initial: t));
+      final body = await save(tester, api);
+      expect(body['paymentMethod'], isNull);
+      expect(body['paidByMemberId'], 'm1');
+    });
+
+    for (final legacy in ['MEMBER_ADVANCE', 'MEMBER_HELD']) {
+      testWidgets('an old $legacy expense saved untouched keeps its source', (
+        tester,
+      ) async {
+        final t = Transaction.fromJson(
+          txJson(paymentSource: legacy, member: 'Ali Member'),
+        );
+        final api = await pump(tester, TransactionForm(initial: t));
+        expect(find.text('Cash'), findsOneWidget);
+        expect(find.text('Ali Member'), findsOneWidget);
+        final body = await save(tester, api);
+        expect(body.containsKey('paymentMethod'), isFalse);
+        expect(body.containsKey('paymentSource'), isFalse);
+        expect(body.containsKey('paidByMemberId'), isFalse);
+      });
+
+      testWidgets(
+        'an old $legacy expense switched to Cash follows the new mapping',
+        (tester) async {
+          final t = Transaction.fromJson(
+            txJson(paymentSource: legacy, member: 'Ali Member'),
+          );
+          final api = await pump(tester, TransactionForm(initial: t));
+          await chooseSource(tester, 'Cash');
+          final body = await save(tester, api);
+          expect(body['paymentMethod'], 'CASH');
+          expect(body['paidByMemberId'], 'm1'); // -> PERSONAL_FUNDS (A14)
+        },
+      );
+    }
+  });
+
+  group('new transaction form (rules)', () {
     testWidgets('responsible user is read-only for a Finance Manager', (
       tester,
     ) async {

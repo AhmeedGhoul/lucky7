@@ -47,6 +47,48 @@ export function sourceNeedsMember(source: S | null | undefined): boolean {
   return source != null && !TREASURY_SOURCES.has(source);
 }
 
+/**
+ * The three payment methods the form offers (VP decision V1, gap analysis §3).
+ * Not stored: the method plus an optional member is mapped onto a PaymentSource.
+ */
+export const PAYMENT_METHODS = ['BANK_1', 'BANK_2', 'CASH'] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+/**
+ * Method + optional member -> PaymentSource (gap analysis §3, decision A14).
+ * - Bank 1 / Bank 2 -> that bank (a member is not allowed).
+ * - Cash, no member -> Petty Cash.
+ * - Cash + member: income -> MEMBER_HELD (the member holds the LC's money);
+ *   expense -> PERSONAL_FUNDS (always the member's own money, so the LC owes them).
+ * Refunds use the same mapping; posting swaps the sides.
+ * Returns null when no method is chosen yet (Draft). Throws on a bank with a member.
+ */
+export function sourceFromMethod(
+  type: T,
+  method: PaymentMethod | null,
+  memberId: string | null,
+): S | null {
+  if (method === null) return null;
+  if (method === 'BANK_1' || method === 'BANK_2') {
+    if (memberId) {
+      throw new Error(
+        `A ${method === 'BANK_1' ? 'Bank 1' : 'Bank 2'} payment has no member`,
+      );
+    }
+    return method === 'BANK_1' ? S.BANK_1 : S.BANK_2;
+  }
+  if (!memberId) return S.PETTY_CASH;
+  return type === T.INCOME ? S.MEMBER_HELD : S.PERSONAL_FUNDS;
+}
+
+/** PaymentSource -> the method shown in the form. Every non-bank source is Cash. */
+export function methodFromSource(source: S | null): PaymentMethod | null {
+  if (source === null) return null;
+  if (source === S.BANK_1) return 'BANK_1';
+  if (source === S.BANK_2) return 'BANK_2';
+  return 'CASH';
+}
+
 export function isRefundAccount(classification: C): boolean {
   return classification === C.CONTRA_REVENUE;
 }
@@ -90,7 +132,12 @@ export function checkTransactionRules(input: RuleCheckInput): string[] {
 
   const memberField =
     input.type === T.INCOME ? 'receivedByMemberId' : 'paidByMemberId';
-  if (input.memberId && !sourceNeedsMember(input.paymentSource)) {
+  // A member with no source yet is fine on a Draft (the form shows the member field by default).
+  if (
+    input.memberId &&
+    input.paymentSource &&
+    !sourceNeedsMember(input.paymentSource)
+  ) {
     problems.push(
       `${memberField} is only used with a member payment source (not ${input.paymentSource ?? 'none'})`,
     );

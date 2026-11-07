@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/config/features.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/widgets/app_segmented.dart';
@@ -92,11 +91,17 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
   late DateTime _date =
       widget.initial?.date ?? dayOf(ref.read(clockProvider)());
   late AccountRef? _account = widget.initial?.account;
-  late PaymentSource? _source = widget.initial?.paymentSource;
+  late PaymentMethod? _method = PaymentMethod.fromSource(
+    widget.initial?.paymentSource,
+  );
   late PersonRef? _counterparty = widget.initial?.counterparty ?? widget.person;
   late PersonRef? _member = widget.initial?.member;
 
-  /// The prefilled LC member, used when the payment source needs a member.
+  /// True once the user changes the method or the member. Until then an old record keeps
+  /// its stored source (see [_keepsLegacySource]).
+  bool _paymentTouched = false;
+
+  /// The prefilled LC member, filled in when the user picks Cash.
   PersonRef? get _prefillMember =>
       widget.person?.isMember == true ? widget.person : null;
   late RecordStatus _status = widget.initial?.status ?? RecordStatus.draft;
@@ -117,51 +122,57 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
     super.dispose();
   }
 
-  /// The sources offered for [type]. "Member advance" is hidden by VP decision V3, except
-  /// when editing a record that already uses it, so old records keep working.
-  List<PaymentSource> _sourcesFor(TxType type) {
-    final keepAdvance =
-        ref.read(featuresProvider).advances ||
-        widget.initial?.paymentSource == PaymentSource.memberAdvance;
-    return [
-      for (final s in PaymentSource.allowedFor(type))
-        if (s != PaymentSource.memberAdvance || keepAdvance) s,
-    ];
+  /// An old record whose source the three methods can't express (an expense from
+  /// member-held money, or a member advance). It keeps that source until the user changes
+  /// the method or the member, so saving it untouched never rewrites it.
+  bool get _keepsLegacySource {
+    final s = widget.initial?.paymentSource;
+    if (_paymentTouched || s == null) return false;
+    return s == PaymentSource.memberAdvance ||
+        (widget.initial!.type == TxType.expense &&
+            s == PaymentSource.memberHeld);
   }
+
+  /// The source the backend will store (it derives it the same way).
+  PaymentSource? get _source => _keepsLegacySource
+      ? widget.initial!.paymentSource
+      : _method?.sourceFor(_type, hasMember: _member != null);
+
+  /// The member field shows by default and hides only for a bank.
+  bool get _showMember => !(_method?.isBank ?? false);
 
   void _setType(TxType t) => setState(() {
     if (t == _type) return;
     _type = t;
     // The account list and the people fields depend on the type.
     _account = null;
-    if (_source != null && !_sourcesFor(t).contains(_source)) {
-      _source = null;
-    }
     _counterparty = widget.person;
     _member = null;
   });
 
-  void _setSource(PaymentSource? s) => setState(() {
-    _source = s;
-    if (s == null || !s.needsMember) {
-      _member = null;
-    } else {
+  void _setMethod(PaymentMethod? m) => setState(() {
+    _method = m;
+    _paymentTouched = true;
+    if (m?.isBank ?? false) {
+      _member = null; // a bank payment has no member
+    } else if (m == PaymentMethod.cash) {
       _member ??= _prefillMember;
     }
+  });
+
+  void _setMember(PersonRef? p) => setState(() {
+    _member = p;
+    _paymentTouched = true;
   });
 
   // Picker validation (the text fields use their own validators).
   String? get _accountError =>
       _submitted && _account == null ? context.l10n.txAccountRequired : null;
-  String? get _sourceError => _submitted && _done && _source == null
+  String? get _sourceError => _submitted && _done && _method == null
       ? context.l10n.txSourceRequired
       : null;
   String? get _counterpartyError => _submitted && _done && _counterparty == null
       ? context.l10n.txPersonRequired
-      : null;
-  String? get _memberError =>
-      _submitted && _done && (_source?.needsMember ?? false) && _member == null
-      ? context.l10n.txMemberRequired
       : null;
 
   bool get _pickersValid =>
@@ -184,9 +195,12 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
       'description': _description.text.trim().isEmpty
           ? null
           : _description.text.trim(),
-      'paymentSource': _source?.apiValue,
+      // The backend derives the payment source from the method and the member.
+      if (!_keepsLegacySource) ...{
+        'paymentMethod': _method?.apiValue,
+        income ? 'receivedByMemberId' : 'paidByMemberId': _member?.id,
+      },
       income ? 'payerId' : 'payeeId': _counterparty?.id,
-      income ? 'receivedByMemberId' : 'paidByMemberId': _member?.id,
       'status': _status.apiValue,
     };
     // Only VP Finance may change it; the backend refuses (and audits) anything else.
@@ -324,30 +338,33 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
                 },
               ),
               const SizedBox(height: Space.md),
-              // Rebuilt when the type or refund flag changes, so a cleared source shows as empty.
-              KeyedSubtree(
-                key: ValueKey((_type, _refund)),
-                child: DropdownButtonFormField<PaymentSource>(
-                  key: const Key('tx-source'),
-                  isExpanded: true,
-                  initialValue: _source,
-                  decoration: InputDecoration(
-                    labelText: l10n.sourceFieldLabel(_type, refund: _refund),
-                    errorText: _sourceError,
-                  ),
-                  items: [
-                    for (final s in _sourcesFor(_type))
-                      DropdownMenuItem(
-                        value: s,
-                        child: Text(
-                          l10n.sourceLabel(s, _type, refund: _refund),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                  onChanged: _setSource,
+              AppTextField(
+                key: const Key('tx-description'),
+                label: l10n.txDescription,
+                controller: _description,
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: Space.md),
+              DropdownButtonFormField<PaymentMethod>(
+                key: const Key('tx-source'),
+                isExpanded: true,
+                initialValue: _method,
+                decoration: InputDecoration(
+                  labelText: l10n.sourceFieldLabel(_type, refund: _refund),
+                  errorText: _sourceError,
                 ),
+                items: [
+                  for (final m in PaymentMethod.values)
+                    DropdownMenuItem(
+                      value: m,
+                      child: Text(
+                        l10n.methodLabel(m),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: _setMethod,
               ),
               const SizedBox(height: Space.md),
               _PickerField(
@@ -367,21 +384,22 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
                   if (p != null) setState(() => _counterparty = p);
                 },
               ),
-              if (_source?.needsMember ?? false) ...[
+              if (_showMember) ...[
                 const SizedBox(height: Space.md),
                 _PickerField(
                   key: const Key('tx-member'),
                   label: l10n.memberLabel(_type, refund: _refund),
                   value: _member?.fullName,
-                  error: _memberError,
+                  helper: l10n.txOptional,
                   icon: Icons.badge_outlined,
+                  onClear: _member == null ? null : () => _setMember(null),
                   onTap: () async {
                     final p = await pickPerson(
                       context,
                       title: l10n.memberLabel(_type, refund: _refund),
                       membersOnly: true,
                     );
-                    if (p != null) setState(() => _member = p);
+                    if (p != null) _setMember(p);
                   },
                 ),
               ],
@@ -425,13 +443,6 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
                         if (u != null) setState(() => _responsible = u);
                       }
                     : null,
-              ),
-              const SizedBox(height: Space.md),
-              AppTextField(
-                key: const Key('tx-description'),
-                label: l10n.txDescription,
-                controller: _description,
-                textInputAction: TextInputAction.done,
               ),
               const SizedBox(height: Space.md),
               _PickerField(

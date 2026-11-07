@@ -23,6 +23,13 @@ extension TxLabels on AppLocalizations {
         PaymentSource.memberAdvance => srcMemberAdvance,
       };
 
+  /// The three form choices (VP decision V1).
+  String methodLabel(PaymentMethod m) => switch (m) {
+    PaymentMethod.bank1 => srcBank1,
+    PaymentMethod.bank2 => srcBank2,
+    PaymentMethod.cash => srcCash,
+  };
+
   String sourceFieldLabel(TxType type, {required bool refund}) =>
       type == TxType.expense
       ? txPaymentSourceExpense
@@ -32,7 +39,7 @@ extension TxLabels on AppLocalizations {
   String counterpartyLabel(TxType type, {required bool refund}) =>
       type == TxType.expense ? txPayee : (refund ? txRefundedTo : txPayer);
 
-  /// Income: "Member who received it". Expense: "Member who paid".
+  /// Income: "Collected by member". Expense: "Paid by member" (VP decision V1).
   String memberLabel(TxType type, {required bool refund}) =>
       type == TxType.expense
       ? txPaidBy

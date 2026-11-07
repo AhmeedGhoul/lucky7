@@ -930,4 +930,113 @@ describe('Transaction book (e2e)', () => {
       await http().post('/transactions').send({}).expect(401);
     });
   });
+
+  describe('payment method Bank 1 / Bank 2 / Cash + optional member (VP decision V1)', () => {
+    it.each([
+      ['INCOME', 'BANK_1', false, 'BANK_1'],
+      ['INCOME', 'BANK_2', false, 'BANK_2'],
+      ['INCOME', 'CASH', false, 'PETTY_CASH'],
+      ['INCOME', 'CASH', true, 'MEMBER_HELD'],
+      ['EXPENSE', 'BANK_1', false, 'BANK_1'],
+      ['EXPENSE', 'BANK_2', false, 'BANK_2'],
+      ['EXPENSE', 'CASH', false, 'PETTY_CASH'],
+      ['EXPENSE', 'CASH', true, 'PERSONAL_FUNDS'],
+    ] as const)(
+      '%s via %s (member: %s) is stored as %s and posts once',
+      async (type, method, withMember, source) => {
+        const member = withMember ? await data.member() : null;
+        const memberField =
+          type === 'INCOME' ? 'receivedByMemberId' : 'paidByMemberId';
+        const make = type === 'INCOME' ? doneIncome : doneExpense;
+        const tx = await make({
+          paymentSource: undefined,
+          paymentMethod: method,
+          ...(member ? { [memberField]: member.id } : {}),
+        });
+        expect(tx.paymentSource).toBe(source);
+        expect(tx.paymentMethod).toBe(method);
+        expect(await entriesFor(tx.id as string)).toBe(1);
+      },
+    );
+
+    it('a bank sent with a member is rejected; both method and source together are rejected', async () => {
+      const member = await data.member();
+      await create({
+        type: 'INCOME',
+        amount: '1',
+        accountId: acc[IGTA_FEE],
+        paymentMethod: 'BANK_1',
+        receivedByMemberId: member.id,
+      }).expect(400);
+      await create({
+        type: 'INCOME',
+        amount: '1',
+        accountId: acc[IGTA_FEE],
+        paymentMethod: 'CASH',
+        paymentSource: 'PETTY_CASH',
+      }).expect(400);
+    });
+
+    it('a Draft may have a member and no method; choosing a bank later clears the member', async () => {
+      const member = await data.member();
+      const draft = await createOk({
+        type: 'EXPENSE',
+        amount: '5',
+        accountId: acc[OFFICE],
+        paidByMemberId: member.id,
+      });
+      expect(draft.paymentSource).toBeNull();
+      const updated = (
+        await patch(draft.id as string, { paymentMethod: 'BANK_1' }).expect(200)
+      ).body as Body;
+      expect(updated.paymentSource).toBe('BANK_1');
+      expect(updated.paidBy).toBeNull();
+    });
+
+    it('a Done record needs a method', async () => {
+      const supplier = await data.other('Supplier');
+      await create({
+        type: 'EXPENSE',
+        amount: '5',
+        accountId: acc[OFFICE],
+        payeeId: supplier.id,
+        status: 'DONE',
+      }).expect(400);
+    });
+
+    it('old MEMBER_HELD expense and MEMBER_ADVANCE records still show as Cash and can be reversed', async () => {
+      const member = await data.member();
+      // Give the member LC money to spend (held funds) and an advance.
+      await doneIncome({
+        amount: '50',
+        paymentSource: 'MEMBER_HELD',
+        receivedByMemberId: member.id,
+      });
+      await http()
+        .post('/treasury/advances')
+        .set(fm.auth)
+        .send({ memberId: member.id, fromLocation: 'BANK_1', amount: '30' })
+        .expect(201);
+      const before = await snapshot(member.id);
+      for (const [source, amount] of [
+        ['MEMBER_HELD', '20'],
+        ['MEMBER_ADVANCE', '10'],
+      ]) {
+        const tx = await doneExpense({
+          amount,
+          paymentSource: source,
+          paidByMemberId: member.id,
+        });
+        expect(tx.paymentSource).toBe(source);
+        expect(tx.paymentMethod).toBe('CASH');
+        await http()
+          .post(`/transactions/${tx.id as string}/reverse`)
+          .set(fm.auth)
+          .send({ reason: 'Old record corrected' })
+          .expect(200);
+        expect(await entriesFor(tx.id as string)).toBe(2);
+      }
+      expect(delta(before, await snapshot(member.id))).toEqual(NO_CHANGE);
+    });
+  });
 });

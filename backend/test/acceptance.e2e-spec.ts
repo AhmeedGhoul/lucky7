@@ -287,6 +287,8 @@ describe('Spec §18 acceptance table', () => {
     'Pending reminder → Does not enter cash-flow forecast automatically  [waits for: Cash-flow forecast module]',
   );
 
+  // Rows 8–12 send paymentMethod (Bank 1 / Bank 2 / Cash + optional member), as the app does
+  // since VP decision V1. The server derives the PaymentSource; the ledger rules are unchanged.
   it('Done income directly to Bank 1 → Revenue increases once; Bank 1 increases once', async () => {
     const payer = await person('OTHER', 'Payer');
     let id = '';
@@ -296,7 +298,7 @@ describe('Spec §18 acceptance table', () => {
           type: 'INCOME',
           amount: '150',
           accountId: acc[IGTA_FEE],
-          paymentSource: 'BANK_1',
+          paymentMethod: 'BANK_1',
           payerId: payer.id,
           status: 'DONE',
         });
@@ -319,7 +321,7 @@ describe('Spec §18 acceptance table', () => {
           type: 'EXPENSE',
           amount: '100',
           accountId: acc[OFFICE],
-          paymentSource: 'BANK_2',
+          paymentMethod: 'BANK_2',
           payeeId: supplier.id,
           status: 'DONE',
         }),
@@ -335,7 +337,7 @@ describe('Spec §18 acceptance table', () => {
           type: 'EXPENSE',
           amount: '35.500',
           accountId: acc[OFFICE],
-          paymentSource: 'PETTY_CASH',
+          paymentMethod: 'CASH',
           payeeId: supplier.id,
           status: 'DONE',
         }),
@@ -357,12 +359,13 @@ describe('Spec §18 acceptance table', () => {
           type: 'EXPENSE',
           amount: '100',
           accountId: acc[OFFICE],
-          paymentSource: 'PERSONAL_FUNDS',
+          paymentMethod: 'CASH', // + member -> PERSONAL_FUNDS (A14)
           paidByMemberId: sara.id,
           payeeId: supplier.id,
           status: 'DONE',
         });
         saraExpenseId = tx.id as string;
+        expect(tx.paymentSource).toBe('PERSONAL_FUNDS');
       },
       { expenses: '100.000', owedByLc: '100.000' },
       sara.id,
@@ -393,7 +396,7 @@ describe('Spec §18 acceptance table', () => {
           type: 'INCOME',
           amount: '150',
           accountId: acc[IGTA_FEE],
-          paymentSource: 'MEMBER_HELD',
+          paymentMethod: 'CASH', // + member -> MEMBER_HELD
           receivedByMemberId: ali.id,
           payerId: payer.id,
           status: 'DONE',

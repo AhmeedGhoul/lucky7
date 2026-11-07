@@ -293,6 +293,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get srcPettyCash => 'Petty Cash';
 
   @override
+  String get srcCash => 'Cash';
+
+  @override
+  String get txOptional => 'Optional';
+
+  @override
   String get srcCollectedByMember => 'Collected by a member';
 
   @override
@@ -314,13 +320,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txRefundedTo => 'Refunded to';
 
   @override
-  String get txReceivedBy => 'Member who received it';
+  String get txReceivedBy => 'Collected by member';
 
   @override
   String get txPayee => 'Recipient / supplier';
 
   @override
-  String get txPaidBy => 'Member who paid';
+  String get txPaidBy => 'Paid by member';
 
   @override
   String get txMemberRefundedFrom => 'Member who paid the refund';

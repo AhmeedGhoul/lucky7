@@ -50,7 +50,13 @@ hides them through `mobile/lib/core/config/features.dart`.
 ### V1. Payment method instead of payment source (C1, R1/R10)
 The form offers Bank 1 / Bank 2 / Cash plus an optional member. The backend turns it into the existing
 `PaymentSource` with one pure mapping (gap analysis §3). The ledger and §18 rows 4, 5, 11 and 13 do not change.
-Planned for phase P2.
+Done in phase P2 (2026-11-07):
+- `sourceFromMethod` in `backend/src/transactions/transaction-rules.ts`; Cash + member on an expense is
+  always `PERSONAL_FUNDS` (A14). The API accepts `paymentMethod` or the old `paymentSource`, never both, and
+  returns `paymentMethod` on every record.
+- A Draft may name a member before a method is chosen. A method is required only for Done.
+- Old records (an expense from `MEMBER_HELD`, or `MEMBER_ADVANCE`) show as Cash, keep their source when
+  saved untouched, and can still be reversed. Changing their method or member applies the new mapping.
 
 ### V2. No Reconcile in the app (C2, R4)
 Flag `reconciliation` is off. The Reconcile actions, routes and attention row are hidden. The backend and

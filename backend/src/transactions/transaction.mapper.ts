@@ -1,6 +1,10 @@
 import { Prisma, TransactionType } from '@prisma/client';
 import { formatDateOnly } from '../common/dates';
-import { isRefundAccount } from './transaction-rules';
+import {
+  isRefundAccount,
+  methodFromSource,
+  PaymentMethod,
+} from './transaction-rules';
 
 /** The relations every transaction response needs. */
 export const transactionInclude = {
@@ -27,6 +31,8 @@ interface BaseView {
   account: TransactionRow['account'];
   description: string | null;
   paymentSource: TransactionRow['paymentSource'];
+  /** Bank 1 / Bank 2 / Cash, derived from paymentSource (VP decision V1). */
+  paymentMethod: PaymentMethod | null;
   status: TransactionRow['status'];
   responsibleUser: TransactionRow['responsibleUser'];
   hasProof: boolean;
@@ -60,6 +66,7 @@ export function toTransactionView(row: TransactionRow): TransactionView {
     account: row.account,
     description: row.description,
     paymentSource: row.paymentSource,
+    paymentMethod: methodFromSource(row.paymentSource),
     status: row.status,
     responsibleUser: row.responsibleUser,
     hasProof: row._count.attachments > 0,

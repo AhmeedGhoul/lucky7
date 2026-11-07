@@ -622,6 +622,18 @@ abstract class AppLocalizations {
   /// **'Petty Cash'**
   String get srcPettyCash;
 
+  /// No description provided for @srcCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get srcCash;
+
+  /// No description provided for @txOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get txOptional;
+
   /// No description provided for @srcCollectedByMember.
   ///
   /// In en, this message translates to:
@@ -667,7 +679,7 @@ abstract class AppLocalizations {
   /// No description provided for @txReceivedBy.
   ///
   /// In en, this message translates to:
-  /// **'Member who received it'**
+  /// **'Collected by member'**
   String get txReceivedBy;
 
   /// No description provided for @txPayee.
@@ -679,7 +691,7 @@ abstract class AppLocalizations {
   /// No description provided for @txPaidBy.
   ///
   /// In en, this message translates to:
-  /// **'Member who paid'**
+  /// **'Paid by member'**
   String get txPaidBy;
 
   /// No description provided for @txMemberRefundedFrom.

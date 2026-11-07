@@ -15,6 +15,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { IsDateOnly, IsMoney } from '../../common/validators';
+import { PAYMENT_METHODS, PaymentMethod } from '../transaction-rules';
 
 /** Statuses a client may set. VOIDED is only reached through POST /transactions/:id/reverse. */
 export const SETTABLE_STATUSES = [
@@ -50,6 +51,15 @@ class TransactionFieldsDto {
   @ValidateIf((_, v) => v !== null)
   @IsEnum(PaymentSource)
   paymentSource?: PaymentSource | null;
+
+  /**
+   * Bank 1 / Bank 2 / Cash (VP decision V1). The server derives paymentSource from it and the
+   * member field (sourceFromMethod). Send either paymentMethod or paymentSource, not both.
+   */
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsIn(PAYMENT_METHODS)
+  paymentMethod?: PaymentMethod | null;
 
   @IsOptional()
   @ValidateIf((_, v) => v !== null)
