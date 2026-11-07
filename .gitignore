@@ -13,3 +13,7 @@ coverage/
 .idea/
 .vscode/
 .DS_Store
+
+# Safety net: never commit raw VP docs with secrets
+docs/Task2.txt
+*-ORIGINAL.txt

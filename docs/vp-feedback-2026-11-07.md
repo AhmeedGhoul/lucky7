@@ -69,7 +69,7 @@ The API requires an authorization token to access AIESEC GIS data.
 
 In Postman or Google Apps Script, configure the following header:
 
-`Authorization: 0l-1nsM8vPptlNTIzkcascU46vg0gowP0-ytL59-q1Q`
+Authorization: <EXPA_API_TOKEN from backend/.env>
 
 The token must be stored securely. It should not be shared publicly or hardcoded in documentation.
 

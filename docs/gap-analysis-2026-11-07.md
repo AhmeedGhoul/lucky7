@@ -1,6 +1,6 @@
 # Gap analysis — VP Finance feedback (2026-11-07)
 
-Source: `docs/Task2.txt` (the VP's notes plus the "GIS integration" document, sections 1–10).
+Source: `docs/vp-feedback-2026-11-07.md` (the VP's notes plus the "GIS integration" document, sections 1–10).
 Rule: the VP is the client. Where the VP's requirements conflict with `docs/spec.pdf` v5.0, the VP's requirements win. The VP's logic is not changed here, only mapped onto the code.
 This is a report. No code was changed.
 
