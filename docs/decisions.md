@@ -34,6 +34,49 @@ zero: find the cause, record the real transaction and reverse the correction.
 Each location's "opening balance already set" flag comes from `GET /treasury/balances`
 (`openingBalanceSet`), and the per-person lists from `GET /treasury/member-positions`.
 
+### D6. Leaked GIS token (decided 2026-11-07)
+The GIS (EXPA) API token was briefly pushed to the private repository (commits `997e8d4`, `0bc0f71`).
+We keep using it during development, and it **must be rotated before release** (blocking item in
+`docs/code-review.md` §0, together with an optional history rewrite). The token lives only in `backend/.env`,
+is read through env validation, and is never printed or logged.
+
+## VP decisions
+
+Decided by the VP Finance on 2026-11-07 (`docs/vp-feedback-2026-11-07.md`, mapped in
+`docs/gap-analysis-2026-11-07.md` §2). Where they conflict with the spec, the VP wins. Hidden features
+stay in the backend (endpoints live and role-protected) and their §18 tests stay green; the mobile app
+hides them through `mobile/lib/core/config/features.dart`.
+
+### V1. Payment method instead of payment source (C1, R1/R10)
+The form offers Bank 1 / Bank 2 / Cash plus an optional member. The backend turns it into the existing
+`PaymentSource` with one pure mapping (gap analysis §3). The ledger and §18 rows 4, 5, 11 and 13 do not change.
+Planned for phase P2.
+
+### V2. No Reconcile in the app (C2, R4)
+Flag `reconciliation` is off. The Reconcile actions, routes and attention row are hidden. The backend and
+§18 row 18 are kept.
+
+### V3. No Advance / Settle advance in the app (C3, R5)
+Flag `advances` is off. "Advance" and the "Member advance" payment source are hidden. "Return advance" and the
+advances card stay visible while any advance balance is above zero, so existing advances can be closed.
+The backend and §18 row 17 are kept.
+
+### V4. No Petty Cash in deposits and withdrawals (C4, R6/R7)
+Flag `pettyCashDepositWithdrawal` is off: deposits and withdrawals only offer Bank 1 / Bank 2. The backend
+rejects `location = PETTY_CASH` for a deposit or withdrawal unless `TREASURY_PETTY_CASH_DEPOSITS_ENABLED=true`.
+Transfers still move cash to and from Petty Cash (§18 row 16 holds).
+
+### V5. Exchange payments shown in Transactions (C5, R11) — to confirm (Q6 below)
+Exchange payments stay in their own records. The Transactions list shows them as read-only rows, and the
+P&L counts them once, through the journal.
+
+### V6. Exchange data from the GIS API (C7)
+This replaces A6 (CSV import). Provider: GIS GraphQL API (`EXPA_API_URL`, `EXPA_API_TOKEN`, `EXPA_LC_ID`,
+switched by `EXCHANGE_SYNC_ENABLED`). Stable ID: the Application ID. Fields as in VP §4.3/§5.3. This answers Q3.
+
+### V7. Real exchange figures on the dashboard (C9)
+The "coming soon" exchange tile (A10) shows real figures once phase P7 ships.
+
 ## Assumed, to confirm
 
 We build on these now so work is not blocked. Each one is configurable: if AIESEC answers
@@ -127,6 +170,18 @@ as "Coming soon" tiles with no numbers. "Income" on the dashboard is net revenue
 **Why:** those modules are not built yet; showing invented numbers would mislead.
 **Status:** Assumed, to confirm.
 
+### A11–A19. Defaults for the VP's exchange and receipt questions (assumed 2026-11-07)
+These answer gap-analysis questions (GA-Qn in `docs/gap-analysis-2026-11-07.md` §7). **Status: Assumed, to confirm.**
+- **A11 (GA-Q2) Partial payments:** allowed; the total paid can never be above the amount due.
+- **A12 (GA-Q3) Payment date:** entered by Finance, default today.
+- **A13 (GA-Q4) Contract status:** the Yes/No field is kept, optional.
+- **A14 (GA-Q7) "Paid by member":** always the member's own money (`PERSONAL_FUNDS`, so the LC owes them).
+- **A15 (GA-Q10) No Petty Cash in deposit/withdrawal:** this is intended. Transfers still move cash to and from Petty Cash (V4).
+- **A16 (GA-Q11) Theme:** an original board-game theme (no Monopoly/Hasbro elements), optional, not the default.
+- **A17 (GA-Q12) Receipts:** JPG, PNG or PDF, at most 10 MB per file.
+- **A18 (GA-Q13) Sync:** hourly; "Sync now" for VP_FINANCE only.
+- **A19 (GA-Q15) Participants:** linked to People as Other Persons.
+
 ## Open questions
 
 ### Q1. National Committee payments
@@ -139,4 +194,23 @@ What is an event? The field is not implemented until this is defined.
 ### Q3. Exchange API access (spec §19)
 Which provider and authentication (EXPA), the stable participant ID, and the exact field names for APD,
 realization, product and duration?
-→ Working assumption: see A6.
+→ **Answered by V6** (GIS GraphQL API, Application ID).
+
+### Q4 (GA-Q1). Amount due per category and duration
+Only iGTa/iGTe are known (250 / 320 / 350). What about iGV, oGV, oGTa and oGTe? (see A3)
+
+### Q5 (GA-Q5). Cancelled, withdrawn or rejected applications
+After APD or realization, does the obligation stay, become zero, or get flagged? What about money already paid (refund through D1)?
+
+### Q6 (GA-Q6). Exchange payments in the Transactions list
+Should they appear there (read-only), or only in Operations and the P&L? (V5 assumes read-only rows.)
+
+### Q7 (GA-Q8). Closing hidden features
+How should open reconciliations ("Under investigation") be closed now that Reconcile is hidden (V2)?
+How is a Petty Cash theft or shortage recorded now? (Existing advances can still be returned, V3.)
+
+### Q8 (GA-Q9). Withdrawal reasons
+What exact list of simplified withdrawal reasons? (Blocks phase P3.)
+
+### Q9 (GA-Q14). ICX participants without a Bardo payment
+Do ICX participants who paid another entity still get an obligation?

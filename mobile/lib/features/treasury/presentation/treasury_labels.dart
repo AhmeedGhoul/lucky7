@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/config/features.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/money/money.dart';
 import '../domain/operation.dart';
@@ -163,3 +164,8 @@ extension TreasuryLabels on AppLocalizations {
     ReconciliationStatus.resolvedNoLoss => recResolvedNoLoss,
   };
 }
+
+/// The advance-return action's label. With advances hidden (VP decision V3) it only closes
+/// open advances, so it reads "Return advance" instead of "Settle advance".
+String advanceReturnLabel(AppLocalizations l10n, Features f) =>
+    f.advances ? l10n.opAdvanceSettle : l10n.opReturnAdvance;

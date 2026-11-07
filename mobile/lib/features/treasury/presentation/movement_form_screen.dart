@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/features.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/money/money.dart';
@@ -232,9 +233,15 @@ class _MovementFormState extends ConsumerState<MovementFormScreen> {
     final l10n = context.l10n;
     final c = context.colors;
     const gap = SizedBox(height: Space.md);
+    final features = ref.watch(featuresProvider);
     final title = kind == OperationKind.advanceReturn
-        ? l10n.opAdvanceSettle
+        ? advanceReturnLabel(l10n, features)
         : l10n.operationTitle(kind);
+    // VP decision V4: deposits and withdrawals only touch the banks.
+    final pickable =
+        _isDepositOrWithdrawal && !features.pettyCashDepositWithdrawal
+        ? const [Location.bank1, Location.bank2]
+        : Location.values;
 
     Widget location({
       required Key key,
@@ -243,6 +250,7 @@ class _MovementFormState extends ConsumerState<MovementFormScreen> {
       required ValueChanged<Location> onPicked,
       Location? disabled,
       String? error,
+      List<Location> options = Location.values,
     }) => PickerField(
       key: key,
       label: label,
@@ -255,6 +263,7 @@ class _MovementFormState extends ConsumerState<MovementFormScreen> {
           title: label,
           disabled: disabled,
           balances: _balances,
+          options: options,
         );
         if (l != null) setState(() => onPicked(l));
       },
@@ -277,7 +286,8 @@ class _MovementFormState extends ConsumerState<MovementFormScreen> {
               ),
               gap,
               if (_isDepositOrWithdrawal) ...[_BookHint(), gap],
-              if (kind == OperationKind.advanceReturn) ...[
+              // Spending from an advance ("Member advance" source) is hidden by VP decision V3.
+              if (kind == OperationKind.advanceReturn && features.advances) ...[
                 NoticeBanner(
                   key: const Key('advance-expenses-hint'),
                   icon: Icons.receipt_long_outlined,
@@ -321,6 +331,7 @@ class _MovementFormState extends ConsumerState<MovementFormScreen> {
                       ? l10n.opLocationOut
                       : l10n.opLocationIn,
                   value: _location,
+                  options: pickable,
                   error: _required(_location == null, l10n.opLocationRequired),
                   onPicked: (l) {
                     _location = l;
@@ -357,6 +368,7 @@ class _MovementFormState extends ConsumerState<MovementFormScreen> {
                         : l10n.opCounterTo,
                     value: _counter,
                     disabled: _location,
+                    options: pickable,
                     error: _required(_counter == null, l10n.opLocationRequired),
                     onPicked: (l) => _counter = l,
                   ),

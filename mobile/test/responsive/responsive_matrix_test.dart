@@ -1,3 +1,4 @@
+import 'package:finbardo/core/config/features.dart';
 import 'package:decimal/decimal.dart';
 import 'package:finbardo/core/api/providers.dart';
 import 'package:finbardo/core/l10n/l10n.dart';
@@ -146,7 +147,9 @@ List<Override> overridesFor({
   FakeTreasuryApi? treasury,
   FakeReportsApi? reports,
   User user = vp,
+  Features features = const Features(),
 }) => [
+  featuresProvider.overrideWithValue(features),
   reportsApiProvider.overrideWithValue(reports ?? FakeReportsApi()),
   transactionsApiProvider.overrideWithValue(
     FakeTransactionsApi(
@@ -387,6 +390,43 @@ void main() {
     ),
   );
 
+  // VP decisions V2-V4: the default screens above run with the flags off (the VP's choice).
+  // These cover the other states: everything on, and no open advance.
+  for (final MapEntry(key: name, value: screen) in {
+    'Treasury (all features on)': const TreasuryScreen(),
+    'Dashboard (all features on)': const DashboardScreen(),
+    'Treasury location (all features on)': const LocationScreen(
+      location: Location.bank1,
+    ),
+    'operation form deposit (all features on)': const MovementFormScreen(
+      kind: OperationKind.deposit,
+    ),
+    'operation form advanceReturn (all features on)': const MovementFormScreen(
+      kind: OperationKind.advanceReturn,
+    ),
+  }.entries) {
+    testWidgets(
+      '$name: no overflow, no mid-word wrap (all sizes)',
+      (tester) => checkAllVariants(
+        tester,
+        name,
+        screen,
+        overrides: overridesFor(features: Features.all),
+      ),
+    );
+  }
+  testWidgets(
+    'Treasury (no open advance): no overflow, no mid-word wrap',
+    (tester) => checkAllVariants(
+      tester,
+      'Treasury (no open advance)',
+      const TreasuryScreen(),
+      overrides: overridesFor(
+        treasury: FakeTreasuryApi(balances: balancesJson(advances: '0.000')),
+      ),
+    ),
+  );
+
   // Bottom sheets, opened the way people open them.
   Future<void> Function(WidgetTester) tap(String key) =>
       (t) => tapVisible(t, find.byKey(Key(key)));
@@ -441,6 +481,14 @@ void main() {
     'location picker': (
       const MovementFormScreen(kind: OperationKind.transfer),
       tap('op-from'),
+    ),
+    'deposit location picker (banks only)': (
+      const MovementFormScreen(kind: OperationKind.deposit),
+      tap('op-location'),
+    ),
+    'withdrawal location picker (banks only)': (
+      const MovementFormScreen(kind: OperationKind.withdrawal),
+      tap('op-location'),
     ),
     'member with held funds picker': (
       const MovementFormScreen(kind: OperationKind.handover),

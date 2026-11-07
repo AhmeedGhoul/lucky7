@@ -44,4 +44,9 @@ The spec is `docs/spec.pdf` (v5.0). When the spec and code disagree, the spec wi
 - Never run `git commit`, `git push` or `git rebase`, and never create pull requests: the user does all git
   operations. When a step is done and tests pass, stop and give a suggested commit message
   (Conventional Commits format, with a short body) and the list of files changed.
+- Suggested commit messages must never contain `Co-Authored-By` or any other attribution line; the user
+  commits as themselves only.
+- Before suggesting any commit, check the changed and staged diff (`git diff`, `git diff --cached`, and
+  untracked files) for secrets: tokens, keys, passwords, long random strings, `.env` files. If any are found,
+  stop and report them instead of suggesting the commit.
 - Open questions about the spec are tracked in `docs/decisions.md` (decisions + open questions) — don't guess silently.

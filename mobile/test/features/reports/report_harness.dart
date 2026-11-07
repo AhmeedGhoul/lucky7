@@ -1,3 +1,4 @@
+import 'package:finbardo/core/config/features.dart';
 import 'package:finbardo/core/l10n/l10n.dart';
 import 'package:finbardo/core/theme/app_theme.dart';
 import 'package:finbardo/features/auth/domain/user.dart';
@@ -22,6 +23,7 @@ Future<ProviderContainer> pumpRouted(
   Widget child, {
   FakeReportsApi? api,
   User user = fm,
+  Features features = const Features(),
 }) async {
   // Tall screen: the whole page is built (ListView is lazy).
   tester.view.physicalSize = const Size(900, 4000);
@@ -34,6 +36,7 @@ Future<ProviderContainer> pumpRouted(
       currentUserProvider.overrideWithValue(user),
       isVpProvider.overrideWithValue(user.isVp),
       clockProvider.overrideWithValue(() => DateTime(2026, 11, 5, 10)),
+      featuresProvider.overrideWithValue(features),
     ],
   );
   addTearDown(container.dispose);

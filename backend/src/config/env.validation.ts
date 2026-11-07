@@ -1,13 +1,17 @@
 import 'reflect-metadata'; // class-transformer's @Type() needs it; Nest loads it too, but tests may not
-import { plainToInstance, Type } from 'class-transformer';
+import { inspect } from 'node:util';
+import { plainToInstance, Transform, Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
   IsString,
+  IsUrl,
   Max,
   Min,
   MinLength,
+  ValidateIf,
   validateSync,
 } from 'class-validator';
 
@@ -80,6 +84,77 @@ export class EnvironmentVariables {
   @Min(0)
   @Max(5)
   TRUST_PROXY: number = 0;
+
+  // ── GIS (EXPA) exchange sync. Optional while the sync is off (VP decision V6). ──
+
+  /** Turns the GIS exchange sync on. The EXPA_* variables below are required only when it is on. */
+  @IsOptional()
+  @Transform(({ value }) => parseBool(value))
+  @IsBoolean({ message: 'EXCHANGE_SYNC_ENABLED must be true or false' })
+  EXCHANGE_SYNC_ENABLED: boolean = false;
+
+  @ValidateIf(needsExpa('EXPA_API_URL'))
+  @IsUrl(
+    { require_tld: false, require_protocol: true },
+    {
+      message:
+        'EXPA_API_URL must be a URL (required when EXCHANGE_SYNC_ENABLED=true)',
+    },
+  )
+  EXPA_API_URL?: string;
+
+  /** Secret. Never printed: messages name the variable only, and toJSON/inspect mask it. */
+  @ValidateIf(needsExpa('EXPA_API_TOKEN'))
+  @IsString({
+    message: 'EXPA_API_TOKEN is required when EXCHANGE_SYNC_ENABLED=true',
+  })
+  @MinLength(20, { message: 'EXPA_API_TOKEN looks too short' })
+  EXPA_API_TOKEN?: string;
+
+  @ValidateIf(needsExpa('EXPA_LC_ID'))
+  @Type(() => Number)
+  @IsInt({
+    message:
+      'EXPA_LC_ID must be a whole number (required when EXCHANGE_SYNC_ENABLED=true)',
+  })
+  @Min(1, { message: 'EXPA_LC_ID must be at least 1' })
+  EXPA_LC_ID?: number;
+
+  /**
+   * Allows Petty Cash as the location of a deposit or withdrawal. Off by VP decision V4:
+   * cash moves to and from Petty Cash only through transfers.
+   */
+  @IsOptional()
+  @Transform(({ value }) => parseBool(value))
+  @IsBoolean({
+    message: 'TREASURY_PETTY_CASH_DEPOSITS_ENABLED must be true or false',
+  })
+  TREASURY_PETTY_CASH_DEPOSITS_ENABLED: boolean = false;
+
+  /** Masks secrets so logging or serialising the config never prints them. */
+  toJSON(): Record<string, unknown> {
+    const copy = { ...this } as Record<string, unknown>;
+    if (copy.EXPA_API_TOKEN !== undefined) copy.EXPA_API_TOKEN = '***';
+    return copy;
+  }
+
+  [inspect.custom](): Record<string, unknown> {
+    return this.toJSON();
+  }
+}
+
+/** Reads "true"/"false" from .env. Anything else is left as is, so @IsBoolean rejects it. */
+function parseBool(value: unknown): unknown {
+  if (value === 'true' || value === true) return true;
+  if (value === 'false' || value === false) return false;
+  return value;
+}
+
+/** An EXPA variable is checked when the sync is on, or whenever it is set. */
+function needsExpa(key: keyof EnvironmentVariables) {
+  return (env: EnvironmentVariables) =>
+    env.EXCHANGE_SYNC_ENABLED === true ||
+    (env[key] !== undefined && env[key] !== '');
 }
 
 /** The placeholder shipped in .env.example: must never sign tokens in production. */

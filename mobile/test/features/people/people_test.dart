@@ -1,3 +1,4 @@
+import 'package:finbardo/features/treasury/presentation/treasury_screen.dart';
 import 'package:finbardo/core/l10n/l10n.dart';
 import 'package:finbardo/core/router/app_router.dart';
 import 'package:finbardo/core/router/routes.dart';
@@ -348,15 +349,39 @@ void main() {
       expect(find.text('Hamza Gharbi'), findsWidgets);
     });
 
-    testWidgets('Settle advance', (t) async {
-      await pumpRouter(t, Routes.person('p-hamza'));
-      await tapKey(t, 'action-settle-advance');
-      final form = t.widget<MovementFormScreen>(
-        find.byType(MovementFormScreen),
-      );
-      expect(form.kind.name, 'advanceReturn');
-      expect(form.person?.id, 'p-hamza');
-    });
+    testWidgets(
+      'Return advance (VP decision V3: still offered for open advances)',
+      (t) async {
+        await pumpRouter(t, Routes.person('p-hamza'));
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('action-settle-advance')),
+            matching: find.text('Return advance'),
+          ),
+          findsOneWidget,
+        );
+        await tapKey(t, 'action-settle-advance');
+        final form = t.widget<MovementFormScreen>(
+          find.byType(MovementFormScreen),
+        );
+        expect(form.kind.name, 'advanceReturn');
+        expect(form.person?.id, 'p-hamza');
+      },
+    );
+
+    for (final route in [
+      Routes.reconciliations,
+      Routes.reconciliationNew,
+      Routes.treasuryOperation('advance'),
+    ]) {
+      testWidgets('hidden route $route redirects to Treasury (V2/V3)', (
+        t,
+      ) async {
+        await pumpRouter(t, route);
+        expect(find.byType(TreasuryScreen), findsOneWidget);
+        expect(find.byType(MovementFormScreen), findsNothing);
+      });
+    }
 
     testWidgets('Reimburse', (t) async {
       await pumpRouter(t, Routes.person('p-hamza'));

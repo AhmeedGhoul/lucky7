@@ -440,6 +440,7 @@ describe('Spec §18 acceptance table', () => {
     );
   });
 
+  // UI hidden by VP decision V3; ledger behaviour still guaranteed.
   it('Advance to member → Member-held advance increases; no expense until actual spending is recorded', async () => {
     const m = await person('LC_MEMBER', 'Advance member');
     const supplier = await person('OTHER', 'Advance supplier');
@@ -470,6 +471,7 @@ describe('Spec §18 acceptance table', () => {
     );
   });
 
+  // UI hidden by VP decision V2; ledger behaviour still guaranteed.
   it('Cash shortage 500 book / 450 counted → 50 TND loss appears under Cash Shortage / Theft and Petty Cash decreases by 50', async () => {
     // Bring Petty Cash to exactly 500 with P&L-neutral moves.
     const petty = new Prisma.Decimal(

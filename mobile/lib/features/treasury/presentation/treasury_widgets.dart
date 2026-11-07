@@ -202,6 +202,7 @@ Future<Location?> pickLocation(
   required String title,
   Location? disabled,
   Map<Location, Decimal>? balances,
+  List<Location> options = Location.values,
 }) => _sheet(context, (context) {
   final l10n = context.l10n;
   final c = context.colors;
@@ -213,7 +214,7 @@ Future<Location?> pickLocation(
         padding: const EdgeInsets.all(Space.md),
         child: SheetTitle(title),
       ),
-      for (final l in Location.values)
+      for (final l in options)
         ListTile(
           key: Key('pick-${l.apiValue}'),
           enabled: l != disabled,

@@ -625,6 +625,7 @@
   "opAdvance": "Advance",
   "opAdvanceReturn": "Advance return",
   "opAdvanceSettle": "Settle advance",
+  "opReturnAdvance": "Return advance",
   "opOpeningBalance": "Opening balance",
   "opReconcile": "Reconcile",
   "mvLoanReceived": "Loan received",

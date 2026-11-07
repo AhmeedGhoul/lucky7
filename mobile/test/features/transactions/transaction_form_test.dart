@@ -1,3 +1,4 @@
+import 'package:finbardo/core/config/features.dart';
 import 'package:finbardo/core/widgets/app_segmented.dart';
 import 'package:finbardo/core/widgets/status_chip.dart';
 import 'package:finbardo/features/auth/domain/user.dart';
@@ -19,6 +20,7 @@ Future<FakeTransactionsApi> pump(
   Widget child, {
   User user = fm,
   Map<String, Transaction> byId = const {},
+  Features features = const Features(),
 }) async {
   // Tall screen: the whole form is built (ListView is lazy).
   tester.view.physicalSize = const Size(900, 4000);
@@ -32,6 +34,7 @@ Future<FakeTransactionsApi> pump(
         currentUserProvider.overrideWithValue(user),
         isVpProvider.overrideWithValue(user.isVp),
         clockProvider.overrideWithValue(() => DateTime(2026, 11, 5, 10)),
+        featuresProvider.overrideWithValue(features),
       ],
       child: wrap(child),
     ),
@@ -89,7 +92,7 @@ void main() {
     testWidgets('expense offers the member sources of decision D2', (
       tester,
     ) async {
-      await pump(tester, const TransactionForm());
+      await pump(tester, const TransactionForm(), features: Features.all);
       await tester.tap(find.text('Expense'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('tx-source')));
@@ -105,6 +108,30 @@ void main() {
         expect(find.text(s), findsWidgets, reason: s);
       }
     });
+
+    testWidgets(
+      'advances hidden (VP decision V3): no "Member advance" source',
+      (tester) async {
+        await pump(tester, const TransactionForm());
+        await tester.tap(find.text('Expense'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('tx-source')));
+        await tester.pumpAndSettle();
+        expect(find.text('Paid personally by a member'), findsWidgets);
+        expect(find.text("From a member's advance"), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'advances hidden: editing an old "Member advance" record keeps it',
+      (tester) async {
+        final old = Transaction.fromJson(
+          txJson(paymentSource: 'MEMBER_ADVANCE', member: 'Ali Member'),
+        );
+        await pump(tester, TransactionForm(initial: old));
+        expect(find.text("From a member's advance"), findsWidgets);
+      },
+    );
 
     testWidgets('responsible user is read-only for a Finance Manager', (
       tester,

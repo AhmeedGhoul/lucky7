@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/features.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/widgets/app_segmented.dart';
@@ -116,12 +117,24 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
     super.dispose();
   }
 
+  /// The sources offered for [type]. "Member advance" is hidden by VP decision V3, except
+  /// when editing a record that already uses it, so old records keep working.
+  List<PaymentSource> _sourcesFor(TxType type) {
+    final keepAdvance =
+        ref.read(featuresProvider).advances ||
+        widget.initial?.paymentSource == PaymentSource.memberAdvance;
+    return [
+      for (final s in PaymentSource.allowedFor(type))
+        if (s != PaymentSource.memberAdvance || keepAdvance) s,
+    ];
+  }
+
   void _setType(TxType t) => setState(() {
     if (t == _type) return;
     _type = t;
     // The account list and the people fields depend on the type.
     _account = null;
-    if (_source != null && !PaymentSource.allowedFor(t).contains(_source)) {
+    if (_source != null && !_sourcesFor(t).contains(_source)) {
       _source = null;
     }
     _counterparty = widget.person;
@@ -323,7 +336,7 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
                     errorText: _sourceError,
                   ),
                   items: [
-                    for (final s in PaymentSource.allowedFor(_type))
+                    for (final s in _sourcesFor(_type))
                       DropdownMenuItem(
                         value: s,
                         child: Text(

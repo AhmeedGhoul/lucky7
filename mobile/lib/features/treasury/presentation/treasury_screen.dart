@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/features.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/money/money.dart';
@@ -41,12 +42,13 @@ class TreasuryScreen extends ConsumerWidget {
       appBar: AppBar(
         title: AppBarTitle(l10n.tabTreasury),
         actions: [
-          IconButton(
-            key: const Key('open-reconciliations'),
-            tooltip: l10n.recListTitle,
-            icon: const Icon(Icons.fact_check_outlined),
-            onPressed: () => context.push(Routes.reconciliations),
-          ),
+          if (ref.watch(featuresProvider).reconciliation)
+            IconButton(
+              key: const Key('open-reconciliations'),
+              tooltip: l10n.recListTitle,
+              icon: const Icon(Icons.fact_check_outlined),
+              onPressed: () => context.push(Routes.reconciliations),
+            ),
         ],
       ),
       body: SafeArea(
@@ -103,7 +105,7 @@ class _Body extends StatelessWidget {
           child: Text(l10n.trActions, style: context.text.titleMedium),
         ),
         const SizedBox(height: Space.sm),
-        const _QuickActions(),
+        _QuickActions(b),
         const SizedBox(height: Space.lg),
         _PeopleSection(b),
         if (b.correctionsSuspense != Decimal.zero) ...[
@@ -241,12 +243,17 @@ class _LocationCard extends StatelessWidget {
   }
 }
 
-class _QuickActions extends StatelessWidget {
-  const _QuickActions();
+class _QuickActions extends ConsumerWidget {
+  const _QuickActions(this.b);
+  final TreasuryBalances b;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final features = ref.watch(featuresProvider);
+    // VP decision V3: no new advances, but open ones can still be returned.
+    final canReturnAdvance =
+        features.advances || b.memberAdvances > Decimal.zero;
     final actions = <(String, IconData, String, String)>[
       (
         'transfer',
@@ -278,24 +285,27 @@ class _QuickActions extends StatelessWidget {
         l10n.opReimburse,
         Routes.treasuryOperation(OperationKind.reimbursement.name),
       ),
-      (
-        'advance',
-        Icons.outbound_outlined,
-        l10n.opAdvance,
-        Routes.treasuryOperation(OperationKind.advance.name),
-      ),
-      (
-        'advance-return',
-        Icons.assignment_return_outlined,
-        l10n.opAdvanceSettle,
-        Routes.treasuryOperation(OperationKind.advanceReturn.name),
-      ),
-      (
-        'reconcile',
-        Icons.fact_check_outlined,
-        l10n.opReconcile,
-        Routes.reconciliationNew,
-      ),
+      if (features.advances)
+        (
+          'advance',
+          Icons.outbound_outlined,
+          l10n.opAdvance,
+          Routes.treasuryOperation(OperationKind.advance.name),
+        ),
+      if (canReturnAdvance)
+        (
+          'advance-return',
+          Icons.assignment_return_outlined,
+          advanceReturnLabel(l10n, features),
+          Routes.treasuryOperation(OperationKind.advanceReturn.name),
+        ),
+      if (features.reconciliation)
+        (
+          'reconcile',
+          Icons.fact_check_outlined,
+          l10n.opReconcile,
+          Routes.reconciliationNew,
+        ),
     ];
     return LayoutBuilder(
       builder: (context, box) {

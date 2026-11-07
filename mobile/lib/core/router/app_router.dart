@@ -26,6 +26,7 @@ import '../../features/treasury/presentation/movement_detail_screen.dart';
 import '../../features/treasury/presentation/movement_form_screen.dart';
 import '../../features/treasury/presentation/reconciliation_screens.dart';
 import '../../features/treasury/presentation/reimbursement_form_screen.dart';
+import '../config/features.dart';
 import 'app_shell.dart';
 import 'guards.dart';
 import 'routes.dart';
@@ -43,11 +44,13 @@ final routerProvider = Provider<GoRouter>((ref) {
     navigatorKey: _rootKey,
     initialLocation: Routes.splash,
     refreshListenable: refresh,
-    redirect: (context, state) => redirectFor(
-      ref.read(sessionProvider),
-      state.matchedLocation,
-      debugMode: kDebugMode,
-    ),
+    redirect: (context, state) =>
+        redirectFor(
+          ref.read(sessionProvider),
+          state.matchedLocation,
+          debugMode: kDebugMode,
+        ) ??
+        featureRedirect(ref.read(featuresProvider), state.matchedLocation),
     routes: [
       GoRoute(
         path: Routes.splash,

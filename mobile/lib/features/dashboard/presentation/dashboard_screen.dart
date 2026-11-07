@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/config/features.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/money/money.dart';
@@ -500,6 +501,7 @@ class _Attention extends ConsumerWidget {
     final l10n = context.l10n;
     final c = context.colors;
     final stale = d.staleDrafts + d.stalePending;
+    final features = ref.watch(featuresProvider);
     final items = <(String, IconData, Color, String, Decimal?, VoidCallback)>[
       if (d.heldPositions.count > 0)
         (
@@ -528,7 +530,8 @@ class _Attention extends ConsumerWidget {
           d.advancePositions.total,
           () => showMemberPositions(context, MemberBalanceKind.advances),
         ),
-      if (d.reconciliationsUnderInvestigation > 0)
+      // Reconcile is hidden by VP decision V2 (open ones: docs/decisions.md Q7).
+      if (features.reconciliation && d.reconciliationsUnderInvestigation > 0)
         (
           'recs',
           Icons.fact_check_outlined,
@@ -609,12 +612,13 @@ class _Attention extends ConsumerWidget {
   }
 }
 
-class _QuickActions extends StatelessWidget {
+class _QuickActions extends ConsumerWidget {
   const _QuickActions();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final features = ref.watch(featuresProvider);
     final actions = <(String, IconData, String, String)>[
       ('new', Icons.add, l10n.dashNewTransaction, Routes.transactionNew),
       (
@@ -623,12 +627,13 @@ class _QuickActions extends StatelessWidget {
         l10n.dashTransfer,
         Routes.treasuryOperation(OperationKind.transfer.name),
       ),
-      (
-        'reconcile',
-        Icons.fact_check_outlined,
-        l10n.dashReconcile,
-        Routes.reconciliationNew,
-      ),
+      if (features.reconciliation)
+        (
+          'reconcile',
+          Icons.fact_check_outlined,
+          l10n.dashReconcile,
+          Routes.reconciliationNew,
+        ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -340,6 +340,22 @@ describe('Treasury (e2e)', () => {
   // ─────────────── Deposits and withdrawals (§6.2) ───────────────
 
   describe('deposits and withdrawals need a real nature', () => {
+    it.each(['deposits', 'withdrawals'])(
+      '%s refuse Petty Cash as the location (VP decision V4)',
+      async (path) => {
+        const lender = await data.other();
+        const r = await post(`/treasury/${path}`, {
+          location: 'PETTY_CASH',
+          amount: '5',
+          nature: 'LOAN',
+          lenderId: lender.id,
+        }).expect(400);
+        expect(message(r)).toBe(
+          'Petty Cash cannot be the location of a deposit or withdrawal (VP decision V4); use a transfer',
+        );
+      },
+    );
+
     it('LOAN: deposit raises the bank and Loans payable for the lender; repayment cannot exceed what is owed', async () => {
       const lender = await data.other('Alumni lender');
       const before = await snapshot(lender.id);
@@ -855,16 +871,16 @@ describe('Treasury (e2e)', () => {
     });
 
     it('is refused if it would overdraw a location', async () => {
-      await setBalance('PETTY_CASH', '0');
+      await setBalance('BANK_2', '0');
       const lender = await data.other();
       const loan = await postOk('/treasury/deposits', {
-        location: 'PETTY_CASH',
+        location: 'BANK_2', // Petty Cash deposits are refused (VP decision V4)
         amount: '30',
         nature: 'LOAN',
         lenderId: lender.id,
       });
       await postOk('/treasury/transfers', {
-        fromLocation: 'PETTY_CASH',
+        fromLocation: 'BANK_2',
         toLocation: 'BANK_1',
         amount: '30',
       });
@@ -873,9 +889,9 @@ describe('Treasury (e2e)', () => {
         reason: 'x',
       }).expect(400);
       expect(message(r)).toBe(
-        'Insufficient balance in Petty Cash (book 0.000, requested 30.000)',
+        'Insufficient balance in Bank Account 2 (book 0.000, requested 30.000)',
       );
-      await data.fund(fm, 'PETTY_CASH');
+      await data.fund(fm, 'BANK_2');
     });
   });
 

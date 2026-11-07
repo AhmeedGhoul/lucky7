@@ -1642,6 +1642,12 @@ abstract class AppLocalizations {
   /// **'Settle advance'**
   String get opAdvanceSettle;
 
+  /// No description provided for @opReturnAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Return advance'**
+  String get opReturnAdvance;
+
   /// No description provided for @opOpeningBalance.
   ///
   /// In en, this message translates to:

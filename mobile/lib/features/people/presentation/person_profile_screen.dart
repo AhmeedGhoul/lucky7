@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/config/features.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../treasury/presentation/treasury_labels.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/theme_context.dart';
@@ -119,7 +121,7 @@ class _PersonProfileScreenState extends ConsumerState<PersonProfileScreen> {
   }
 }
 
-class _Body extends StatelessWidget {
+class _Body extends ConsumerWidget {
   const _Body({
     required this.person,
     required this.statement,
@@ -134,8 +136,9 @@ class _Body extends StatelessWidget {
   final Future<void> Function(String route, Object extra) onOpen;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final features = ref.watch(featuresProvider);
     final s = statement;
     const gap = SizedBox(height: Space.md);
     final zero = Decimal.zero;
@@ -197,7 +200,7 @@ class _Body extends StatelessWidget {
       if (s.advancesOutstanding != zero)
         AppButton.secondary(
           key: const Key('action-settle-advance'),
-          label: l10n.opAdvanceSettle,
+          label: advanceReturnLabel(l10n, features),
           icon: Icons.assignment_return_outlined,
           onPressed: () => onOpen(
             Routes.treasuryOperation(OperationKind.advanceReturn.name),

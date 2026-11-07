@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/features.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/money/money.dart';
@@ -138,16 +139,18 @@ class _Header extends ConsumerWidget {
             isSet: balances.openingBalanceSet[location] ?? false,
           ),
         ],
-        gap,
-        AppButton.secondary(
-          key: const Key('loc-reconcile'),
-          label: l10n.locReconcile,
-          icon: context.largeText ? null : Icons.fact_check_outlined,
-          expand: true,
-          onPressed: () => context.push(
-            '${Routes.reconciliationNew}?location=${location.apiValue}',
+        if (ref.watch(featuresProvider).reconciliation) ...[
+          gap,
+          AppButton.secondary(
+            key: const Key('loc-reconcile'),
+            label: l10n.locReconcile,
+            icon: context.largeText ? null : Icons.fact_check_outlined,
+            expand: true,
+            onPressed: () => context.push(
+              '${Routes.reconciliationNew}?location=${location.apiValue}',
+            ),
           ),
-        ),
+        ],
         gap,
         Semantics(
           header: true,
@@ -225,12 +228,13 @@ class _OpeningBalance extends ConsumerWidget {
 }
 
 /// One line of a location's history: what it was, the change and the balance after it.
-class LedgerRow extends StatelessWidget {
+class LedgerRow extends ConsumerWidget {
   const LedgerRow(this.line, {super.key});
   final LedgerLine line;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reconciliation = ref.watch(featuresProvider).reconciliation;
     final c = context.colors;
     final l10n = context.l10n;
     final id = line.sourceId;
@@ -239,7 +243,9 @@ class LedgerRow extends StatelessWidget {
         : switch (line.source) {
             LedgerSource.transaction => Routes.transaction(id),
             LedgerSource.movement => Routes.movement(id),
-            LedgerSource.reconciliation => Routes.reconciliation(id),
+            // Still listed, but not opened while Reconcile is hidden (VP decision V2).
+            LedgerSource.reconciliation =>
+              reconciliation ? Routes.reconciliation(id) : null,
             LedgerSource.other => null,
           };
     final (icon, kind) = switch (line.source) {

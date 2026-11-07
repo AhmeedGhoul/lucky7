@@ -1,3 +1,4 @@
+import 'package:finbardo/core/config/features.dart';
 import 'package:decimal/decimal.dart';
 import 'package:finbardo/core/api/app_exception.dart';
 import 'package:finbardo/core/money/money.dart';
@@ -26,6 +27,7 @@ Future<FakeTreasuryApi> pump(
   Widget child, {
   User user = fm,
   FakeTreasuryApi? api,
+  Features features = const Features(),
 }) async {
   // Tall screen: the whole page is built (ListView is lazy).
   tester.view.physicalSize = const Size(900, 4000);
@@ -39,6 +41,7 @@ Future<FakeTreasuryApi> pump(
         currentUserProvider.overrideWithValue(user),
         isVpProvider.overrideWithValue(user.isVp),
         clockProvider.overrideWithValue(() => DateTime(2026, 11, 5, 10)),
+        featuresProvider.overrideWithValue(features),
       ],
       child: wrap(child),
     ),
@@ -277,6 +280,115 @@ void main() {
         expect(find.text('25'), findsOneWidget);
       },
     );
+  });
+
+  group('VP decisions V2-V4 (feature flags)', () {
+    testWidgets(
+      'flags off: no Reconcile, no Advance; open advances can be returned',
+      (t) async {
+        await pump(t, const TreasuryScreen());
+        expect(find.byKey(const Key('open-reconciliations')), findsNothing);
+        expect(find.byKey(const Key('action-reconcile')), findsNothing);
+        expect(find.byKey(const Key('action-advance')), findsNothing);
+        // 300 TND of advances is still open, so it can be returned.
+        expect(
+          within('action-advance-return', find.text('Return advance')),
+          findsOneWidget,
+        );
+        for (final key in ['transfer', 'deposit', 'withdrawal', 'handover']) {
+          expect(find.byKey(Key('action-$key')), findsOneWidget, reason: key);
+        }
+      },
+    );
+
+    testWidgets('flags off and no open advance: no Return advance either', (
+      t,
+    ) async {
+      await pump(
+        t,
+        const TreasuryScreen(),
+        api: FakeTreasuryApi(balances: balancesJson(advances: '0.000')),
+      );
+      expect(find.byKey(const Key('action-advance-return')), findsNothing);
+      expect(find.byKey(const Key('action-advance')), findsNothing);
+    });
+
+    testWidgets('flags on: Reconcile, Advance and Settle advance are back', (
+      t,
+    ) async {
+      await pump(
+        t,
+        const TreasuryScreen(),
+        api: FakeTreasuryApi(balances: balancesJson(advances: '0.000')),
+        features: Features.all,
+      );
+      expect(find.byKey(const Key('open-reconciliations')), findsOneWidget);
+      expect(find.byKey(const Key('action-reconcile')), findsOneWidget);
+      expect(find.byKey(const Key('action-advance')), findsOneWidget);
+      expect(
+        within('action-advance-return', find.text('Settle advance')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('location screen: Reconcile button follows the flag', (
+      t,
+    ) async {
+      await pump(t, const LocationScreen(location: Location.bank1));
+      expect(find.byKey(const Key('loc-reconcile')), findsNothing);
+    });
+
+    testWidgets('location screen: Reconcile button with the flag on', (
+      t,
+    ) async {
+      await pump(
+        t,
+        const LocationScreen(location: Location.bank1),
+        features: Features.all,
+      );
+      expect(find.byKey(const Key('loc-reconcile')), findsOneWidget);
+    });
+
+    testWidgets('return advance: no "record expenses from the advance" hint', (
+      t,
+    ) async {
+      await pump(
+        t,
+        const MovementFormScreen(kind: OperationKind.advanceReturn),
+      );
+      expect(find.byKey(const Key('advance-expenses-hint')), findsNothing);
+      expect(find.text('Return advance'), findsWidgets);
+    });
+
+    for (final kind in [OperationKind.deposit, OperationKind.withdrawal]) {
+      testWidgets('${kind.name}: only Bank 1 / Bank 2 (V4)', (t) async {
+        await pump(t, MovementFormScreen(kind: kind));
+        await tapKey(t, 'op-location');
+        expect(find.byKey(const Key('pick-BANK_1')), findsOneWidget);
+        expect(find.byKey(const Key('pick-BANK_2')), findsOneWidget);
+        expect(find.byKey(const Key('pick-PETTY_CASH')), findsNothing);
+        await tapKey(t, 'pick-BANK_1');
+        // Nature "transfer": the other location is a bank too.
+        await tapKey(t, 'nature-transfer');
+        await tapKey(t, 'op-counter');
+        expect(find.byKey(const Key('pick-PETTY_CASH')), findsNothing);
+        expect(find.byKey(const Key('pick-BANK_2')), findsOneWidget);
+      });
+
+      testWidgets('${kind.name}: Petty Cash offered with the flag on', (
+        t,
+      ) async {
+        await pump(t, MovementFormScreen(kind: kind), features: Features.all);
+        await tapKey(t, 'op-location');
+        expect(find.byKey(const Key('pick-PETTY_CASH')), findsOneWidget);
+      });
+    }
+
+    testWidgets('transfers still offer Petty Cash (row 16 holds)', (t) async {
+      await pump(t, const MovementFormScreen(kind: OperationKind.transfer));
+      await tapKey(t, 'op-from');
+      expect(find.byKey(const Key('pick-PETTY_CASH')), findsOneWidget);
+    });
   });
 
   group('opening balance', () {

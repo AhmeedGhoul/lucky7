@@ -1,3 +1,4 @@
+import 'package:finbardo/core/config/features.dart';
 import 'package:decimal/decimal.dart';
 import 'package:finbardo/core/money/money.dart';
 import 'package:finbardo/core/widgets/status_chip.dart';
@@ -99,8 +100,10 @@ void main() {
         });
       }
 
-      testWidgets('reconciliations -> reconciliation list', (t) async {
-        await pumpRouted(t, const DashboardScreen());
+      testWidgets('reconciliations -> reconciliation list (flag on)', (
+        t,
+      ) async {
+        await pumpRouted(t, const DashboardScreen(), features: Features.all);
         expect(
           inKey('attn-recs', find.text('1 reconciliation under investigation')),
           findsOneWidget,
@@ -153,11 +156,24 @@ void main() {
       ('reconcile', '/treasury/reconciliations/new'),
     ]) {
       testWidgets('quick action $key opens $route', (t) async {
-        await pumpRouted(t, const DashboardScreen());
+        await pumpRouted(t, const DashboardScreen(), features: Features.all);
         await tapKey(t, 'dash-action-$key');
         expect(routeText(route), findsOneWidget);
       });
     }
+
+    testWidgets(
+      'Reconcile hidden (VP decision V2): no quick action, no attention row',
+      (t) async {
+        await pumpRouted(t, const DashboardScreen());
+        expect(find.byKey(const Key('dash-action-reconcile')), findsNothing);
+        expect(find.byKey(const Key('attn-recs')), findsNothing);
+        expect(find.byKey(const Key('dash-action-new')), findsOneWidget);
+        expect(find.byKey(const Key('dash-action-transfer')), findsOneWidget);
+        // Open advances still show, so they can be returned (VP decision V3).
+        expect(find.byKey(const Key('attn-advances')), findsOneWidget);
+      },
+    );
 
     testWidgets('coming-soon modules are marked and show no numbers', (
       t,

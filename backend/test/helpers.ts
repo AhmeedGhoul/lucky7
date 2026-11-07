@@ -82,11 +82,20 @@ export class TestData {
     amount = '1000000',
   ): Promise<void> {
     const lender = await this.other('Test lender');
+    // Petty Cash can't receive a deposit (VP decision V4): fund Bank 1, then transfer the cash.
+    const via = location === 'PETTY_CASH' ? 'BANK_1' : location;
     await request(this.app.getHttpServer())
       .post('/treasury/deposits')
       .set(user.auth)
-      .send({ location, amount, nature: 'LOAN', lenderId: lender.id })
+      .send({ location: via, amount, nature: 'LOAN', lenderId: lender.id })
       .expect(201);
+    if (via !== location) {
+      await request(this.app.getHttpServer())
+        .post('/treasury/transfers')
+        .set(user.auth)
+        .send({ fromLocation: via, toLocation: location, amount })
+        .expect(201);
+    }
   }
 }
 

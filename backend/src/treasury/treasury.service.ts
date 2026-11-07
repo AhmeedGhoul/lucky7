@@ -17,6 +17,7 @@ import {
   TransactionStatus,
   TransactionType,
 } from '@prisma/client';
+import { ConfigService } from '@nestjs/config';
 import { AuditService } from '../audit/audit.service';
 import { redact } from '../audit/redact';
 import type { AuthUser } from '../auth/auth.types';
@@ -54,6 +55,7 @@ import {
 } from './dto/treasury.dto';
 import { LOCATION_LABELS, LOCATIONS, type TreasuryLocation } from './locations';
 import { buildMovementLines, type MovementAccounts } from './movement-posting';
+import { assertDepositLocation } from './treasury-rules';
 import {
   assertNoPnlLines,
   loadMovementAccounts,
@@ -138,6 +140,7 @@ export class TreasuryService {
     private readonly audit: AuditService,
     private readonly clock: Clock,
     private readonly statements: PersonStatementService,
+    private readonly config: ConfigService,
   ) {}
 
   // ───────────────────────── Operations ─────────────────────────
@@ -662,6 +665,10 @@ export class TreasuryService {
     const date = this.dateOr(dto.date);
     const amount = money(dto.amount);
     const word = direction === 'in' ? 'deposit' : 'withdrawal';
+    assertDepositLocation(
+      dto.location,
+      this.config.get<boolean>('TREASURY_PETTY_CASH_DEPOSITS_ENABLED', false),
+    );
 
     if (dto.nature === 'TRANSFER') {
       // "A movement of existing LC money is a transfer" (spec §6.2): record it as one.

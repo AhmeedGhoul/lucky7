@@ -6,6 +6,14 @@ Reference rules: `CLAUDE.md`, `docs/spec.pdf` (v5.0). `docs/decisions.md` (renam
 holds the decisions and the questions still open. **`mobile/` does not exist**, so the Flutter checks (architecture, Riverpod,
 secure storage, dio interceptor, rebuilds) are N/A.
 
+## 0. Blocking before release
+
+- [ ] **Rotate `EXPA_API_TOKEN`.** The live GIS token was briefly pushed to the private repository
+  (commits `997e8d4` and `0bc0f71`, later redacted in `0ec05d7`). Decision (2026-11-07, see D6 in
+  `docs/decisions.md`): keep using it during development, and ask AIESEC to rotate it before release.
+- [ ] **Consider a history rewrite** (e.g. `git filter-repo`) to remove the token from those commits.
+  Done by the user, since it rewrites shared history. Rotation is the real fix; the rewrite only cleans up.
+
 ## 1. Summary
 
 **Overall state: good.** The accounting core is unusually well protected. The rules are enforced in the

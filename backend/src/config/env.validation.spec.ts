@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import { EXAMPLE_JWT_SECRET, validateEnv } from './env.validation';
 
 const base = {
@@ -61,5 +62,94 @@ describe('validateEnv', () => {
     const env = validateEnv(base);
     expect(env.CORS_ORIGINS).toBe('');
     expect(env.TRUST_PROXY).toBe(0);
+  });
+
+  describe('GIS exchange sync (EXPA_*)', () => {
+    const FAKE_TOKEN = 'FAKE-TOKEN-do-not-print-7f3a9c2e1b';
+    const expa = {
+      EXPA_API_URL: 'https://gis-api.aiesec.org/graphql',
+      EXPA_API_TOKEN: FAKE_TOKEN,
+      EXPA_LC_ID: '1270',
+    };
+
+    it('is optional while the sync is off', () => {
+      const env = validateEnv(base);
+      expect(env.EXCHANGE_SYNC_ENABLED).toBe(false);
+      expect(env.EXPA_API_TOKEN).toBeUndefined();
+    });
+
+    it('accepts a full config with the sync on, parsing strings', () => {
+      const env = validateEnv({
+        ...base,
+        ...expa,
+        EXCHANGE_SYNC_ENABLED: 'true',
+      });
+      expect(env.EXCHANGE_SYNC_ENABLED).toBe(true);
+      expect(env.EXPA_LC_ID).toBe(1270);
+    });
+
+    it.each(['EXPA_API_URL', 'EXPA_API_TOKEN', 'EXPA_LC_ID'])(
+      'requires %s when the sync is on',
+      (key) => {
+        const cfg: Record<string, unknown> = {
+          ...base,
+          ...expa,
+          EXCHANGE_SYNC_ENABLED: 'true',
+        };
+        delete cfg[key];
+        expect(() => validateEnv(cfg)).toThrow(new RegExp(key));
+      },
+    );
+
+    it('checks values that are set even while the sync is off', () => {
+      expect(() =>
+        validateEnv({ ...base, ...expa, EXPA_API_URL: 'not a url' }),
+      ).toThrow(/EXPA_API_URL/);
+      expect(() =>
+        validateEnv({ ...base, ...expa, EXPA_LC_ID: 'abc' }),
+      ).toThrow(/EXPA_LC_ID/);
+    });
+
+    it('refuses a flag that is not true/false', () => {
+      expect(() =>
+        validateEnv({ ...base, EXCHANGE_SYNC_ENABLED: 'yes' }),
+      ).toThrow(/EXCHANGE_SYNC_ENABLED/);
+    });
+
+    it('never prints the token in errors, JSON or logs', () => {
+      let message = '';
+      try {
+        validateEnv({
+          ...base,
+          ...expa,
+          EXCHANGE_SYNC_ENABLED: 'true',
+          EXPA_API_URL: 'bad',
+          EXPA_LC_ID: 'bad',
+          EXPA_API_TOKEN: FAKE_TOKEN.slice(0, 10), // too short: its own error
+        });
+      } catch (e) {
+        message = (e as Error).message;
+      }
+      expect(message).toMatch(/EXPA_API_TOKEN/);
+      expect(message).not.toContain(FAKE_TOKEN.slice(0, 10));
+
+      const env = validateEnv({ ...base, ...expa });
+      expect(env.EXPA_API_TOKEN).toBe(FAKE_TOKEN); // still readable by code
+      expect(JSON.stringify(env)).not.toContain(FAKE_TOKEN);
+      expect(inspect(env)).not.toContain(FAKE_TOKEN);
+      expect(`${JSON.stringify({ env })}`).toContain('***');
+    });
+  });
+
+  describe('TREASURY_PETTY_CASH_DEPOSITS_ENABLED', () => {
+    it('defaults to off (VP decision V4) and parses "true"', () => {
+      expect(validateEnv(base).TREASURY_PETTY_CASH_DEPOSITS_ENABLED).toBe(
+        false,
+      );
+      expect(
+        validateEnv({ ...base, TREASURY_PETTY_CASH_DEPOSITS_ENABLED: 'true' })
+          .TREASURY_PETTY_CASH_DEPOSITS_ENABLED,
+      ).toBe(true);
+    });
   });
 });

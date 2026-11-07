@@ -888,6 +888,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opAdvanceSettle => 'Settle advance';
 
   @override
+  String get opReturnAdvance => 'Return advance';
+
+  @override
   String get opOpeningBalance => 'Opening balance';
 
   @override
