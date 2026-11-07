@@ -118,15 +118,18 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  responsibleFor          FinancialEvent[]  @relation("EventResponsibleUser")
-  createdEvents           FinancialEvent[]  @relation("EventCreatedBy")
-  createdMovements        PaymentMovement[]
-  createdReconciliations  Reconciliation[]  @relation("ReconciliationCreatedBy")
-  reviewedReconciliations Reconciliation[]  @relation("ReconciliationReviewer")
-  attachments             Attachment[]
-  journalEntries          JournalEntry[]
-  auditLogs               AuditLog[]
-  refreshTokens           RefreshToken[]
+  responsibleFor              FinancialEvent[]  @relation("EventResponsibleUser")
+  createdEvents               FinancialEvent[]  @relation("EventCreatedBy")
+  createdMovements            PaymentMovement[]
+  createdReconciliations      Reconciliation[]  @relation("ReconciliationCreatedBy")
+  reviewedReconciliations     Reconciliation[]  @relation("ReconciliationReviewer")
+  attachments                 Attachment[]
+  journalEntries              JournalEntry[]
+  auditLogs                   AuditLog[]
+  refreshTokens               RefreshToken[]
+  exchangePaymentsResponsible ExchangePayment[] @relation("ExchangePaymentResponsible")
+  exchangePaymentsReversed    ExchangePayment[] @relation("ExchangePaymentReverser")
+  exchangePaymentsCreated     ExchangePayment[] @relation("ExchangePaymentCreator")
 
   @@map("users")
 }
@@ -143,14 +146,15 @@ model Person {
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 
-  user                 User?
-  eventsAsCounterparty FinancialEvent[]      @relation("EventCounterparty")
-  eventsAsMember       FinancialEvent[]      @relation("EventMember")
-  movements            PaymentMovement[]
-  journalLines         JournalLine[]
+  user                      User?
+  eventsAsCounterparty      FinancialEvent[]      @relation("EventCounterparty")
+  eventsAsMember            FinancialEvent[]      @relation("EventMember")
+  movements                 PaymentMovement[]
+  journalLines              JournalLine[]
   /// AIESEC GIS person id, set when the exchange sync links a participant to this person (A19).
-  gisPersonId          String?               @unique
-  exchangeParticipants ExchangeParticipant[]
+  gisPersonId               String?               @unique
+  exchangeParticipants      ExchangeParticipant[]
+  exchangePaymentsCollected ExchangePayment[]     @relation("ExchangePaymentCollector")
 
   @@index([type, fullName])
   @@map("persons")
@@ -565,9 +569,17 @@ model ExchangePayment {
   date                DateTime              @db.Date
   method              ExchangePaymentMethod
   collectedByMemberId String?               @db.Uuid
+  collectedByMember   Person?               @relation("ExchangePaymentCollector", fields: [collectedByMemberId], references: [id], onDelete: Restrict)
+  description         String?
   responsibleUserId   String                @db.Uuid
+  responsibleUser     User                  @relation("ExchangePaymentResponsible", fields: [responsibleUserId], references: [id], onDelete: Restrict)
+  /// Correction = a reversal entry, never a delete (CLAUDE.md).
   reversedAt          DateTime?
+  reversedById        String?               @db.Uuid
+  reversedBy          User?                 @relation("ExchangePaymentReverser", fields: [reversedById], references: [id], onDelete: Restrict)
+  reversalReason      String?
   createdById         String                @db.Uuid
+  createdBy           User                  @relation("ExchangePaymentCreator", fields: [createdById], references: [id], onDelete: Restrict)
   createdAt           DateTime              @default(now())
 
   @@index([collectionId])

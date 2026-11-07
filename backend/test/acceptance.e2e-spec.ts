@@ -657,12 +657,57 @@ describe('Spec §18 acceptance table', () => {
 
   // ── Exchange payments ────────────────────────────────────────────
 
-  it.todo(
-    'Participant pays member → Participant income recognized once; member-held funds increase, not bank/cash  [waits for: Exchange module — payment flow]',
-  );
-  it.todo(
-    'Participant payment handover → Member-held balance decreases and selected treasury increases; no second income  [waits for: Exchange module — payment flow]',
-  );
+  /** An incoming iGTa short participant (amount due 250.000), synced from the fake GIS. */
+  async function payableParticipant(applicationId: string) {
+    gis.pages.ICX = [
+      gisPage('icx-page-1', [
+        { id: applicationId, opportunity: opportunity('GTa', 'short') },
+      ]),
+    ];
+    expect((await syncStream('ICX')).status).toBe('SUCCESS');
+    return exchangeRecord(applicationId);
+  }
+
+  it('Participant pays member → Participant income recognized once; member-held funds increase, not bank/cash', async () => {
+    const p = await payableParticipant('acc-pay-member');
+    const sami = await person('LC_MEMBER', 'Sami (exchange cash)');
+    await expectChange(
+      () =>
+        postOk(`/exchange/participants/${p.id}/payments`, {
+          amount: '250',
+          method: 'CASH',
+          collectedByMemberId: sami.id,
+        }),
+      { revenue: '250.000', held: '250.000' },
+      sami.id,
+    );
+    const detail = await get<Body>(`/exchange/participants/${p.id}`);
+    expect(detail).toMatchObject({
+      paid: '250.000',
+      outstanding: '0.000',
+      status: 'PAID',
+    });
+  });
+
+  it('Participant payment handover → Member-held balance decreases and selected treasury increases; no second income', async () => {
+    const p = await payableParticipant('acc-pay-handover');
+    const lina = await person('LC_MEMBER', 'Lina (exchange cash)');
+    await postOk(`/exchange/participants/${p.id}/payments`, {
+      amount: '250',
+      method: 'CASH',
+      collectedByMemberId: lina.id,
+    });
+    await expectChange(
+      () =>
+        postOk('/treasury/handovers', {
+          memberId: lina.id,
+          toLocation: 'BANK_1',
+          amount: '250',
+        }),
+      { held: '-250.000', BANK_1: '250.000' },
+      lina.id,
+    );
+  });
 
   // ── Planning ─────────────────────────────────────────────────────
 

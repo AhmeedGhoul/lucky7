@@ -35,12 +35,7 @@ import {
   UpdateTransactionDto,
 } from './dto/transaction.dto';
 import { ListTransactionsQueryDto } from './dto/list-transactions.dto';
-import {
-  buildJournalLines,
-  POSTING_ACCOUNT_KEYS,
-  PostingAccountKey,
-  PostingAccounts,
-} from './posting';
+import { buildJournalLines, loadPostingAccounts } from './posting';
 import {
   toTransactionView,
   transactionInclude,
@@ -756,25 +751,6 @@ function buildWhere(
     });
   }
   return { AND: and };
-}
-
-async function loadPostingAccounts(
-  tx: Prisma.TransactionClient,
-): Promise<PostingAccounts> {
-  const rows = await tx.chartOfAccount.findMany({
-    where: { systemKey: { in: [...POSTING_ACCOUNT_KEYS] } },
-    select: { id: true, systemKey: true },
-  });
-  const map = new Map<string, string>();
-  for (const r of rows) if (r.systemKey) map.set(r.systemKey, r.id);
-
-  const result = {} as Record<PostingAccountKey, string>;
-  for (const key of POSTING_ACCOUNT_KEYS) {
-    const id = map.get(key);
-    if (!id) throw new Error(`System account ${key} is missing: run the seed`);
-    result[key] = id;
-  }
-  return result;
 }
 
 function money(income: Prisma.Decimal, expense: Prisma.Decimal) {

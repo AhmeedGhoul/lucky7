@@ -148,35 +148,61 @@ export class PersonStatementService {
 
     const done = { status: TransactionStatus.DONE, date: range };
     // Flows in the period, summed in SQL (never by loading every record).
-    const [balances, items, asCounterparty, asMember, movements, contra] =
-      await Promise.all([
-        this.balances(personId, asOf),
-        this.personalExpenseItems(personId, asOf),
-        // Payer / payee, but not also the member on the same record.
-        this.prisma.financialEvent.groupBy({
-          by: ['type', 'paymentSource', 'accountId'],
-          where: {
-            ...done,
-            counterpartyId: personId,
-            OR: [{ memberId: null }, { memberId: { not: personId } }],
-          },
-          _sum: { amount: true },
-        }),
-        this.prisma.financialEvent.groupBy({
-          by: ['type', 'paymentSource', 'accountId'],
-          where: { ...done, memberId: personId },
-          _sum: { amount: true },
-        }),
-        this.prisma.paymentMovement.groupBy({
-          by: ['type', 'nature'],
-          where: { personId, reversedAt: null, date: range },
-          _sum: { amount: true },
-        }),
-        this.prisma.chartOfAccount.findMany({
-          where: { classification: AccountClassification.CONTRA_REVENUE },
-          select: { id: true },
-        }),
-      ]);
+    const exchangeLive = { reversedAt: null, date: range };
+    const [
+      balances,
+      items,
+      asCounterparty,
+      asMember,
+      movements,
+      contra,
+      exchangePaid,
+      exchangeCollected,
+    ] = await Promise.all([
+      this.balances(personId, asOf),
+      this.personalExpenseItems(personId, asOf),
+      // Payer / payee, but not also the member on the same record.
+      this.prisma.financialEvent.groupBy({
+        by: ['type', 'paymentSource', 'accountId'],
+        where: {
+          ...done,
+          counterpartyId: personId,
+          OR: [{ memberId: null }, { memberId: { not: personId } }],
+        },
+        _sum: { amount: true },
+      }),
+      this.prisma.financialEvent.groupBy({
+        by: ['type', 'paymentSource', 'accountId'],
+        where: { ...done, memberId: personId },
+        _sum: { amount: true },
+      }),
+      this.prisma.paymentMovement.groupBy({
+        by: ['type', 'nature'],
+        where: { personId, reversedAt: null, date: range },
+        _sum: { amount: true },
+      }),
+      this.prisma.chartOfAccount.findMany({
+        where: { classification: AccountClassification.CONTRA_REVENUE },
+        select: { id: true },
+      }),
+      // Exchange payments (P7): as the participant who paid, but not also the collector.
+      this.prisma.exchangePayment.aggregate({
+        where: {
+          ...exchangeLive,
+          collection: { participant: { personId } },
+          OR: [
+            { collectedByMemberId: null },
+            { collectedByMemberId: { not: personId } },
+          ],
+        },
+        _sum: { amount: true },
+      }),
+      // ...and as the member who collected the cash.
+      this.prisma.exchangePayment.aggregate({
+        where: { ...exchangeLive, collectedByMemberId: personId },
+        _sum: { amount: true },
+      }),
+    ]);
 
     type EventGroup = (typeof asMember)[number];
     const contraIds = new Set(contra.map((a) => a.id));
@@ -196,7 +222,7 @@ export class PersonStatementService {
     const payments = ev(
       asCounterparty,
       (g) => g.type === T.INCOME && !isRefund(g),
-    );
+    ).plus(exchangePaid._sum.amount ?? ZERO);
     const loansGiven = mv(M.DEPOSIT, MovementNature.LOAN);
     const asPayee = ev(asCounterparty, (g) => g.type === T.EXPENSE);
     const refunds = ev(
@@ -259,7 +285,9 @@ export class PersonStatementService {
         fromAdvance: fx(expenseFrom(S.MEMBER_ADVANCE)),
       },
       collectedForLc: fx(
-        ev(asMember, (g) => g.type === T.INCOME && !isRefund(g)),
+        ev(asMember, (g) => g.type === T.INCOME && !isRefund(g)).plus(
+          exchangeCollected._sum.amount ?? ZERO,
+        ),
       ),
       handedOver: fx(mv(M.MEMBER_HANDOVER)),
       advancesReturned: fx(mv(M.ADVANCE_RETURN)),
@@ -287,7 +315,7 @@ export class PersonStatementService {
     open: { balances: Balances; expenseStatus: Map<string, Settlement> },
   ) {
     // Linked records of any status: a VOIDED transaction still shows its posting and reversal.
-    const [events, movements] = await Promise.all([
+    const [events, movements, exchangePayments] = await Promise.all([
       this.prisma.financialEvent.findMany({
         where: { OR: [{ counterpartyId: personId }, { memberId: personId }] },
         select: {
@@ -309,7 +337,17 @@ export class PersonStatementService {
           _count: { select: { attachments: true } },
         },
       }),
+      this.prisma.exchangePayment.findMany({
+        where: {
+          OR: [
+            { collection: { participant: { personId } } },
+            { collectedByMemberId: personId },
+          ],
+        },
+        select: { id: true, collectedByMemberId: true },
+      }),
     ]);
+    const exchangeById = new Map(exchangePayments.map((p) => [p.id, p]));
     const eventById = new Map(events.map((e) => [e.id, e]));
     const movementById = new Map(movements.map((m) => [m.id, m]));
 
@@ -325,6 +363,10 @@ export class PersonStatementService {
           {
             sourceType: JournalSourceType.PAYMENT_MOVEMENT,
             sourceId: { in: [...movementById.keys()] },
+          },
+          {
+            sourceType: JournalSourceType.EXCHANGE_PAYMENT,
+            sourceId: { in: [...exchangeById.keys()] },
           },
         ],
       },
@@ -354,6 +396,10 @@ export class PersonStatementService {
         entry.sourceType === JournalSourceType.PAYMENT_MOVEMENT
           ? movementById.get(entry.sourceId)
           : undefined;
+      const exchange =
+        entry.sourceType === JournalSourceType.EXCHANGE_PAYMENT
+          ? exchangeById.get(entry.sourceId)
+          : undefined;
       const { kind, role } = classifyHistoryRow(
         event
           ? {
@@ -368,7 +414,12 @@ export class PersonStatementService {
             }
           : movement
             ? { kind: 'movement', type: movement.type, nature: movement.nature }
-            : { kind: 'other' },
+            : exchange
+              ? {
+                  kind: 'exchange_payment',
+                  isMember: exchange.collectedByMemberId === personId,
+                }
+              : { kind: 'other' },
       );
       // The Chart of Accounts category is the P&L account of the entry, if any (transfers have none).
       const category =

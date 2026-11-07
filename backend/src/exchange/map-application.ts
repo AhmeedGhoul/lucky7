@@ -26,6 +26,8 @@ const PROGRAMMES: Record<string, ExchangeProgramme> = {
 const DURATIONS: Record<string, ExchangeDuration> = {
   short: ExchangeDuration.SHORT,
   mid: ExchangeDuration.MID,
+  // What the real API sends (dry run 2026-11-08): "medium", not "mid" as VP §6 says.
+  medium: ExchangeDuration.MID,
   long: ExchangeDuration.LONG,
 };
 

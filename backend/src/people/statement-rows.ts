@@ -48,6 +48,8 @@ export type HistorySource =
       isMember: boolean;
     }
   | { kind: 'movement'; type: M; nature: MovementNature | null }
+  /** An exchange participant's payment: the participant paid, or a member collected the cash. */
+  | { kind: 'exchange_payment'; isMember: boolean }
   | { kind: 'other' };
 
 /** Pure: names a history row (what happened, and the person's role in it). */
@@ -79,6 +81,11 @@ export function classifyHistoryRow(src: HistorySource): {
     }
     return { kind: 'OTHER', role: 'OTHER' };
   }
+
+  if (src.kind === 'exchange_payment')
+    return src.isMember
+      ? { kind: 'COLLECTED_FOR_LC', role: 'MEMBER' }
+      : { kind: 'PAID_TO_LC', role: 'PAYER' };
 
   if (src.kind === 'movement') {
     switch (src.type) {

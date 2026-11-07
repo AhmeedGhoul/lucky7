@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
+import { LedgerModule } from '../ledger/ledger.module';
+import { TreasuryModule } from '../treasury/treasury.module';
+import { ExchangePaymentsService } from './exchange-payments.service';
 import { GisClient } from './gis.client';
 import { ExchangeSyncScheduler } from './exchange-sync.scheduler';
 import { ExchangeSyncService } from './exchange-sync.service';
@@ -23,10 +26,11 @@ export function gisClientFromConfig(config: ConfigService): GisClient | null {
 }
 
 @Module({
-  imports: [ScheduleModule.forRoot()],
+  imports: [ScheduleModule.forRoot(), LedgerModule, TreasuryModule],
   controllers: [ExchangeController],
   providers: [
     ExchangeService,
+    ExchangePaymentsService,
     ExchangeSyncService,
     ExchangeSyncScheduler,
     {

@@ -1,0 +1,288 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { JournalSourceType, PersonType, Prisma, Role } from '@prisma/client';
+import { AuditService } from '../audit/audit.service';
+import { redact } from '../audit/redact';
+import type { AuthUser } from '../auth/auth.types';
+import { Clock } from '../common/clock';
+import { parseDateOnly, todayIn } from '../common/dates';
+import { LedgerService } from '../ledger/ledger.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { loadPostingAccounts } from '../transactions/posting';
+import { TreasuryGuard } from '../treasury/treasury-guard';
+import {
+  CreateExchangePaymentDto,
+  UpdateCollectionDto,
+} from './dto/exchange.dto';
+import { ExchangeService } from './exchange.service';
+import { REVIEW } from './map-application';
+import { paymentLines } from './payment-posting';
+
+export interface Actor {
+  user: AuthUser;
+  ip: string | null;
+}
+
+const ZERO = new Prisma.Decimal(0);
+
+/**
+ * Exchange payments (VP §8, R10). A payment is Finance input: it posts exactly one balanced
+ * journal entry (EXCHANGE_PAYMENT). The amount due itself never posts. A correction is a
+ * reversal entry with a reason, never a delete.
+ */
+@Injectable()
+export class ExchangePaymentsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly ledger: LedgerService,
+    private readonly guard: TreasuryGuard,
+    private readonly audit: AuditService,
+    private readonly clock: Clock,
+    private readonly exchange: ExchangeService,
+  ) {}
+
+  async create(
+    participantId: string,
+    dto: CreateExchangePaymentDto,
+    actor: Actor,
+  ) {
+    const memberId = dto.collectedByMemberId ?? null;
+    if (memberId && dto.method !== 'CASH')
+      throw new BadRequestException(
+        'collectedByMemberId is only allowed when the method is CASH',
+      );
+
+    await this.prisma.$transaction(async (tx) => {
+      const collection = await this.lockedCollection(tx, participantId);
+      if (collection.expectedAmount === null)
+        throw new ConflictException(
+          'The amount due for this participant is not set yet. VP Finance must set it before a payment can be recorded.',
+        );
+      if (!collection.revenueAccountId)
+        throw new ConflictException(
+          'This participant has no exchange category yet, so there is no revenue account to record the payment on.',
+        );
+      if (memberId) await this.assertActiveMember(tx, memberId);
+
+      const amount = new Prisma.Decimal(dto.amount);
+      const paid = await this.paidOn(tx, collection.id);
+      const outstanding = collection.expectedAmount.minus(paid);
+      if (amount.greaterThan(outstanding))
+        throw new BadRequestException(
+          `This payment would exceed the amount due (outstanding ${Prisma.Decimal.max(outstanding, ZERO).toFixed(3)} TND)`,
+        );
+
+      const payment = await tx.exchangePayment.create({
+        data: {
+          collectionId: collection.id,
+          amount,
+          date: parseDateOnly(dto.date ?? todayIn(this.clock.now())),
+          method: dto.method,
+          collectedByMemberId: memberId,
+          description: dto.description ?? null,
+          responsibleUserId: actor.user.id,
+          createdById: actor.user.id,
+        },
+      });
+      const lines = paymentLines(
+        payment,
+        collection.revenueAccountId,
+        await loadPostingAccounts(tx),
+      );
+      await this.ledger.postEntry(
+        {
+          entryDate: payment.date,
+          description: `Exchange payment: ${collection.participant.fullName} (${collection.participant.category ?? 'exchange'})`,
+          sourceType: JournalSourceType.EXCHANGE_PAYMENT,
+          sourceId: payment.id,
+          createdById: actor.user.id,
+          lines,
+        },
+        tx,
+      );
+      await this.audit.record(
+        {
+          actorUserId: actor.user.id,
+          ipAddress: actor.ip,
+          action: 'exchange_payment.created',
+          entityType: 'ExchangePayment',
+          entityId: payment.id,
+          after: redact(payment),
+        },
+        tx,
+      );
+    });
+    return this.exchange.get(participantId);
+  }
+
+  async reverse(paymentId: string, reason: string, actor: Actor) {
+    const participantId = await this.prisma.$transaction(async (tx) => {
+      const payment = await tx.exchangePayment.findUnique({
+        where: { id: paymentId },
+        include: { collection: true },
+      });
+      if (!payment) throw new NotFoundException('Exchange payment not found');
+      const { count } = await tx.exchangePayment.updateMany({
+        where: { id: paymentId, reversedAt: null },
+        data: {
+          reversedAt: this.clock.now(),
+          reversedById: actor.user.id,
+          reversalReason: reason,
+        },
+      });
+      if (count === 0)
+        throw new ConflictException('This payment was already reversed');
+
+      const entry = await tx.journalEntry.findFirstOrThrow({
+        where: {
+          sourceType: JournalSourceType.EXCHANGE_PAYMENT,
+          sourceId: paymentId,
+          reversesEntryId: null,
+        },
+        include: { lines: true },
+      });
+      // Reversing cash that was already handed over or spent would overdraw: same guard as transactions.
+      await this.guard.assertNoOverdraw(
+        tx,
+        entry.lines.map((l) => ({
+          accountId: l.accountId,
+          personId: l.personId,
+          debit: l.credit,
+          credit: l.debit,
+        })),
+      );
+      await this.ledger.reverseEntry(entry.id, reason, actor.user.id, tx);
+      await this.audit.record(
+        {
+          actorUserId: actor.user.id,
+          ipAddress: actor.ip,
+          action: 'exchange_payment.reversed',
+          entityType: 'ExchangePayment',
+          entityId: paymentId,
+          before: redact(payment),
+          after: redact({ reversedAt: this.clock.now(), reason }),
+        },
+        tx,
+      );
+      return payment.collection.participantId;
+    });
+    return this.exchange.get(participantId);
+  }
+
+  /** Amount due (VP Finance only, with a reason) and contract signed (both roles). Never posts. */
+  async updateCollection(
+    participantId: string,
+    dto: UpdateCollectionDto,
+    actor: Actor,
+  ) {
+    const changesAmount = dto.expectedAmount !== undefined;
+    if (changesAmount && actor.user.role !== Role.VP_FINANCE)
+      throw new ForbiddenException(
+        'Only VP Finance can set or correct the amount due',
+      );
+    if (changesAmount && !dto.reason)
+      throw new BadRequestException(
+        'A reason is required to set or correct the amount due',
+      );
+    if (!changesAmount && dto.contractSigned === undefined)
+      throw new BadRequestException('Nothing to update');
+
+    await this.prisma.$transaction(async (tx) => {
+      const collection = await this.lockedCollection(tx, participantId);
+      const data: Prisma.ExchangeCollectionUpdateInput = {};
+      const before: Record<string, unknown> = {};
+      const after: Record<string, unknown> = {};
+
+      if (changesAmount) {
+        const amount = new Prisma.Decimal(dto.expectedAmount!);
+        const paid = await this.paidOn(tx, collection.id);
+        if (amount.lessThan(paid))
+          throw new BadRequestException(
+            `The amount due cannot be below what was already paid (${paid.toFixed(3)} TND)`,
+          );
+        data.expectedAmount = amount;
+        before.expectedAmount = collection.expectedAmount;
+        after.expectedAmount = amount;
+
+        // The fee is now set by the VP: clear that flag only.
+        const reasons = collection.participant.reviewReasons.filter(
+          (r) => r !== REVIEW.FEE_TO_BE_SET,
+        );
+        if (reasons.length !== collection.participant.reviewReasons.length)
+          await tx.exchangeParticipant.update({
+            where: { id: participantId },
+            data: { reviewReasons: reasons, needsReview: reasons.length > 0 },
+          });
+      }
+      if (dto.contractSigned !== undefined) {
+        data.contractSigned = dto.contractSigned;
+        before.contractSigned = collection.contractSigned;
+        after.contractSigned = dto.contractSigned;
+      }
+
+      await tx.exchangeCollection.update({
+        where: { id: collection.id },
+        data,
+      });
+      await this.audit.record(
+        {
+          actorUserId: actor.user.id,
+          ipAddress: actor.ip,
+          action: changesAmount
+            ? 'exchange_collection.amount_due_set'
+            : 'exchange_collection.updated',
+          entityType: 'ExchangeCollection',
+          entityId: collection.id,
+          before: redact(before),
+          after: redact({ ...after, reason: dto.reason ?? null }),
+        },
+        tx,
+      );
+    });
+    return this.exchange.get(participantId);
+  }
+
+  /** The participant's collection, row-locked so concurrent payments can't both pass the overpay check. */
+  private async lockedCollection(
+    tx: Prisma.TransactionClient,
+    participantId: string,
+  ) {
+    const collection = await tx.exchangeCollection.findUnique({
+      where: { participantId },
+      include: { participant: true },
+    });
+    if (!collection)
+      throw new NotFoundException('Exchange participant not found');
+    await tx.$queryRaw`SELECT id FROM exchange_collections WHERE id = ${collection.id}::uuid FOR UPDATE`;
+    // Re-read after the lock: another transaction may have changed it while we waited.
+    return tx.exchangeCollection.findUniqueOrThrow({
+      where: { id: collection.id },
+      include: { participant: true },
+    });
+  }
+
+  private async paidOn(tx: Prisma.TransactionClient, collectionId: string) {
+    const agg = await tx.exchangePayment.aggregate({
+      where: { collectionId, reversedAt: null },
+      _sum: { amount: true },
+    });
+    return agg._sum.amount ?? ZERO;
+  }
+
+  private async assertActiveMember(tx: Prisma.TransactionClient, id: string) {
+    const member = await tx.person.findUnique({ where: { id } });
+    if (!member)
+      throw new BadRequestException('collectedByMemberId does not exist');
+    if (member.type !== PersonType.LC_MEMBER)
+      throw new BadRequestException('collectedByMemberId must be an LC member');
+    if (!member.isActive)
+      throw new BadRequestException(
+        `${member.fullName} is inactive and cannot be used in new records`,
+      );
+  }
+}

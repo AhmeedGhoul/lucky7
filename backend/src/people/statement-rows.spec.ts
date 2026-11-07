@@ -54,6 +54,15 @@ describe('classifyHistoryRow', () => {
     expect(classifyHistoryRow(src)).toEqual({ kind, role });
   });
 
+  it('exchange payments: the participant paid; the collecting member collected for the LC', () => {
+    expect(
+      classifyHistoryRow({ kind: 'exchange_payment', isMember: false }),
+    ).toEqual({ kind: 'PAID_TO_LC', role: 'PAYER' });
+    expect(
+      classifyHistoryRow({ kind: 'exchange_payment', isMember: true }),
+    ).toEqual({ kind: 'COLLECTED_FOR_LC', role: 'MEMBER' });
+  });
+
   it('member role wins when the person is both member and counterparty', () => {
     expect(
       classifyHistoryRow(

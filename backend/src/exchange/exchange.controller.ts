@@ -1,11 +1,14 @@
 import {
+  Body,
   ConflictException,
   Controller,
   Get,
   HttpCode,
   HttpStatus,
+  Ip,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
 } from '@nestjs/common';
@@ -15,9 +18,13 @@ import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import {
+  CreateExchangePaymentDto,
   ListParticipantsQueryDto,
   ListSyncRunsQueryDto,
+  ReverseExchangePaymentDto,
+  UpdateCollectionDto,
 } from './dto/exchange.dto';
+import { ExchangePaymentsService } from './exchange-payments.service';
 import { ExchangeSyncService } from './exchange-sync.service';
 import { ExchangeService, toRunView } from './exchange.service';
 
@@ -31,7 +38,42 @@ export class ExchangeController {
   constructor(
     private readonly exchange: ExchangeService,
     private readonly sync: ExchangeSyncService,
+    private readonly payments: ExchangePaymentsService,
   ) {}
+
+  /** Record a payment (both roles). Posts one balanced entry. */
+  @Post('participants/:id/payments')
+  createPayment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateExchangePaymentDto,
+    @CurrentUser() user: AuthUser,
+    @Ip() ip: string,
+  ) {
+    return this.payments.create(id, dto, { user, ip });
+  }
+
+  /** Reverse a payment with a reason (both roles, like reversing a transaction). */
+  @Post('payments/:paymentId/reverse')
+  @HttpCode(HttpStatus.OK)
+  reversePayment(
+    @Param('paymentId', ParseUUIDPipe) paymentId: string,
+    @Body() dto: ReverseExchangePaymentDto,
+    @CurrentUser() user: AuthUser,
+    @Ip() ip: string,
+  ) {
+    return this.payments.reverse(paymentId, dto.reason, { user, ip });
+  }
+
+  /** Amount due (VP Finance only, with a reason) and contract signed (both roles). */
+  @Patch('participants/:id/collection')
+  updateCollection(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateCollectionDto,
+    @CurrentUser() user: AuthUser,
+    @Ip() ip: string,
+  ) {
+    return this.payments.updateCollection(id, dto, { user, ip });
+  }
 
   @Get('participants')
   list(@Query() query: ListParticipantsQueryDto) {

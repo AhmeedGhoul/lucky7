@@ -109,3 +109,23 @@ function required(memberId: string | null): string {
   if (!memberId) throw new Error('This payment source requires a member');
   return memberId;
 }
+
+/** Loads the system accounts the posting rules need (id by systemKey). */
+export async function loadPostingAccounts(
+  tx: Prisma.TransactionClient,
+): Promise<PostingAccounts> {
+  const rows = await tx.chartOfAccount.findMany({
+    where: { systemKey: { in: [...POSTING_ACCOUNT_KEYS] } },
+    select: { id: true, systemKey: true },
+  });
+  const map = new Map<string, string>();
+  for (const r of rows) if (r.systemKey) map.set(r.systemKey, r.id);
+
+  const result = {} as Record<PostingAccountKey, string>;
+  for (const key of POSTING_ACCOUNT_KEYS) {
+    const id = map.get(key);
+    if (!id) throw new Error(`System account ${key} is missing: run the seed`);
+    result[key] = id;
+  }
+  return result;
+}

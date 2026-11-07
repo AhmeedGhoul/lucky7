@@ -64,6 +64,8 @@ describe('mapApplication (VP §4.3, §5.3, §6)', () => {
   it('reads durations case-insensitively, as given by GIS', () => {
     expect(parseDuration('short')).toBe('SHORT');
     expect(parseDuration('Mid')).toBe('MID');
+    expect(parseDuration('medium')).toBe('MID'); // the value the real API sends
+    expect(parseDuration('Medium')).toBe('MID');
     expect(parseDuration(' LONG ')).toBe('LONG');
     expect(parseDuration('flexible')).toBeNull();
     expect(parseProgramme('gte')).toBe('GTE');

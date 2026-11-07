@@ -9,7 +9,16 @@ import { collectionAmounts } from './payment-status';
 
 const include = {
   collection: {
-    include: { payments: true, revenueAccount: true, feeRate: true },
+    include: {
+      payments: {
+        include: {
+          collectedByMember: { select: { id: true, fullName: true } },
+        },
+        orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
+      },
+      revenueAccount: true,
+      feeRate: true,
+    },
   },
 } satisfies Prisma.ExchangeParticipantInclude;
 type Row = Prisma.ExchangeParticipantGetPayload<{ include: typeof include }>;
@@ -41,7 +50,7 @@ function toListItem(r: Row) {
   };
 }
 
-function toDetail(r: Row) {
+function toDetail(r: Row, entryByPayment: Map<string, string> = new Map()) {
   return {
     ...toListItem(r),
     gisPersonId: r.gisPersonId,
@@ -70,8 +79,12 @@ function toDetail(r: Row) {
         amount: p.amount.toFixed(3),
         date: day(p.date),
         method: p.method,
-        collectedByMemberId: p.collectedByMemberId,
+        collectedByMember: p.collectedByMember,
+        description: p.description,
+        responsibleUserId: p.responsibleUserId,
+        journalEntryId: entryByPayment.get(p.id) ?? null,
         reversedAt: p.reversedAt,
+        reversalReason: p.reversalReason,
       })),
     },
   };
@@ -153,7 +166,15 @@ export class ExchangeService {
       include,
     });
     if (!r) throw new NotFoundException('Exchange participant not found');
-    return toDetail(r);
+    const entries = await this.prisma.journalEntry.findMany({
+      where: {
+        sourceType: 'EXCHANGE_PAYMENT',
+        sourceId: { in: r.collection?.payments.map((p) => p.id) ?? [] },
+        reversesEntryId: null,
+      },
+      select: { id: true, sourceId: true },
+    });
+    return toDetail(r, new Map(entries.map((e) => [e.sourceId, e.id])));
   }
 
   async syncRuns(q: ListSyncRunsQueryDto) {

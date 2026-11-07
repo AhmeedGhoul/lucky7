@@ -201,8 +201,15 @@ These answer gap-analysis questions (GA-Qn in `docs/gap-analysis-2026-11-07.md` 
 - **A23 Query form:** the client sends the LC id, dates and page as GraphQL variables. If the API refuses variables,
   it switches once to the same query with the values written in. Only whole numbers and exact `YYYY-MM-DD` dates are
   ever written in. `npm run exchange:sync:dry` prints which form the API accepted.
+  **Observed 2026-11-08:** the real API refused variables, so the sync uses the literal form.
 - **A24 Date window:** GIS is queried by Tunis calendar dates. The end of the range is tomorrow, so today's
   applications are always included. The watermark (max date observed) only advances after a fully successful run.
+- **A25 Duration "medium":** the real API sends `duration_type = "medium"` (7 OGX applications in 2026), not "mid"
+  as VP §6 says. It is mapped to Mid-term. Dry run 2026-11-08 found no null or empty durations.
+- **A26 Exchange payments (P7):** both roles record and reverse payments (like transactions). Only VP Finance sets or
+  corrects the amount due, always with a reason, never below what was already paid; setting it never posts.
+  A payment is refused while the amount due is "to be set". A reversal that would make a member's held funds or a
+  location negative (e.g. the cash was already handed over) is refused: reverse the handover first.
 
 ## Open questions
 

@@ -2,6 +2,7 @@ import {
   ExchangeCategory,
   ExchangeDirection,
   ExchangeDuration,
+  ExchangePaymentMethod,
 } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
 import {
@@ -9,12 +10,16 @@ import {
   IsEnum,
   IsIn,
   IsInt,
+  IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
+import { IsDateOnly, IsMoney } from '../../common/validators';
 
 export const PAYMENT_STATUSES = [
   'TO_BE_SET',
@@ -77,4 +82,62 @@ export class ListSyncRunsQueryDto extends PageQueryDto {
   @IsOptional()
   @IsEnum(ExchangeDirection)
   stream?: ExchangeDirection;
+}
+
+const trim = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
+
+/** POST /exchange/participants/:id/payments (VP §8). */
+export class CreateExchangePaymentDto {
+  /** Decimal string, > 0, at most 3 decimals. */
+  @IsMoney()
+  amount: string;
+
+  /** Default: today in Tunisia (A12). */
+  @IsOptional()
+  @IsDateOnly()
+  date?: string;
+
+  @IsEnum(ExchangePaymentMethod)
+  method: ExchangePaymentMethod;
+
+  /** "Collected by / cash holder": optional, only with CASH (VP §8.2). */
+  @IsOptional()
+  @IsUUID()
+  collectedByMemberId?: string;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(500)
+  description?: string;
+}
+
+export class ReverseExchangePaymentDto {
+  @Transform(trim)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  reason: string;
+}
+
+/** PATCH /exchange/participants/:id/collection */
+export class UpdateCollectionDto {
+  /** VP Finance only; needs `reason`. */
+  @IsOptional()
+  @IsMoney()
+  expectedAmount?: string;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  reason?: string;
+
+  /** A13: optional Yes/No; null clears it. */
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsBoolean()
+  contractSigned?: boolean | null;
 }

@@ -13,6 +13,7 @@ import { ExchangeDirection, PrismaClient } from '@prisma/client';
 import { addDays, isValidDateOnly, todayIn } from '../src/common/dates';
 import { validateEnv } from '../src/config/env.validation';
 import { GisClient } from '../src/exchange/gis.client';
+import { GisApplication } from '../src/exchange/gis.types';
 import {
   mapApplication,
   MappedApplication,
@@ -83,6 +84,29 @@ async function knownIds(ids: string[]): Promise<Set<string> | null> {
   }
 }
 
+/** Distinct raw duration_type values (enum-like, not personal data) with counts. */
+function rawDurations(rows: unknown[]): string {
+  const counts = new Map<string, number>();
+  for (const row of rows as GisApplication[]) {
+    const t = row.opportunity?.opportunity_duration_type;
+    const v = t?.duration_type;
+    const key = !row.opportunity
+      ? '(no opportunity)'
+      : t === null || t === undefined
+        ? '(no opportunity_duration_type)'
+        : v === null || v === undefined
+          ? '(null)'
+          : typeof v === 'string' && v.trim() === ''
+            ? '(empty)'
+            : JSON.stringify(v);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, n]) => `    ${k.padEnd(32)} ${String(n).padStart(6)}`)
+    .join('\n');
+}
+
 function table(mapped: MappedApplication[]): string {
   const counts = new Map<string, number>();
   for (const m of mapped) {
@@ -147,6 +171,8 @@ async function main(): Promise<void> {
       `  flagged for review (unknown programme or duration): ${mapped.filter((m) => m.reviewReasons.length > 0).length}`,
     );
     console.log(`  ${field} outside the range (should be 0): ${outside}`);
+    console.log('  raw duration_type values from GIS:');
+    console.log(rawDurations(rows) || '    (none)');
     console.log('  by category / duration:');
     console.log(table(mapped) || '    (none)');
     if (known) {
