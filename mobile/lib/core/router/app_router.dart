@@ -8,8 +8,10 @@ import '../../features/auth/presentation/session_controller.dart';
 import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/design_system/presentation/design_system_screen.dart';
-import '../../features/more/presentation/more_screen.dart';
-import '../../features/more/presentation/users_screen.dart';
+import '../../features/operations/presentation/operations_screen.dart';
+import '../../features/operations/presentation/participant_screen.dart';
+import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/profile/presentation/users_screen.dart';
 import '../../features/people/presentation/people_screen.dart';
 import '../../features/people/presentation/person_profile_screen.dart';
 import '../../features/reports/domain/pnl.dart';
@@ -59,6 +61,36 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.login,
         pageBuilder: (_, s) => fadeThroughPage(s, const LoginScreen()),
+      ),
+      // Over the shell (no tab): opened from the avatar in Home's app bar.
+      GoRoute(
+        path: Routes.profile,
+        parentNavigatorKey: _rootKey,
+        pageBuilder: (_, s) => fadeThroughPage(s, const ProfileScreen()),
+        routes: [
+          GoRoute(
+            path: 'users',
+            parentNavigatorKey: _rootKey,
+            pageBuilder: (_, s) => fadeThroughPage(s, const UsersScreen()),
+          ),
+          GoRoute(
+            path: 'design-system',
+            parentNavigatorKey: _rootKey,
+            pageBuilder: (_, s) =>
+                fadeThroughPage(s, const DesignSystemScreen()),
+          ),
+        ],
+      ),
+      // Old "More" links; the redirect in guards.dart sends them to /profile.
+      GoRoute(
+        path: Routes.legacyMore,
+        redirect: (_, _) => Routes.profile,
+        routes: [
+          GoRoute(
+            path: ':page',
+            redirect: (_, s) => '${Routes.profile}/${s.pathParameters['page']}',
+          ),
+        ],
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
@@ -135,6 +167,23 @@ final routerProvider = Provider<GoRouter>((ref) {
                         ),
                       ),
                     ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.operations,
+                pageBuilder: (_, s) => tabPage(s, const OperationsScreen()),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    pageBuilder: (_, s) => fadeThroughPage(
+                      s,
+                      ParticipantScreen(id: s.pathParameters['id']!),
+                    ),
                   ),
                 ],
               ),
@@ -238,26 +287,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                       s,
                       PersonProfileScreen(id: s.pathParameters['id']!),
                     ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: Routes.more,
-                pageBuilder: (_, s) => tabPage(s, const MoreScreen()),
-                routes: [
-                  GoRoute(
-                    path: 'users',
-                    pageBuilder: (_, s) =>
-                        fadeThroughPage(s, const UsersScreen()),
-                  ),
-                  GoRoute(
-                    path: 'design-system',
-                    pageBuilder: (_, s) =>
-                        fadeThroughPage(s, const DesignSystemScreen()),
                   ),
                 ],
               ),

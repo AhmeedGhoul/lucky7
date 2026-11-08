@@ -5,7 +5,7 @@
   "tabTransactions": "Transactions",
   "tabTreasury": "Treasury",
   "tabPeople": "People",
-  "tabMore": "More",
+  "tabOperations": "Operations",
   "loginTitle": "Welcome back",
   "loginSubtitle": "Sign in to manage your LC finances",
   "loginTagline": "Clear, honest money for your LC.",
@@ -1110,14 +1110,38 @@
   "peopleEmptyBody": "Add someone with the Add person button.",
   "peopleNoMatch": "Nobody matches your search",
   "peopleRowHolds": "Holds {amount}",
-  "@peopleRowHolds": {"placeholders": {"amount": {"type": "String"}}},
+  "@peopleRowHolds": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "peopleRowAdvance": "Advance {amount}",
-  "@peopleRowAdvance": {"placeholders": {"amount": {"type": "String"}}},
+  "@peopleRowAdvance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "peopleRowLcOwes": "LC owes {amount}",
-  "@peopleRowLcOwes": {"placeholders": {"amount": {"type": "String"}}},
+  "@peopleRowLcOwes": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "peopleRowSettled": "Settled",
   "peopleOpenCount": "{count, plural, =0{Everyone is settled} =1{1 person with an open balance} other{{count} people with open balances}}",
-  "@peopleOpenCount": {"placeholders": {"count": {"type": "int"}}},
+  "@peopleOpenCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "badgeHolds": "Holds LC money",
   "badgeAdvance": "Has an advance",
   "badgeLcOwes": "LC owes them",
@@ -1217,7 +1241,6 @@
   "dashTransfer": "Transfer",
   "dashReconcile": "Reconcile",
   "dashComingSoonTitle": "Coming soon",
-  "dashModExchange": "Exchange collections",
   "dashModNc": "National Committee",
   "dashModBudget": "Semester budget",
   "dashModScenarios": "Event scenarios",
@@ -1282,5 +1305,239 @@
         "type": "int"
       }
     }
-  }
+  },
+  "profileTitle": "Profile",
+  "profileSync": "GIS sync",
+  "dashExchangeTitle": "Exchange amounts due",
+  "dashExchangeOutstanding": "STILL TO COLLECT",
+  "dashExchangeUnpaid": "{count, plural, =0{Nobody unpaid} =1{1 unpaid} other{{count} unpaid}}",
+  "@dashExchangeUnpaid": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashExchangeReview": "{count, plural, =1{1 needs review} other{{count} need review}}",
+  "@dashExchangeReview": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "opsOgx": "OGX",
+  "opsIcx": "ICX",
+  "opsUnknown": "Unknown",
+  "opsDurationShort": "Short",
+  "opsDurationMid": "Mid",
+  "opsDurationLong": "Long",
+  "opsStatusToBeSet": "To be set",
+  "opsStatusUnpaid": "Unpaid",
+  "opsStatusPartial": "Partial",
+  "opsStatusPaid": "Paid",
+  "opsMethodBank1": "Bank 1",
+  "opsMethodBank2": "Bank 2",
+  "opsMethodCash": "Cash",
+  "opsPettyCash": "Petty Cash",
+  "opsReviewUnknownProgramme": "GIS sent a programme the app does not know.",
+  "opsReviewUnknownDuration": "GIS sent a duration the app does not know.",
+  "opsReviewStatusRegressed": "The GIS status went back (for example from approved to an earlier step).",
+  "opsReviewFeeToBeSet": "There is no fee for this category yet: VP Finance sets the amount due.",
+  "opsNeedsReview": "Needs review",
+  "opsSearch": "Search by name",
+  "opsSumDue": "Total due",
+  "opsSumPaid": "Paid",
+  "opsSumOutstanding": "Outstanding",
+  "opsEmptyTitle": "No participants",
+  "opsEmptyBody": "Participants appear here after a GIS sync.",
+  "opsEmptyFiltered": "Nobody matches these filters.",
+  "opsFilterCategory": "Category",
+  "opsFilterDuration": "Duration",
+  "opsFilterStatus": "Payment status",
+  "opsFilterNeedsReview": "Needs review only",
+  "opsSyncNow": "Sync now",
+  "opsSyncDone": "Sync finished",
+  "opsSyncNever": "Never synced with AIESEC GIS yet",
+  "opsSyncLast": "Last sync: {time}",
+  "@opsSyncLast": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "opsSyncResult": "{added} new, {updated} updated, {flagged} to review",
+  "@opsSyncResult": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      },
+      "flagged": {
+        "type": "int"
+      }
+    }
+  },
+  "opsSyncFailed": "The last sync failed. Nothing was changed.",
+  "opsSyncDisabled": "The GIS sync is turned off on the server. Ask the administrator to turn it on.",
+  "opsParticipant": "Participant",
+  "opsAmounts": "Amount due",
+  "opsAmountDue": "Amount due",
+  "opsContract": "Contract signed",
+  "opsContractUnknown": "Not recorded yet.",
+  "opsYes": "Yes",
+  "opsNo": "No",
+  "opsOk": "OK",
+  "opsSave": "Save",
+  "opsSetAmountDue": "Set amount due",
+  "opsCorrectAmountDue": "Correct amount due",
+  "opsSetAmountDueBody": "Only VP Finance can change it. The reason is kept in the audit log.",
+  "opsAmountBelowPaid": "Cannot be less than what was already paid ({paid})",
+  "@opsAmountBelowPaid": {
+    "placeholders": {
+      "paid": {
+        "type": "String"
+      }
+    }
+  },
+  "opsAmountDueSaved": "Amount due saved",
+  "opsReason": "Reason",
+  "opsRecordPayment": "Record payment",
+  "opsRecordOutstanding": "Still to pay: {amount}",
+  "@opsRecordOutstanding": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "opsAmountTooHigh": "More than what is still to pay ({amount})",
+  "@opsAmountTooHigh": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "opsRecordDisabledVp": "The amount due is not set yet. Set it first, then record payments.",
+  "opsRecordDisabledFm": "The amount due is not set yet. VP Finance has to set it before payments can be recorded.",
+  "opsRecordDisabledPaid": "Fully paid: nothing left to collect.",
+  "opsMethod": "Paid into",
+  "opsCollectedBy": "Collected by (optional)",
+  "opsCollectedByHelp": "The LC member who holds this cash. Leave empty if it went straight into Petty Cash.",
+  "opsCollectedByNone": "Nobody: straight into Petty Cash",
+  "opsCollectedByClear": "Remove member",
+  "opsConfirmSentence": "{amount} paid by {participant} goes into {place}.",
+  "@opsConfirmSentence": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "participant": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "opsConfirmSentenceMember": "{amount} paid by {participant} is now held by {member}.",
+  "@opsConfirmSentenceMember": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "participant": {
+        "type": "String"
+      },
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "opsConfirmMemberEffect": "{member} holds this LC cash until they hand it over.",
+  "@opsConfirmMemberEffect": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "opsConfirmRevenue": "Counted once as exchange revenue in the P&L.",
+  "opsPaymentRecorded": "Payment recorded",
+  "opsPayments": "Payments",
+  "opsNoPayments": "No payments yet.",
+  "opsHeldBy": "held by {member}",
+  "@opsHeldBy": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "opsReverse": "Reverse",
+  "opsReverseTitle": "Reverse this payment?",
+  "opsReverseBody": "The {amount} payment stays in the history, marked as reversed, and every balance goes back.",
+  "@opsReverseBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "opsReversed": "Payment reversed",
+  "opsReversalReason": "Reason: {reason}",
+  "@opsReversalReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "opsReverseRefusedTitle": "This payment cannot be reversed",
+  "opsReverseRefusedBody": "The cash was already handed over or spent: {holder} now holds only {book} TND. Reverse the handover first, or record a correction.",
+  "@opsReverseRefusedBody": {
+    "placeholders": {
+      "holder": {
+        "type": "String"
+      },
+      "book": {
+        "type": "String"
+      }
+    }
+  },
+  "opsHandoverFrom": "Hand over cash from {member}",
+  "@opsHandoverFrom": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "opsFromGis": "From AIESEC GIS",
+  "opsFromGisNote": "Read-only: these details come from AIESEC GIS and change with the next sync.",
+  "opsOpportunity": "Opportunity",
+  "opsProgramme": "Programme",
+  "opsDuration": "Duration",
+  "opsGisStatus": "GIS status",
+  "opsHostLc": "Host LC",
+  "opsHomeLc": "Home LC",
+  "opsApproved": "Approved",
+  "opsRealized": "Realized",
+  "opsSlot": "Dates",
+  "opsApplicationId": "Application ID",
+  "opsOpenPerson": "Open person profile",
+  "opsBadge": "Operations",
+  "opsTxRowTitle": "Exchange payment: {participant}",
+  "@opsTxRowTitle": {
+    "placeholders": {
+      "participant": {
+        "type": "String"
+      }
+    }
+  },
+  "opsPersonSection": "Exchange participation"
 }

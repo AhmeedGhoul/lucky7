@@ -25,7 +25,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabPeople => 'People';
 
   @override
-  String get tabMore => 'More';
+  String get tabOperations => 'Operations';
 
   @override
   String get loginTitle => 'Welcome back';
@@ -1858,9 +1858,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashComingSoonTitle => 'Coming soon';
 
   @override
-  String get dashModExchange => 'Exchange collections';
-
-  @override
   String get dashModNc => 'National Committee';
 
   @override
@@ -1877,4 +1874,367 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get morePnl => 'P&L report';
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get profileSync => 'GIS sync';
+
+  @override
+  String get dashExchangeTitle => 'Exchange amounts due';
+
+  @override
+  String get dashExchangeOutstanding => 'STILL TO COLLECT';
+
+  @override
+  String dashExchangeUnpaid(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unpaid',
+      one: '1 unpaid',
+      zero: 'Nobody unpaid',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashExchangeReview(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count need review',
+      one: '1 needs review',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get opsOgx => 'OGX';
+
+  @override
+  String get opsIcx => 'ICX';
+
+  @override
+  String get opsUnknown => 'Unknown';
+
+  @override
+  String get opsDurationShort => 'Short';
+
+  @override
+  String get opsDurationMid => 'Mid';
+
+  @override
+  String get opsDurationLong => 'Long';
+
+  @override
+  String get opsStatusToBeSet => 'To be set';
+
+  @override
+  String get opsStatusUnpaid => 'Unpaid';
+
+  @override
+  String get opsStatusPartial => 'Partial';
+
+  @override
+  String get opsStatusPaid => 'Paid';
+
+  @override
+  String get opsMethodBank1 => 'Bank 1';
+
+  @override
+  String get opsMethodBank2 => 'Bank 2';
+
+  @override
+  String get opsMethodCash => 'Cash';
+
+  @override
+  String get opsPettyCash => 'Petty Cash';
+
+  @override
+  String get opsReviewUnknownProgramme =>
+      'GIS sent a programme the app does not know.';
+
+  @override
+  String get opsReviewUnknownDuration =>
+      'GIS sent a duration the app does not know.';
+
+  @override
+  String get opsReviewStatusRegressed =>
+      'The GIS status went back (for example from approved to an earlier step).';
+
+  @override
+  String get opsReviewFeeToBeSet =>
+      'There is no fee for this category yet: VP Finance sets the amount due.';
+
+  @override
+  String get opsNeedsReview => 'Needs review';
+
+  @override
+  String get opsSearch => 'Search by name';
+
+  @override
+  String get opsSumDue => 'Total due';
+
+  @override
+  String get opsSumPaid => 'Paid';
+
+  @override
+  String get opsSumOutstanding => 'Outstanding';
+
+  @override
+  String get opsEmptyTitle => 'No participants';
+
+  @override
+  String get opsEmptyBody => 'Participants appear here after a GIS sync.';
+
+  @override
+  String get opsEmptyFiltered => 'Nobody matches these filters.';
+
+  @override
+  String get opsFilterCategory => 'Category';
+
+  @override
+  String get opsFilterDuration => 'Duration';
+
+  @override
+  String get opsFilterStatus => 'Payment status';
+
+  @override
+  String get opsFilterNeedsReview => 'Needs review only';
+
+  @override
+  String get opsSyncNow => 'Sync now';
+
+  @override
+  String get opsSyncDone => 'Sync finished';
+
+  @override
+  String get opsSyncNever => 'Never synced with AIESEC GIS yet';
+
+  @override
+  String opsSyncLast(String time) {
+    return 'Last sync: $time';
+  }
+
+  @override
+  String opsSyncResult(int added, int updated, int flagged) {
+    return '$added new, $updated updated, $flagged to review';
+  }
+
+  @override
+  String get opsSyncFailed => 'The last sync failed. Nothing was changed.';
+
+  @override
+  String get opsSyncDisabled =>
+      'The GIS sync is turned off on the server. Ask the administrator to turn it on.';
+
+  @override
+  String get opsParticipant => 'Participant';
+
+  @override
+  String get opsAmounts => 'Amount due';
+
+  @override
+  String get opsAmountDue => 'Amount due';
+
+  @override
+  String get opsContract => 'Contract signed';
+
+  @override
+  String get opsContractUnknown => 'Not recorded yet.';
+
+  @override
+  String get opsYes => 'Yes';
+
+  @override
+  String get opsNo => 'No';
+
+  @override
+  String get opsOk => 'OK';
+
+  @override
+  String get opsSave => 'Save';
+
+  @override
+  String get opsSetAmountDue => 'Set amount due';
+
+  @override
+  String get opsCorrectAmountDue => 'Correct amount due';
+
+  @override
+  String get opsSetAmountDueBody =>
+      'Only VP Finance can change it. The reason is kept in the audit log.';
+
+  @override
+  String opsAmountBelowPaid(String paid) {
+    return 'Cannot be less than what was already paid ($paid)';
+  }
+
+  @override
+  String get opsAmountDueSaved => 'Amount due saved';
+
+  @override
+  String get opsReason => 'Reason';
+
+  @override
+  String get opsRecordPayment => 'Record payment';
+
+  @override
+  String opsRecordOutstanding(String amount) {
+    return 'Still to pay: $amount';
+  }
+
+  @override
+  String opsAmountTooHigh(String amount) {
+    return 'More than what is still to pay ($amount)';
+  }
+
+  @override
+  String get opsRecordDisabledVp =>
+      'The amount due is not set yet. Set it first, then record payments.';
+
+  @override
+  String get opsRecordDisabledFm =>
+      'The amount due is not set yet. VP Finance has to set it before payments can be recorded.';
+
+  @override
+  String get opsRecordDisabledPaid => 'Fully paid: nothing left to collect.';
+
+  @override
+  String get opsMethod => 'Paid into';
+
+  @override
+  String get opsCollectedBy => 'Collected by (optional)';
+
+  @override
+  String get opsCollectedByHelp =>
+      'The LC member who holds this cash. Leave empty if it went straight into Petty Cash.';
+
+  @override
+  String get opsCollectedByNone => 'Nobody: straight into Petty Cash';
+
+  @override
+  String get opsCollectedByClear => 'Remove member';
+
+  @override
+  String opsConfirmSentence(String amount, String participant, String place) {
+    return '$amount paid by $participant goes into $place.';
+  }
+
+  @override
+  String opsConfirmSentenceMember(
+    String amount,
+    String participant,
+    String member,
+  ) {
+    return '$amount paid by $participant is now held by $member.';
+  }
+
+  @override
+  String opsConfirmMemberEffect(String member) {
+    return '$member holds this LC cash until they hand it over.';
+  }
+
+  @override
+  String get opsConfirmRevenue =>
+      'Counted once as exchange revenue in the P&L.';
+
+  @override
+  String get opsPaymentRecorded => 'Payment recorded';
+
+  @override
+  String get opsPayments => 'Payments';
+
+  @override
+  String get opsNoPayments => 'No payments yet.';
+
+  @override
+  String opsHeldBy(String member) {
+    return 'held by $member';
+  }
+
+  @override
+  String get opsReverse => 'Reverse';
+
+  @override
+  String get opsReverseTitle => 'Reverse this payment?';
+
+  @override
+  String opsReverseBody(String amount) {
+    return 'The $amount payment stays in the history, marked as reversed, and every balance goes back.';
+  }
+
+  @override
+  String get opsReversed => 'Payment reversed';
+
+  @override
+  String opsReversalReason(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String get opsReverseRefusedTitle => 'This payment cannot be reversed';
+
+  @override
+  String opsReverseRefusedBody(String holder, String book) {
+    return 'The cash was already handed over or spent: $holder now holds only $book TND. Reverse the handover first, or record a correction.';
+  }
+
+  @override
+  String opsHandoverFrom(String member) {
+    return 'Hand over cash from $member';
+  }
+
+  @override
+  String get opsFromGis => 'From AIESEC GIS';
+
+  @override
+  String get opsFromGisNote =>
+      'Read-only: these details come from AIESEC GIS and change with the next sync.';
+
+  @override
+  String get opsOpportunity => 'Opportunity';
+
+  @override
+  String get opsProgramme => 'Programme';
+
+  @override
+  String get opsDuration => 'Duration';
+
+  @override
+  String get opsGisStatus => 'GIS status';
+
+  @override
+  String get opsHostLc => 'Host LC';
+
+  @override
+  String get opsHomeLc => 'Home LC';
+
+  @override
+  String get opsApproved => 'Approved';
+
+  @override
+  String get opsRealized => 'Realized';
+
+  @override
+  String get opsSlot => 'Dates';
+
+  @override
+  String get opsApplicationId => 'Application ID';
+
+  @override
+  String get opsOpenPerson => 'Open person profile';
+
+  @override
+  String get opsBadge => 'Operations';
+
+  @override
+  String opsTxRowTitle(String participant) {
+    return 'Exchange payment: $participant';
+  }
+
+  @override
+  String get opsPersonSection => 'Exchange participation';
 }

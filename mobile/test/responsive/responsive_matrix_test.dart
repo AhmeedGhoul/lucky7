@@ -11,7 +11,7 @@ import 'package:finbardo/features/auth/presentation/session_controller.dart';
 import 'package:finbardo/features/auth/presentation/splash_screen.dart';
 import 'package:finbardo/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:finbardo/features/design_system/presentation/design_system_screen.dart';
-import 'package:finbardo/features/more/presentation/users_screen.dart';
+import 'package:finbardo/features/profile/presentation/users_screen.dart';
 import 'package:finbardo/features/reports/data/reports_api.dart';
 import 'package:finbardo/features/reports/domain/pnl.dart';
 import 'package:finbardo/features/reports/presentation/pnl_account_screen.dart';
@@ -25,7 +25,10 @@ import 'package:finbardo/features/treasury/presentation/movement_form_screen.dar
 import 'package:finbardo/features/treasury/presentation/reconciliation_screens.dart';
 import 'package:finbardo/features/treasury/presentation/reimbursement_form_screen.dart';
 import 'package:finbardo/features/treasury/presentation/treasury_screen.dart';
-import 'package:finbardo/features/more/presentation/more_screen.dart';
+import 'package:finbardo/features/profile/presentation/profile_screen.dart';
+import 'package:finbardo/features/operations/data/operations_api.dart';
+import 'package:finbardo/features/operations/presentation/operations_screen.dart';
+import 'package:finbardo/features/operations/presentation/participant_screen.dart';
 import 'package:finbardo/features/people/data/people_api.dart';
 import 'package:finbardo/features/people/presentation/people_screen.dart';
 import 'package:finbardo/features/people/presentation/person_profile_screen.dart';
@@ -40,6 +43,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../features/operations/fixtures.dart';
 import '../features/people/fixtures.dart';
 import '../features/reports/fixtures.dart';
 import '../features/transactions/fixtures.dart';
@@ -142,14 +146,35 @@ final pending = Transaction.fromJson(
 
 List<Override> get overrides => overridesFor();
 
+/// A long participant name on the day of the Done transaction (Operations row in the list).
+final matrixExchangeRows = [
+  {
+    'id': 'xp-1',
+    'amount': '12350.500',
+    'date': '2026-11-05',
+    'method': 'CASH',
+    'reversedAt': null,
+    'participant': {
+      'id': 'x-2',
+      'fullName': 'Test Participant Two With A Very Long Family Name',
+      'direction': 'ICX',
+      'category': 'IGV',
+    },
+  },
+];
+
 /// The shared overrides, with an optional treasury fake and user.
 List<Override> overridesFor({
   FakeTreasuryApi? treasury,
   FakeReportsApi? reports,
   User user = vp,
   Features features = const Features(),
+  FakeOperationsApi? operations,
 }) => [
   featuresProvider.overrideWithValue(features),
+  operationsApiProvider.overrideWithValue(
+    operations ?? FakeOperationsApi(exchangeRows: matrixExchangeRows),
+  ),
   reportsApiProvider.overrideWithValue(reports ?? FakeReportsApi()),
   transactionsApiProvider.overrideWithValue(
     FakeTransactionsApi(
@@ -222,7 +247,7 @@ void main() {
     'People': const PeopleScreen(),
     'person profile (open balances)': const PersonProfileScreen(id: 'p-hamza'),
     'person profile (all settled)': const PersonProfileScreen(id: 'p-dar'),
-    'More': const MoreScreen(),
+    'Profile': const ProfileScreen(),
   };
 
   for (final MapEntry(key: name, value: screen) in screens.entries) {
@@ -553,6 +578,95 @@ void main() {
     ),
   };
   for (final MapEntry(key: name, value: (screen, open)) in sheets.entries) {
+    testWidgets(
+      '$name: no overflow, no mid-word wrap (all sizes)',
+      (tester) => checkAllVariants(
+        tester,
+        name,
+        screen,
+        overrides: overrides,
+        open: open,
+      ),
+    );
+  }
+
+  // ── Operations (R11) ──
+  final ops = <String, (Widget, List<Override>)>{
+    'Operations list (VP)': (const OperationsScreen(), overrides),
+    'Operations list (FM)': (const OperationsScreen(), overridesFor(user: fm)),
+    'Operations list (sync off)': (
+      const OperationsScreen(),
+      overridesFor(operations: FakeOperationsApi(syncEnabled: false)),
+    ),
+    'Operations list (empty)': (
+      const OperationsScreen(),
+      overridesFor(operations: FakeOperationsApi(participants: [])),
+    ),
+    'participant (unpaid)': (const ParticipantScreen(id: 'x-1'), overrides),
+    'participant (to be set, review, FM)': (
+      const ParticipantScreen(id: 'x-2'),
+      overridesFor(user: fm),
+    ),
+    'participant (partial, payments)': (
+      const ParticipantScreen(id: 'x-9'),
+      overridesFor(
+        operations: FakeOperationsApi(
+          participants: [
+            participantJson(
+              id: 'x-9',
+              fullName: 'Test Participant Two With A Very Long Family Name',
+              expected: '12350.500',
+              paid: '1100.000',
+              payments: [
+                paymentJson(
+                  amount: '1000.000',
+                  method: 'CASH',
+                  collectedBy: const {
+                    'id': 'p-hamza',
+                    'fullName': 'Hamza Gharbi',
+                  },
+                ),
+                paymentJson(
+                  id: 'pay-2',
+                  amount: '100.000',
+                  reversedAt: '2026-11-04T10:00:00.000Z',
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  };
+  for (final MapEntry(key: name, value: (screen, o)) in ops.entries) {
+    testWidgets(
+      '$name: no overflow, no mid-word wrap (all sizes)',
+      (tester) => checkAllVariants(tester, name, screen, overrides: o),
+    );
+  }
+  final opsSheets = <String, (Widget, Future<void> Function(WidgetTester))>{
+    'operations filters sheet': (
+      const OperationsScreen(),
+      tap('ops-open-filters'),
+    ),
+    'record payment sheet (cash)': (
+      const ParticipantScreen(id: 'x-1'),
+      steps([tap('record-payment'), (t) => tapVisible(t, find.text('Cash'))]),
+    ),
+    'payment confirm sheet': (
+      const ParticipantScreen(id: 'x-1'),
+      steps([tap('record-payment'), tap('pay-submit')]),
+    ),
+    'amount due sheet': (
+      const ParticipantScreen(id: 'x-2'),
+      tap('set-amount-due'),
+    ),
+    'reverse payment sheet': (
+      const ParticipantScreen(id: 'x-3'),
+      tap('reverse-pay-1'),
+    ),
+  };
+  for (final MapEntry(key: name, value: (screen, open)) in opsSheets.entries) {
     testWidgets(
       '$name: no overflow, no mid-word wrap (all sizes)',
       (tester) => checkAllVariants(

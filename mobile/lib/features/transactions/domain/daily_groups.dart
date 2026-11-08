@@ -2,6 +2,7 @@ import 'package:decimal/decimal.dart';
 
 import '../../../core/money/money.dart';
 import 'dates.dart';
+import '../../operations/domain/participant.dart';
 import 'transaction.dart';
 
 /// Actual income, expenses and net of one day, counting only Done records (computed by the backend).
@@ -51,22 +52,62 @@ class TxEntry extends TxListEntry {
   final Transaction tx;
 }
 
+/// A read-only exchange payment (it lives in Operations). Never part of the day totals.
+class ExchangeEntry extends TxListEntry {
+  const ExchangeEntry(this.row);
+  final ExchangeTxRow row;
+}
+
+/// The exchange rows to show next to the loaded transactions: only days already covered by
+/// the loaded pages (all of them once the last page is in), so rows never jump around.
+List<ExchangeTxRow> visibleExchangeRows(
+  List<ExchangeTxRow> rows,
+  List<Transaction> loaded, {
+  required bool hasMore,
+  required bool newestFirst,
+}) {
+  if (!hasMore) return rows;
+  if (loaded.isEmpty) return const [];
+  final edge = loaded.last.date;
+  return [
+    for (final r in rows)
+      if (newestFirst ? !r.date.isBefore(edge) : !r.date.isAfter(edge)) r,
+  ];
+}
+
 /// Inserts a day header before each new day (items are already sorted by date).
 /// Sorted by amount, days are mixed, so the list stays flat without headers.
+/// [exchange] rows are merged in by date (after the day's transactions); a day header's
+/// totals still come only from [totals] (the backend's Done transactions).
 List<TxListEntry> groupByDay(
   List<Transaction> items,
   Map<DateTime, DayTotals> totals, {
   bool byDate = true,
+  List<ExchangeTxRow> exchange = const [],
+  bool newestFirst = true,
 }) {
   if (!byDate) return [for (final t in items) TxEntry(t)];
+  final rows = <(DateTime, TxListEntry)>[
+    for (final t in items) (t.date, TxEntry(t)),
+  ];
+  // Insert each exchange row after the last transaction of the same or an earlier slot.
+  for (final e in exchange) {
+    bool before(DateTime a, DateTime b) =>
+        newestFirst ? a.isAfter(b) : a.isBefore(b);
+    var i = 0;
+    while (i < rows.length && !before(e.date, rows[i].$1)) {
+      i++;
+    }
+    rows.insert(i, (e.date, ExchangeEntry(e)));
+  }
   final out = <TxListEntry>[];
   DateTime? current;
-  for (final t in items) {
-    if (t.date != current) {
-      current = t.date;
-      out.add(DayHeaderEntry(t.date, totals[t.date]));
+  for (final (day, entry) in rows) {
+    if (day != current) {
+      current = day;
+      out.add(DayHeaderEntry(day, totals[day]));
     }
-    out.add(TxEntry(t));
+    out.add(entry);
   }
   return out;
 }

@@ -24,6 +24,9 @@ import '../../../core/widgets/states.dart';
 import '../../transactions/domain/done_rules.dart';
 import '../../treasury/domain/operation.dart';
 import '../../treasury/presentation/treasury_providers.dart';
+import '../../operations/presentation/operations_providers.dart';
+import '../../operations/presentation/operations_screen.dart'
+    show ParticipantRow;
 import '../domain/person.dart';
 import 'people_providers.dart';
 import 'people_screen.dart' show personTypeLabel;
@@ -236,6 +239,7 @@ class _Body extends ConsumerWidget {
       children: [
         _Header(person: person),
         gap,
+        _ExchangeLinks(personId: person.id),
         if (s.allSettled)
           AppCard(
             key: const Key('all-settled'),
@@ -537,6 +541,37 @@ class _HistoryRow extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+/// R11: exchange applications of this person (linked by the GIS sync). Opens Operations.
+class _ExchangeLinks extends ConsumerWidget {
+  const _ExchangeLinks({required this.personId});
+  final String personId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(personParticipantsProvider(personId)).value;
+    if (items == null || items.isEmpty) return const SizedBox.shrink();
+    return Column(
+      key: const Key('person-exchange'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(context.l10n.opsPersonSection),
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (final (i, p) in items.indexed) ...[
+                if (i > 0) const Divider(height: 1),
+                ParticipantRow(p),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: Space.md),
+      ],
     );
   }
 }

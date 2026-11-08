@@ -155,6 +155,7 @@ Map<String, dynamic> dashboardJson({
   int drafts = 2,
   int pending = 1,
   String net = '3480.250',
+  bool exchange = true,
 }) => {
   'treasury': {
     'locations': {
@@ -209,6 +210,12 @@ Map<String, dynamic> dashboardJson({
     'staleDays': 7,
     'staleUntil': '2026-10-28',
   },
+  if (exchange)
+    'exchange': {
+      'outstanding': '1820.000',
+      'unpaidCount': 6,
+      'needsReviewCount': 2,
+    },
 };
 
 const demoSemesters = [

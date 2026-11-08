@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api/paginated.dart';
+import '../../../core/config/features.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/money/money.dart';
 import '../../../core/router/routes.dart';
@@ -23,6 +24,9 @@ import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/paginated_list_view.dart';
 import '../../../core/widgets/states.dart';
 import '../../../core/widgets/status_chip.dart';
+import '../../operations/domain/participant.dart';
+import '../../operations/presentation/operations_providers.dart';
+import '../../operations/presentation/operations_widgets.dart';
 import '../domain/daily_groups.dart';
 import '../domain/dates.dart';
 import '../domain/transaction.dart';
@@ -357,7 +361,36 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
     if (animate) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _entered = true);
     }
-    final entries = groupByDay(items, widget.totals, byDate: widget.byDate);
+    final hasMore = ref.watch(
+      transactionListProvider.select(
+        (PaginatedState<Transaction> s) => s.hasMore,
+      ),
+    );
+    final newestFirst = f.sort == TxSort.dateDesc;
+    // Decision V5: exchange payments as read-only rows. Day and period totals stay the
+    // backend's (Done transactions only), so nothing is counted twice.
+    final exchange = showsExchangeRows(ref.watch(featuresProvider), f)
+        ? matchingExchangeRows(
+            ref
+                    .watch(exchangeTxRowsProvider((f.range.from, f.range.to)))
+                    .value ??
+                const [],
+            f.q,
+            newestFirst: newestFirst,
+          )
+        : const <ExchangeTxRow>[];
+    final entries = groupByDay(
+      items,
+      widget.totals,
+      byDate: widget.byDate,
+      exchange: visibleExchangeRows(
+        exchange,
+        items,
+        hasMore: hasMore,
+        newestFirst: newestFirst,
+      ),
+      newestFirst: newestFirst,
+    );
     final periodTotals = ref.watch(periodTotalsProvider);
 
     return PaginatedListView<Transaction>(
@@ -367,13 +400,25 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
         bottom: listBottomPadding + MediaQuery.paddingOf(context).bottom,
       ),
       header: periodTotals == null ? null : PeriodSummary(periodTotals),
-      empty: EmptyState(
-        icon: Icons.receipt_long_outlined,
-        title: _emptyTitle(l10n, f),
-        message: f.q.isEmpty && f.activeCount == 0
-            ? l10n.txEmptyHint
-            : l10n.txEmptyBody,
-      ),
+      // No transactions but exchange payments on those days: show them instead.
+      empty: items.isEmpty && entries.isNotEmpty
+          ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                for (final e in entries)
+                  if (e is DayHeaderEntry)
+                    DayHeader(e.day, e.totals)
+                  else if (e is ExchangeEntry)
+                    ExchangeTxRowTile(e.row, key: ValueKey('ex-${e.row.id}')),
+              ],
+            )
+          : EmptyState(
+              icon: Icons.receipt_long_outlined,
+              title: _emptyTitle(l10n, f),
+              message: f.q.isEmpty && f.activeCount == 0
+                  ? l10n.txEmptyHint
+                  : l10n.txEmptyBody,
+            ),
       itemBuilder: (context, tx) => TransactionRow(tx),
       sliverBuilder: (context, _) {
         var index = 0;
@@ -383,6 +428,14 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
           enabled: animate,
           child: TransactionRow(tx),
         );
+        Widget entry(TxListEntry e) => switch (e) {
+          TxEntry(:final tx) => row(tx),
+          ExchangeEntry(:final row) => ExchangeTxRowTile(
+            row,
+            key: ValueKey('ex-${row.id}'),
+          ),
+          DayHeaderEntry() => const SizedBox.shrink(),
+        };
         if (!widget.byDate) {
           return [
             SliverList.list(
@@ -394,12 +447,12 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
           ];
         }
         // One group per day: its header sticks while the day scrolls by.
-        final groups = <(DayHeaderEntry, List<Transaction>)>[];
+        final groups = <(DayHeaderEntry, List<TxListEntry>)>[];
         for (final e in entries) {
           if (e is DayHeaderEntry) {
             groups.add((e, []));
-          } else if (e is TxEntry && groups.isNotEmpty) {
-            groups.last.$2.add(e.tx);
+          } else if (groups.isNotEmpty) {
+            groups.last.$2.add(e);
           }
         }
         return [
@@ -408,7 +461,7 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
               key: ValueKey('day-${h.day}'),
               slivers: [
                 PinnedHeaderSliver(child: DayHeader(h.day, h.totals)),
-                SliverList.list(children: [for (final t in txs) row(t)]),
+                SliverList.list(children: [for (final t in txs) entry(t)]),
                 const SliverToBoxAdapter(child: SizedBox(height: Space.sm)),
               ],
             ),
@@ -680,6 +733,148 @@ class TransactionRow extends StatelessWidget {
                           const SizedBox(height: Space.xxs),
                           chip,
                         ],
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Exchange rows only make sense for date-sorted lists that could contain income:
+/// no filter except "Income" (an exchange payment is never an expense, a draft, a member
+/// payment source…).
+bool showsExchangeRows(Features features, TransactionFilters f) =>
+    features.exchangeInTransactions &&
+    f.sort.byDate &&
+    (f.activeCount == 0 || (f.activeCount == 1 && f.type == TxType.income));
+
+/// The search box also searches participant names; order follows the list's sort.
+List<ExchangeTxRow> matchingExchangeRows(
+  List<ExchangeTxRow> rows,
+  String q, {
+  required bool newestFirst,
+}) {
+  final needle = q.trim().toLowerCase();
+  final out = [
+    for (final r in rows)
+      if (needle.isEmpty || r.participantName.toLowerCase().contains(needle)) r,
+  ];
+  out.sort(
+    (a, b) => newestFirst ? b.date.compareTo(a.date) : a.date.compareTo(b.date),
+  );
+  return out;
+}
+
+/// A read-only exchange payment with an "Operations" badge. Opens the participant.
+class ExchangeTxRowTile extends StatelessWidget {
+  const ExchangeTxRowTile(this.row, {super.key});
+  final ExchangeTxRow row;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final c = context.colors;
+    final subtitle = [
+      ?row.category?.label,
+      l10n.methodName(row.method),
+    ].join(' · ');
+    final badge = TonalChip(
+      key: const Key('ops-badge'),
+      label: l10n.opsBadge,
+      icon: AppIcons.exchange,
+      color: c.accent,
+      compact: true,
+    );
+    final amount = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerEnd,
+      child: MoneyText(
+        row.amount,
+        reversed: row.reversed,
+        style: context.amounts.row.copyWith(color: c.income),
+      ),
+    );
+    return Pressable(
+      child: InkWell(
+        onTap: () => context.push(Routes.participant(row.participantId)),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: context.gutter,
+            vertical: Space.sm,
+          ),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final texts = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.opsTxRowTitle(row.participantName),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.titleSmall?.copyWith(
+                      decoration: row.reversed
+                          ? TextDecoration.lineThrough
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.bodySmall?.copyWith(
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ],
+              );
+              final icon = IconBadge(AppIcons.exchange, color: c.accent);
+              if (shouldStack(context, box.maxWidth, minWidth: 300)) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (!context.largeText) ...[
+                      icon,
+                      const SizedBox(width: Space.sm),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          texts,
+                          const SizedBox(height: Space.xxs),
+                          Wrap(
+                            spacing: Space.sm,
+                            runSpacing: Space.xxs,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [amount, badge],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  icon,
+                  const SizedBox(width: Space.md),
+                  Expanded(child: texts),
+                  const SizedBox(width: Space.sm),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: box.maxWidth * 0.4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        amount,
+                        const SizedBox(height: Space.xxs),
+                        badge,
                       ],
                     ),
                   ),

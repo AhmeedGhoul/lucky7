@@ -22,9 +22,15 @@ abstract final class Routes {
   static String reconciliation(String id) => '/treasury/reconciliations/$id';
   static const people = '/people';
   static String person(String id) => '/people/$id';
-  static const more = '/more';
-  static const users = '/more/users';
-  static const designSystem = '/more/design-system';
+  static const operations = '/operations';
+  static String participant(String id) => '/operations/$id';
+  // Account, Users, sync status and sign out: opened from the avatar in Home's app bar.
+  static const profile = '/profile';
+  static const users = '/profile/users';
+  static const designSystem = '/profile/design-system';
+
+  /// The old "More" tab: its links now redirect to [profile].
+  static const legacyMore = '/more';
 
   /// Routes only VP Finance may open (the backend enforces it too).
   static const vpOnly = {users};

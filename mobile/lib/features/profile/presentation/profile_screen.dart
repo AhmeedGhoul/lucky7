@@ -14,6 +14,8 @@ import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../auth/domain/user.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../../operations/presentation/operations_providers.dart';
+import '../../operations/presentation/operations_widgets.dart';
 
 const appVersion = '0.1.0';
 
@@ -22,8 +24,10 @@ String roleLabel(AppLocalizations l10n, Role role) => switch (role) {
   Role.financeManager => l10n.roleFinanceManager,
 };
 
-class MoreScreen extends ConsumerWidget {
-  const MoreScreen({super.key});
+/// Account, P&L, Users (VP), GIS sync status (VP), design system (debug) and sign out.
+/// Replaces the old "More" tab; opened from the avatar in Home's app bar.
+class ProfileScreen extends ConsumerWidget {
+  const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -32,7 +36,7 @@ class MoreScreen extends ConsumerWidget {
     final isVp = ref.watch(isVpProvider);
 
     return Scaffold(
-      appBar: AppBar(title: AppBarTitle(l10n.tabMore)),
+      appBar: AppBar(title: AppBarTitle(l10n.profileTitle)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(Space.md),
@@ -75,6 +79,15 @@ class MoreScreen extends ConsumerWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push(Routes.users),
               ),
+            if (isVp) const _SyncTile(),
+            if (kDebugMode)
+              AppListTile(
+                key: const Key('profile-design-system'),
+                title: l10n.moreDesignSystem,
+                leading: const Icon(Icons.palette_outlined),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(Routes.designSystem),
+              ),
             const SizedBox(height: Space.lg),
             AppButton.secondary(
               label: l10n.signOut,
@@ -109,6 +122,33 @@ class MoreScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// VP Finance: when the GIS sync last ran and whether the server has it on.
+class _SyncTile extends ConsumerWidget {
+  const _SyncTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final status = ref.watch(syncStatusProvider).value;
+    final last = status?.latest;
+    final subtitle = status == null
+        ? null
+        : !status.enabled
+        ? l10n.opsSyncDisabled
+        : last == null
+        ? l10n.opsSyncNever
+        : l10n.opsSyncLast(formatSyncTime(last.startedAt));
+    return AppListTile(
+      key: const Key('profile-sync'),
+      title: l10n.profileSync,
+      subtitle: subtitle,
+      leading: const Icon(Icons.sync),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.go(Routes.operations),
     );
   }
 }

@@ -75,6 +75,22 @@ export class ListParticipantsQueryDto extends PageQueryDto {
   @IsString()
   @MaxLength(100)
   search?: string;
+
+  /** Participants linked to this person (People -> Operations). */
+  @IsOptional()
+  @IsUUID()
+  personId?: string;
+}
+
+/** GET /exchange/payments: payments in a date range (read-only rows of the Transactions list). */
+export class ListPaymentsByDateQueryDto {
+  @IsOptional()
+  @IsDateOnly()
+  dateFrom?: string;
+
+  @IsOptional()
+  @IsDateOnly()
+  dateTo?: string;
 }
 
 /** GET /exchange/sync-runs */

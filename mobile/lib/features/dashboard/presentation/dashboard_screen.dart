@@ -20,7 +20,8 @@ import '../../../core/widgets/states.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../../../core/widgets/surfaces.dart';
 import '../../auth/presentation/session_controller.dart';
-import '../../more/presentation/more_screen.dart' show roleLabel;
+import '../../../core/widgets/initials_avatar.dart';
+import '../../profile/presentation/profile_screen.dart' show roleLabel;
 import '../../reports/data/reports_api.dart';
 import '../../reports/domain/pnl.dart';
 import '../../reports/presentation/pnl_widgets.dart';
@@ -48,7 +49,13 @@ class DashboardScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final async = ref.watch(dashboardProvider);
     return Scaffold(
-      appBar: AppBar(title: AppBarTitle(l10n.tabDashboard)),
+      appBar: AppBar(
+        title: AppBarTitle(l10n.tabDashboard),
+        actions: const [
+          _ProfileButton(),
+          SizedBox(width: Space.xs),
+        ],
+      ),
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
@@ -96,6 +103,10 @@ class DashboardScreen extends ConsumerWidget {
     _TreasuryCard(d),
     const SizedBox(height: Space.sm),
     _MembersCard(d),
+    if (d.exchange != null) ...[
+      const SizedBox(height: Space.sm),
+      _ExchangeCard(d.exchange!),
+    ],
     const SizedBox(height: Space.lg),
     _MonthCard(d),
     const SizedBox(height: Space.lg),
@@ -678,6 +689,88 @@ class _QuickActions extends ConsumerWidget {
 }
 
 /// Modules of §14.1 that are not built yet. Title and badge only: never a number.
+/// The avatar in Home's app bar: opens the profile (account, Users, sync, sign out).
+class _ProfileButton extends ConsumerWidget {
+  const _ProfileButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(currentUserProvider);
+    return IconButton(
+      key: const Key('open-profile'),
+      tooltip: context.l10n.profileTitle,
+      onPressed: () => context.push(Routes.profile),
+      icon: InitialsAvatar(name: user?.fullName, size: 32),
+    );
+  }
+}
+
+/// R11: what exchange participants still owe. Opens Operations.
+class _ExchangeCard extends StatelessWidget {
+  const _ExchangeCard(this.e);
+  final ExchangeSummary e;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final c = context.colors;
+    return AppCard(
+      key: const Key('dash-exchange'),
+      onTap: () => context.go(Routes.operations),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              if (!context.largeText) ...[
+                IconBadge(AppIcons.exchange, color: c.accent),
+                const SizedBox(width: Space.sm),
+              ],
+              Expanded(
+                child: Text(
+                  l10n.dashExchangeTitle,
+                  style: context.text.titleSmall,
+                ),
+              ),
+              Icon(Icons.chevron_right, color: c.textSecondary),
+            ],
+          ),
+          const SizedBox(height: Space.md),
+          Text(l10n.dashExchangeOutstanding, style: context.overline),
+          const SizedBox(height: Space.xxs),
+          SlotAmount(
+            e.outstanding,
+            key: const Key('dash-exchange-outstanding'),
+            style: context.amounts.large,
+          ),
+          const SizedBox(height: Space.sm),
+          Wrap(
+            spacing: Space.xs,
+            runSpacing: Space.xxs,
+            children: [
+              TonalChip(
+                key: const Key('dash-exchange-unpaid'),
+                label: l10n.dashExchangeUnpaid(e.unpaidCount),
+                icon: Icons.schedule,
+                color: e.unpaidCount > 0 ? c.warning : c.success,
+                compact: true,
+              ),
+              if (e.needsReviewCount > 0)
+                TonalChip(
+                  key: const Key('dash-exchange-review'),
+                  label: l10n.dashExchangeReview(e.needsReviewCount),
+                  icon: Icons.flag_outlined,
+                  color: c.warning,
+                  compact: true,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ComingSoon extends StatelessWidget {
   const _ComingSoon();
 
@@ -686,7 +779,6 @@ class _ComingSoon extends StatelessWidget {
     final l10n = context.l10n;
     final c = context.colors;
     final modules = <(String, IconData, String)>[
-      ('exchange', AppIcons.exchange, l10n.dashModExchange),
       ('nc', AppIcons.nationalCommittee, l10n.dashModNc),
       ('budget', AppIcons.budget, l10n.dashModBudget),
       ('scenarios', AppIcons.scenarios, l10n.dashModScenarios),

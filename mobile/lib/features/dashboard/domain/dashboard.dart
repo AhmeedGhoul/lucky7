@@ -54,6 +54,7 @@ class Dashboard {
     required this.stalePending,
     required this.staleDays,
     required this.staleUntil,
+    required this.exchange,
   });
 
   factory Dashboard.fromJson(Map<String, dynamic> j) {
@@ -91,6 +92,9 @@ class Dashboard {
       stalePending: a['stalePending'] as int,
       staleDays: a['staleDays'] as int,
       staleUntil: DateTime.parse(a['staleUntil'] as String),
+      exchange: j['exchange'] == null
+          ? null
+          : ExchangeSummary.fromJson(j['exchange'] as Map<String, dynamic>),
     );
   }
 
@@ -121,4 +125,26 @@ class Dashboard {
 
   /// Latest transaction date that counts as stale (used to filter the list the same way).
   final DateTime staleUntil;
+
+  /// Exchange amounts due (R11). Null from an older backend.
+  final ExchangeSummary? exchange;
+}
+
+/// What exchange participants still owe. Amounts due never post: only payments do.
+class ExchangeSummary {
+  const ExchangeSummary({
+    required this.outstanding,
+    required this.unpaidCount,
+    required this.needsReviewCount,
+  });
+  factory ExchangeSummary.fromJson(Map<String, dynamic> j) => ExchangeSummary(
+    outstanding: Money.parse(j['outstanding']),
+    unpaidCount: j['unpaidCount'] as int,
+    needsReviewCount: j['needsReviewCount'] as int,
+  );
+  final Decimal outstanding;
+
+  /// Unpaid or partially paid (amount due known).
+  final int unpaidCount;
+  final int needsReviewCount;
 }

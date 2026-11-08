@@ -46,6 +46,21 @@ void main() {
 
   test('design system only in debug builds', () {
     expect(r(fm, Routes.designSystem), isNull);
-    expect(r(fm, Routes.designSystem, debug: false), Routes.more);
+    expect(r(fm, Routes.designSystem, debug: false), Routes.profile);
+  });
+
+  test('the old "More" tab redirects to the profile (analysis §6)', () {
+    expect(r(fm, Routes.legacyMore), Routes.profile);
+    expect(r(vp, '/more/users'), Routes.users);
+    expect(r(fm, '/more/design-system'), Routes.designSystem);
+    expect(r(fm, Routes.profile), isNull);
+    // The redirect target is then checked like any other route.
+    expect(r(fm, Routes.users), Routes.dashboard);
+  });
+
+  test('Operations is open to both roles', () {
+    expect(r(fm, Routes.operations), isNull);
+    expect(r(fm, Routes.participant('x')), isNull);
+    expect(r(vp, Routes.operations), isNull);
   });
 }

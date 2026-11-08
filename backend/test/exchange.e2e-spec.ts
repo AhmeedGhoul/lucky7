@@ -474,6 +474,52 @@ describe('Exchange sync (e2e)', () => {
       expect((await list('search=1004', vp)).items).toHaveLength(1);
     });
 
+    it('returns a summary of the filtered set and OGX/ICX counts (ignoring the segment)', async () => {
+      const all = (
+        await http()
+          .get('/exchange/participants?pageSize=1')
+          .set(fm.auth)
+          .expect(200)
+      ).body as {
+        total: number;
+        counts: { OGX: number; ICX: number };
+        summary: { expected: string; paid: string; outstanding: string };
+      };
+      expect(all.counts.OGX + all.counts.ICX).toBe(all.total);
+      const icx = (
+        await http()
+          .get('/exchange/participants?pageSize=1&direction=ICX')
+          .set(fm.auth)
+          .expect(200)
+      ).body as typeof all;
+      expect(icx.total).toBe(all.counts.ICX);
+      expect(icx.counts).toEqual(all.counts);
+      // One row: iGTa short, nothing paid yet.
+      const one = (
+        await http()
+          .get('/exchange/participants?search=2005')
+          .set(fm.auth)
+          .expect(200)
+      ).body as typeof all;
+      expect(one.summary).toEqual({
+        expected: '250.000',
+        paid: '0.000',
+        outstanding: '250.000',
+      });
+      for (const v of Object.values(all.summary))
+        expect(v).toMatch(/^\d+\.\d{3}$/);
+    });
+
+    it('filters by linked person', async () => {
+      const p = await participant('2001');
+      const r = await list(`personId=${p.personId}`);
+      expect(r.items.map((i) => i.applicationId)).toEqual(['2001']);
+      await http()
+        .get('/exchange/participants?personId=nope')
+        .set(fm.auth)
+        .expect(400);
+    });
+
     it('rejects bad filters', async () => {
       await http()
         .get('/exchange/participants?category=XYZ')
@@ -524,6 +570,9 @@ describe('Exchange sync (e2e)', () => {
       };
       expect(r.items.every((i) => i.stream === 'OGX')).toBe(true);
       expect(r.streams.map((s) => s.stream).sort()).toEqual(['ICX', 'OGX']);
+      expect(
+        typeof (r as unknown as { syncEnabled: boolean }).syncEnabled,
+      ).toBe('boolean');
     });
   });
 });

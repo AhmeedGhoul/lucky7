@@ -6,7 +6,7 @@ import '../l10n/l10n.dart';
 import '../layout/breakpoints.dart';
 import '../widgets/app_navigation_bar.dart';
 
-/// Navigation with 5 tabs: a bottom bar on phones, a side rail on wide screens (≥ 600 dp).
+/// Navigation with 5 tabs (Home, Transactions, Operations, Treasury, People): a bottom bar on phones, a side rail on wide screens (≥ 600 dp).
 /// Each tab keeps its own stack and scroll position.
 /// Back: pops inside the tab first (handled by go_router); on another tab's root it goes
 /// to Dashboard; on Dashboard's root it leaves the app.
@@ -32,6 +32,11 @@ class AppShell extends StatelessWidget {
       label: l10n.tabTransactions,
     ),
     AppDestination(
+      icon: Icons.flight_takeoff_outlined,
+      selectedIcon: Icons.flight_takeoff,
+      label: l10n.tabOperations,
+    ),
+    AppDestination(
       icon: Icons.account_balance_outlined,
       selectedIcon: Icons.account_balance,
       label: l10n.tabTreasury,
@@ -40,11 +45,6 @@ class AppShell extends StatelessWidget {
       icon: Icons.people_outline,
       selectedIcon: Icons.people,
       label: l10n.tabPeople,
-    ),
-    AppDestination(
-      icon: Icons.more_horiz,
-      selectedIcon: Icons.more_horiz,
-      label: l10n.tabMore,
     ),
   ];
 

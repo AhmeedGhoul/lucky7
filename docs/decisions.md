@@ -75,6 +75,11 @@ Transfers still move cash to and from Petty Cash (§18 row 16 holds).
 ### V5. Exchange payments shown in Transactions (C5, R11) — to confirm (Q6 below)
 Exchange payments stay in their own records. The Transactions list shows them as read-only rows, and the
 P&L counts them once, through the journal.
+Implemented in P8 behind the mobile flag `Features.exchangeInTransactions` (on by default): the rows come from
+`GET /exchange/payments`, carry an "Operations" badge and open the participant. The list's daily and period
+totals still come only from Done transactions, so an exchange payment is never added to them. The rows are
+hidden when a filter could not match an exchange payment (Expense, status, account, person, payment source,
+proof) and when the list is sorted by amount. Turning the flag off is enough if the answer to Q6 is "no".
 
 ### V6. Exchange data from the GIS API (C7)
 This replaces A6 (CSV import). Provider: GIS GraphQL API (`EXPA_API_URL`, `EXPA_API_TOKEN`, `EXPA_LC_ID`,
@@ -82,6 +87,8 @@ switched by `EXCHANGE_SYNC_ENABLED`). Stable ID: the Application ID. Fields as i
 
 ### V7. Real exchange figures on the dashboard (C9)
 The "coming soon" exchange tile (A10) shows real figures once phase P7 ships.
+Done in P8: Home shows an "Exchange amounts due" card (still to collect, number unpaid, number needing review)
+that opens Operations. The amount still to collect is never part of the treasury total.
 
 ## Assumed, to confirm
 

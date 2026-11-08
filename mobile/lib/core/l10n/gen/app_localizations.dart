@@ -124,11 +124,11 @@ abstract class AppLocalizations {
   /// **'People'**
   String get tabPeople;
 
-  /// No description provided for @tabMore.
+  /// No description provided for @tabOperations.
   ///
   /// In en, this message translates to:
-  /// **'More'**
-  String get tabMore;
+  /// **'Operations'**
+  String get tabOperations;
 
   /// No description provided for @loginTitle.
   ///
@@ -3256,12 +3256,6 @@ abstract class AppLocalizations {
   /// **'Coming soon'**
   String get dashComingSoonTitle;
 
-  /// No description provided for @dashModExchange.
-  ///
-  /// In en, this message translates to:
-  /// **'Exchange collections'**
-  String get dashModExchange;
-
   /// No description provided for @dashModNc.
   ///
   /// In en, this message translates to:
@@ -3297,6 +3291,616 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'P&L report'**
   String get morePnl;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileTitle;
+
+  /// No description provided for @profileSync.
+  ///
+  /// In en, this message translates to:
+  /// **'GIS sync'**
+  String get profileSync;
+
+  /// No description provided for @dashExchangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange amounts due'**
+  String get dashExchangeTitle;
+
+  /// No description provided for @dashExchangeOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'STILL TO COLLECT'**
+  String get dashExchangeOutstanding;
+
+  /// No description provided for @dashExchangeUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nobody unpaid} =1{1 unpaid} other{{count} unpaid}}'**
+  String dashExchangeUnpaid(int count);
+
+  /// No description provided for @dashExchangeReview.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 needs review} other{{count} need review}}'**
+  String dashExchangeReview(int count);
+
+  /// No description provided for @opsOgx.
+  ///
+  /// In en, this message translates to:
+  /// **'OGX'**
+  String get opsOgx;
+
+  /// No description provided for @opsIcx.
+  ///
+  /// In en, this message translates to:
+  /// **'ICX'**
+  String get opsIcx;
+
+  /// No description provided for @opsUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get opsUnknown;
+
+  /// No description provided for @opsDurationShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Short'**
+  String get opsDurationShort;
+
+  /// No description provided for @opsDurationMid.
+  ///
+  /// In en, this message translates to:
+  /// **'Mid'**
+  String get opsDurationMid;
+
+  /// No description provided for @opsDurationLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Long'**
+  String get opsDurationLong;
+
+  /// No description provided for @opsStatusToBeSet.
+  ///
+  /// In en, this message translates to:
+  /// **'To be set'**
+  String get opsStatusToBeSet;
+
+  /// No description provided for @opsStatusUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid'**
+  String get opsStatusUnpaid;
+
+  /// No description provided for @opsStatusPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial'**
+  String get opsStatusPartial;
+
+  /// No description provided for @opsStatusPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get opsStatusPaid;
+
+  /// No description provided for @opsMethodBank1.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank 1'**
+  String get opsMethodBank1;
+
+  /// No description provided for @opsMethodBank2.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank 2'**
+  String get opsMethodBank2;
+
+  /// No description provided for @opsMethodCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get opsMethodCash;
+
+  /// No description provided for @opsPettyCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Petty Cash'**
+  String get opsPettyCash;
+
+  /// No description provided for @opsReviewUnknownProgramme.
+  ///
+  /// In en, this message translates to:
+  /// **'GIS sent a programme the app does not know.'**
+  String get opsReviewUnknownProgramme;
+
+  /// No description provided for @opsReviewUnknownDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'GIS sent a duration the app does not know.'**
+  String get opsReviewUnknownDuration;
+
+  /// No description provided for @opsReviewStatusRegressed.
+  ///
+  /// In en, this message translates to:
+  /// **'The GIS status went back (for example from approved to an earlier step).'**
+  String get opsReviewStatusRegressed;
+
+  /// No description provided for @opsReviewFeeToBeSet.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no fee for this category yet: VP Finance sets the amount due.'**
+  String get opsReviewFeeToBeSet;
+
+  /// No description provided for @opsNeedsReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs review'**
+  String get opsNeedsReview;
+
+  /// No description provided for @opsSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name'**
+  String get opsSearch;
+
+  /// No description provided for @opsSumDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Total due'**
+  String get opsSumDue;
+
+  /// No description provided for @opsSumPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get opsSumPaid;
+
+  /// No description provided for @opsSumOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Outstanding'**
+  String get opsSumOutstanding;
+
+  /// No description provided for @opsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No participants'**
+  String get opsEmptyTitle;
+
+  /// No description provided for @opsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Participants appear here after a GIS sync.'**
+  String get opsEmptyBody;
+
+  /// No description provided for @opsEmptyFiltered.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody matches these filters.'**
+  String get opsEmptyFiltered;
+
+  /// No description provided for @opsFilterCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get opsFilterCategory;
+
+  /// No description provided for @opsFilterDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get opsFilterDuration;
+
+  /// No description provided for @opsFilterStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment status'**
+  String get opsFilterStatus;
+
+  /// No description provided for @opsFilterNeedsReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs review only'**
+  String get opsFilterNeedsReview;
+
+  /// No description provided for @opsSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get opsSyncNow;
+
+  /// No description provided for @opsSyncDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync finished'**
+  String get opsSyncDone;
+
+  /// No description provided for @opsSyncNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Never synced with AIESEC GIS yet'**
+  String get opsSyncNever;
+
+  /// No description provided for @opsSyncLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sync: {time}'**
+  String opsSyncLast(String time);
+
+  /// No description provided for @opsSyncResult.
+  ///
+  /// In en, this message translates to:
+  /// **'{added} new, {updated} updated, {flagged} to review'**
+  String opsSyncResult(int added, int updated, int flagged);
+
+  /// No description provided for @opsSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The last sync failed. Nothing was changed.'**
+  String get opsSyncFailed;
+
+  /// No description provided for @opsSyncDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'The GIS sync is turned off on the server. Ask the administrator to turn it on.'**
+  String get opsSyncDisabled;
+
+  /// No description provided for @opsParticipant.
+  ///
+  /// In en, this message translates to:
+  /// **'Participant'**
+  String get opsParticipant;
+
+  /// No description provided for @opsAmounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount due'**
+  String get opsAmounts;
+
+  /// No description provided for @opsAmountDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount due'**
+  String get opsAmountDue;
+
+  /// No description provided for @opsContract.
+  ///
+  /// In en, this message translates to:
+  /// **'Contract signed'**
+  String get opsContract;
+
+  /// No description provided for @opsContractUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recorded yet.'**
+  String get opsContractUnknown;
+
+  /// No description provided for @opsYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get opsYes;
+
+  /// No description provided for @opsNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get opsNo;
+
+  /// No description provided for @opsOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get opsOk;
+
+  /// No description provided for @opsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get opsSave;
+
+  /// No description provided for @opsSetAmountDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Set amount due'**
+  String get opsSetAmountDue;
+
+  /// No description provided for @opsCorrectAmountDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct amount due'**
+  String get opsCorrectAmountDue;
+
+  /// No description provided for @opsSetAmountDueBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only VP Finance can change it. The reason is kept in the audit log.'**
+  String get opsSetAmountDueBody;
+
+  /// No description provided for @opsAmountBelowPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot be less than what was already paid ({paid})'**
+  String opsAmountBelowPaid(String paid);
+
+  /// No description provided for @opsAmountDueSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount due saved'**
+  String get opsAmountDueSaved;
+
+  /// No description provided for @opsReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get opsReason;
+
+  /// No description provided for @opsRecordPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Record payment'**
+  String get opsRecordPayment;
+
+  /// No description provided for @opsRecordOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Still to pay: {amount}'**
+  String opsRecordOutstanding(String amount);
+
+  /// No description provided for @opsAmountTooHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'More than what is still to pay ({amount})'**
+  String opsAmountTooHigh(String amount);
+
+  /// No description provided for @opsRecordDisabledVp.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount due is not set yet. Set it first, then record payments.'**
+  String get opsRecordDisabledVp;
+
+  /// No description provided for @opsRecordDisabledFm.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount due is not set yet. VP Finance has to set it before payments can be recorded.'**
+  String get opsRecordDisabledFm;
+
+  /// No description provided for @opsRecordDisabledPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Fully paid: nothing left to collect.'**
+  String get opsRecordDisabledPaid;
+
+  /// No description provided for @opsMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid into'**
+  String get opsMethod;
+
+  /// No description provided for @opsCollectedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected by (optional)'**
+  String get opsCollectedBy;
+
+  /// No description provided for @opsCollectedByHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The LC member who holds this cash. Leave empty if it went straight into Petty Cash.'**
+  String get opsCollectedByHelp;
+
+  /// No description provided for @opsCollectedByNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody: straight into Petty Cash'**
+  String get opsCollectedByNone;
+
+  /// No description provided for @opsCollectedByClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove member'**
+  String get opsCollectedByClear;
+
+  /// No description provided for @opsConfirmSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} paid by {participant} goes into {place}.'**
+  String opsConfirmSentence(String amount, String participant, String place);
+
+  /// No description provided for @opsConfirmSentenceMember.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} paid by {participant} is now held by {member}.'**
+  String opsConfirmSentenceMember(
+    String amount,
+    String participant,
+    String member,
+  );
+
+  /// No description provided for @opsConfirmMemberEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'{member} holds this LC cash until they hand it over.'**
+  String opsConfirmMemberEffect(String member);
+
+  /// No description provided for @opsConfirmRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted once as exchange revenue in the P&L.'**
+  String get opsConfirmRevenue;
+
+  /// No description provided for @opsPaymentRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment recorded'**
+  String get opsPaymentRecorded;
+
+  /// No description provided for @opsPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get opsPayments;
+
+  /// No description provided for @opsNoPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments yet.'**
+  String get opsNoPayments;
+
+  /// No description provided for @opsHeldBy.
+  ///
+  /// In en, this message translates to:
+  /// **'held by {member}'**
+  String opsHeldBy(String member);
+
+  /// No description provided for @opsReverse.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse'**
+  String get opsReverse;
+
+  /// No description provided for @opsReverseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse this payment?'**
+  String get opsReverseTitle;
+
+  /// No description provided for @opsReverseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The {amount} payment stays in the history, marked as reversed, and every balance goes back.'**
+  String opsReverseBody(String amount);
+
+  /// No description provided for @opsReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment reversed'**
+  String get opsReversed;
+
+  /// No description provided for @opsReversalReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}'**
+  String opsReversalReason(String reason);
+
+  /// No description provided for @opsReverseRefusedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This payment cannot be reversed'**
+  String get opsReverseRefusedTitle;
+
+  /// No description provided for @opsReverseRefusedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The cash was already handed over or spent: {holder} now holds only {book} TND. Reverse the handover first, or record a correction.'**
+  String opsReverseRefusedBody(String holder, String book);
+
+  /// No description provided for @opsHandoverFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand over cash from {member}'**
+  String opsHandoverFrom(String member);
+
+  /// No description provided for @opsFromGis.
+  ///
+  /// In en, this message translates to:
+  /// **'From AIESEC GIS'**
+  String get opsFromGis;
+
+  /// No description provided for @opsFromGisNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only: these details come from AIESEC GIS and change with the next sync.'**
+  String get opsFromGisNote;
+
+  /// No description provided for @opsOpportunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Opportunity'**
+  String get opsOpportunity;
+
+  /// No description provided for @opsProgramme.
+  ///
+  /// In en, this message translates to:
+  /// **'Programme'**
+  String get opsProgramme;
+
+  /// No description provided for @opsDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get opsDuration;
+
+  /// No description provided for @opsGisStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'GIS status'**
+  String get opsGisStatus;
+
+  /// No description provided for @opsHostLc.
+  ///
+  /// In en, this message translates to:
+  /// **'Host LC'**
+  String get opsHostLc;
+
+  /// No description provided for @opsHomeLc.
+  ///
+  /// In en, this message translates to:
+  /// **'Home LC'**
+  String get opsHomeLc;
+
+  /// No description provided for @opsApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get opsApproved;
+
+  /// No description provided for @opsRealized.
+  ///
+  /// In en, this message translates to:
+  /// **'Realized'**
+  String get opsRealized;
+
+  /// No description provided for @opsSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Dates'**
+  String get opsSlot;
+
+  /// No description provided for @opsApplicationId.
+  ///
+  /// In en, this message translates to:
+  /// **'Application ID'**
+  String get opsApplicationId;
+
+  /// No description provided for @opsOpenPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Open person profile'**
+  String get opsOpenPerson;
+
+  /// No description provided for @opsBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Operations'**
+  String get opsBadge;
+
+  /// No description provided for @opsTxRowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange payment: {participant}'**
+  String opsTxRowTitle(String participant);
+
+  /// No description provided for @opsPersonSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange participation'**
+  String get opsPersonSection;
 }
 
 class _AppLocalizationsDelegate

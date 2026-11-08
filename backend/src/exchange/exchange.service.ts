@@ -1,8 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ExchangeSyncRun, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { parseDateOnly } from '../common/dates';
 import {
   ListParticipantsQueryDto,
+  ListPaymentsByDateQueryDto,
   ListSyncRunsQueryDto,
 } from './dto/exchange.dto';
 import { collectionAmounts } from './payment-status';
@@ -90,6 +92,21 @@ function toDetail(r: Row, entryByPayment: Map<string, string> = new Map()) {
   };
 }
 
+const PAYMENTS_BY_DATE_CAP = 500;
+
+/** Totals of a filtered list. "To be set" rows add only what was paid. */
+function summarize(rows: ReturnType<typeof toListItem>[]) {
+  const sum = (pick: (r: (typeof rows)[number]) => string | null) =>
+    rows
+      .reduce((s, r) => s.plus(pick(r) ?? 0), new Prisma.Decimal(0))
+      .toFixed(3);
+  return {
+    expected: sum((r) => r.expected),
+    paid: sum((r) => r.paid),
+    outstanding: sum((r) => r.outstanding),
+  };
+}
+
 /** A sync-log row as the API returns it: window bounds as plain dates. */
 export function toRunView(r: ExchangeSyncRun) {
   return { ...r, windowFrom: day(r.windowFrom), windowTo: day(r.windowTo) };
@@ -105,11 +122,11 @@ export class ExchangeService {
     const contains = search
       ? { contains: search, mode: 'insensitive' as const }
       : undefined;
-    const where: Prisma.ExchangeParticipantWhereInput = {
-      direction: q.direction,
+    const base: Prisma.ExchangeParticipantWhereInput = {
       category: q.category,
       duration: q.duration,
       needsReview: q.needsReview,
+      personId: q.personId,
       OR: contains
         ? [
             { fullName: contains },
@@ -124,39 +141,72 @@ export class ExchangeService {
     ];
     const skip = (q.page - 1) * q.pageSize;
 
-    if (q.paymentStatus) {
-      // Status is computed from payments, so filter after loading (one LC: a few hundred rows a year).
-      const all = (
-        await this.prisma.exchangeParticipant.findMany({
-          where,
-          include,
-          orderBy,
-        })
-      )
-        .map(toListItem)
-        .filter((r) => r.status === q.paymentStatus);
-      return {
-        items: all.slice(skip, skip + q.pageSize),
-        page: q.page,
-        pageSize: q.pageSize,
-        total: all.length,
-      };
-    }
-    const [total, rows] = await Promise.all([
-      this.prisma.exchangeParticipant.count({ where }),
-      this.prisma.exchangeParticipant.findMany({
-        where,
+    // Status, summary and counts are computed from payments, so they are worked out after loading
+    // (one LC: a few hundred rows a year).
+    const rows = (
+      await this.prisma.exchangeParticipant.findMany({
+        where: base,
         include,
         orderBy,
-        skip,
-        take: q.pageSize,
-      }),
-    ]);
+      })
+    )
+      .map(toListItem)
+      .filter((r) => !q.paymentStatus || r.status === q.paymentStatus);
+    const counts = {
+      OGX: rows.filter((r) => r.direction === 'OGX').length,
+      ICX: rows.filter((r) => r.direction === 'ICX').length,
+    };
+    const all = q.direction
+      ? rows.filter((r) => r.direction === q.direction)
+      : rows;
     return {
-      items: rows.map(toListItem),
+      items: all.slice(skip, skip + q.pageSize),
       page: q.page,
       pageSize: q.pageSize,
-      total,
+      total: all.length,
+      summary: summarize(all),
+      counts,
+    };
+  }
+
+  /** Payments by date for the Transactions list (read-only rows; they never touch its totals). */
+  async paymentsByDate(q: ListPaymentsByDateQueryDto) {
+    const rows = await this.prisma.exchangePayment.findMany({
+      where: {
+        date: {
+          gte: q.dateFrom ? parseDateOnly(q.dateFrom) : undefined,
+          lte: q.dateTo ? parseDateOnly(q.dateTo) : undefined,
+        },
+      },
+      include: {
+        collectedByMember: { select: { id: true, fullName: true } },
+        collection: {
+          select: {
+            participant: {
+              select: {
+                id: true,
+                fullName: true,
+                direction: true,
+                category: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+      take: PAYMENTS_BY_DATE_CAP,
+    });
+    return {
+      items: rows.map((p) => ({
+        id: p.id,
+        amount: p.amount.toFixed(3),
+        date: day(p.date),
+        method: p.method,
+        collectedByMember: p.collectedByMember,
+        reversedAt: p.reversedAt,
+        participant: p.collection.participant,
+      })),
+      truncated: rows.length === PAYMENTS_BY_DATE_CAP,
     };
   }
 

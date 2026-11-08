@@ -179,7 +179,7 @@ void main() {
       t,
     ) async {
       await pumpRouted(t, const DashboardScreen());
-      for (final key in ['exchange', 'nc', 'budget', 'scenarios', 'forecast']) {
+      for (final key in ['nc', 'budget', 'scenarios', 'forecast']) {
         final tile = find.byKey(Key('soon-$key'));
         expect(tile, findsOneWidget);
         expect(inKey('soon-$key', find.text('Coming soon')), findsOneWidget);
@@ -195,6 +195,52 @@ void main() {
           findsNothing,
         );
       }
+    });
+  });
+
+  group('Home: Operations and profile (R11, analysis §6)', () {
+    testWidgets('exchange card replaces "coming soon" and opens Operations', (
+      t,
+    ) async {
+      await pumpRouted(t, const DashboardScreen());
+      expect(find.byKey(const Key('soon-exchange')), findsNothing);
+      expect(
+        inKey('dash-exchange-outstanding', find.text(tnd('1820'))),
+        findsOneWidget,
+      );
+      expect(
+        inKey('dash-exchange-unpaid', find.text('6 unpaid')),
+        findsOneWidget,
+      );
+      expect(
+        inKey('dash-exchange-review', find.text('2 need review')),
+        findsOneWidget,
+      );
+      // An amount still to collect is never part of the treasury total.
+      expect(inKey('dash-treasury', find.text(tnd('1820'))), findsNothing);
+      await tapKey(t, 'dash-exchange');
+      expect(routeText('/operations'), findsOneWidget);
+    });
+
+    testWidgets('no exchange card when the backend sends no exchange block', (
+      t,
+    ) async {
+      await pumpRouted(
+        t,
+        const DashboardScreen(),
+        api: FakeReportsApi(dashboard: dashboardJson(exchange: false)),
+      );
+      expect(find.byKey(const Key('dash-exchange')), findsNothing);
+    });
+
+    testWidgets('the avatar in the app bar opens the profile', (t) async {
+      await pumpRouted(t, const DashboardScreen());
+      final button = t.widget<IconButton>(
+        find.byKey(const Key('open-profile')),
+      );
+      expect(button.tooltip, 'Profile');
+      await tapKey(t, 'open-profile');
+      expect(routeText('/profile'), findsOneWidget);
     });
   });
 

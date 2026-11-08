@@ -27,7 +27,7 @@ Demo logins: `vp.demo@finbardo.local` / `fm.demo@finbardo.local`, password `demo
 Plain HTTP is allowed **only in debug builds** (`android/app/src/debug/res/xml/network_security_config.xml`);
 release builds require HTTPS.
 
-Hidden design system screen (debug builds): **More → long-press the version text**.
+Hidden design system screen (debug builds): **Home → avatar (Profile) → Design system**, or long-press the version text.
 
 ## Commands
 
@@ -96,6 +96,7 @@ portrait and landscape**.
   detail (Draft, Done, Reversed), transaction form, Treasury (data, empty), location detail (VP, FM),
   every operation form, reimbursement form, movement detail (normal, reversed), reconciliation list /
   form / detail (open, confirmed, FM), People, person profile (open balances, all settled), Dashboard (data, all clear), P&L report
-  (surplus, deficit, empty, groups opened), P&L account drill-down, More, Users, Design system, and the P&L period (month, semester, custom), filters, sort,
+  (surplus, deficit, empty, groups opened), P&L account drill-down, Profile, Users, Design system, Operations list (VP, FM, sync off, empty), participant (unpaid; to be set + review, FM; partial with cash and reversed payments), and the P&L period (month, semester, custom), filters, sort,
   reverse, Mark-as-Done, account-picker, person-picker, member-positions, location-picker,
-  member-picker, operation-confirm, movement-reverse, confirm-shortage, add-person and edit-person sheets.
+  member-picker, operation-confirm, movement-reverse, confirm-shortage, add-person, edit-person, operations-filters,
+  record-payment (cash), payment-confirm, amount-due and reverse-payment sheets.

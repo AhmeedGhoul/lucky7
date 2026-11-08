@@ -12,6 +12,8 @@ void main() {
       expect(f.reconciliation, isFalse);
       expect(f.advances, isFalse);
       expect(f.pettyCashDepositWithdrawal, isFalse);
+      // V5 (Q6 still open): exchange payments shown in Transactions by default.
+      expect(f.exchangeInTransactions, isTrue);
     });
 
     test('flags off: hidden routes redirect to Treasury', () {

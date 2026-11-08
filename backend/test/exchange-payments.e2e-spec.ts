@@ -581,6 +581,55 @@ describe('Exchange payments (e2e)', () => {
     });
   });
 
+  it('payments by date: read-only rows for the Transactions list; transaction totals and dashboard stay consistent', async () => {
+    const p = await participant();
+    const txBefore = (
+      await http()
+        .get(`/transactions?dateFrom=${TODAY}&dateTo=${TODAY}`)
+        .set(fm.auth)
+        .expect(200)
+    ).body as { dailyTotals: unknown[]; total: number };
+    const dashBefore = (await http().get('/dashboard').set(fm.auth).expect(200))
+      .body as { exchange: { outstanding: string; unpaidCount: number } };
+    const res = await pay(p.id, { amount: '40', method: 'CASH' }).expect(201);
+    const paymentId = (res.body as Detail).collection.payments[0].id;
+
+    const rows = (
+      await http()
+        .get(`/exchange/payments?dateFrom=${TODAY}&dateTo=${TODAY}`)
+        .set(fm.auth)
+        .expect(200)
+    ).body as {
+      items: { id: string; amount: string; participant: { id: string } }[];
+    };
+    expect(rows.items.find((i) => i.id === paymentId)).toMatchObject({
+      amount: '40.000',
+      participant: { id: p.id },
+    });
+    await http()
+      .get('/exchange/payments?dateFrom=bad')
+      .set(fm.auth)
+      .expect(400);
+
+    // The Transactions list is built from financial events only: the payment is not counted there.
+    const txAfter = (
+      await http()
+        .get(`/transactions?dateFrom=${TODAY}&dateTo=${TODAY}`)
+        .set(fm.auth)
+        .expect(200)
+    ).body as typeof txBefore;
+    expect(txAfter.total).toBe(txBefore.total);
+    expect(txAfter.dailyTotals).toEqual(txBefore.dailyTotals);
+
+    const dashAfter = (await http().get('/dashboard').set(fm.auth).expect(200))
+      .body as typeof dashBefore;
+    expect(
+      new Prisma.Decimal(dashBefore.exchange.outstanding)
+        .minus(dashAfter.exchange.outstanding)
+        .toFixed(3),
+    ).toBe('40.000');
+  });
+
   it('the ledger stays balanced overall', async () => {
     const agg = await prisma.journalLine.aggregate({
       _sum: { debit: true, credit: true },

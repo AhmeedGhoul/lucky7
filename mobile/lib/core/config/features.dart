@@ -12,6 +12,7 @@ class Features {
     this.reconciliation = false,
     this.advances = false,
     this.pettyCashDepositWithdrawal = false,
+    this.exchangeInTransactions = true,
   });
 
   /// Everything on (the spec v5.0 behaviour). Handy in tests.
@@ -19,6 +20,7 @@ class Features {
     reconciliation: true,
     advances: true,
     pettyCashDepositWithdrawal: true,
+    exchangeInTransactions: true,
   );
 
   /// Reconcile a location (spec §6.3). Off by VP decision V2.
@@ -31,6 +33,11 @@ class Features {
   /// Petty Cash as the location of a deposit or withdrawal (spec §6.2). Off by VP decision V4;
   /// transfers still move cash to and from Petty Cash.
   final bool pettyCashDepositWithdrawal;
+
+  /// Exchange payments as read-only "Operations" rows in the Transactions list (R11).
+  /// On by proposed decision V5; the VP can turn it off once he answers open question Q6.
+  /// The rows never change the list's daily or period totals.
+  final bool exchangeInTransactions;
 }
 
 final featuresProvider = Provider<Features>((_) => const Features());

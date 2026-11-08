@@ -20,6 +20,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import {
   CreateExchangePaymentDto,
   ListParticipantsQueryDto,
+  ListPaymentsByDateQueryDto,
   ListSyncRunsQueryDto,
   ReverseExchangePaymentDto,
   UpdateCollectionDto,
@@ -80,6 +81,11 @@ export class ExchangeController {
     return this.exchange.list(query);
   }
 
+  @Get('payments')
+  paymentsByDate(@Query() query: ListPaymentsByDateQueryDto) {
+    return this.exchange.paymentsByDate(query);
+  }
+
   @Get('participants/:id')
   get(@Param('id', ParseUUIDPipe) id: string) {
     return this.exchange.get(id);
@@ -99,7 +105,10 @@ export class ExchangeController {
   }
 
   @Get('sync-runs')
-  syncRuns(@Query() query: ListSyncRunsQueryDto) {
-    return this.exchange.syncRuns(query);
+  async syncRuns(@Query() query: ListSyncRunsQueryDto) {
+    return {
+      ...(await this.exchange.syncRuns(query)),
+      syncEnabled: this.sync.enabled,
+    };
   }
 }
