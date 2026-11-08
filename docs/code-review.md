@@ -188,11 +188,36 @@ gets its own PR with the full unit and e2e run.
 
 | Upgrade | Advisories it clears | Runtime or dev | Why deferred |
 |---|---|---|---|
-| `@nestjs/*` 11 → 12 (`platform-express`, `core`, `common`, `testing`) | multer (DoS via async fileFilter, **high**). path-to-regexp: not affected, see below | **Runtime** | Major framework upgrade. Multer is only reachable through file uploads, which don't exist yet (the attachments module isn't built). **Do it before the attachments module ships.** |
+| ~~`@nestjs/*` 11 → 12 (`platform-express`, `core`, `common`, `testing`)~~ **Done (step 7a, 2026-11-08)** | multer (DoS via async fileFilter, **high**): cleared. path-to-regexp: not affected | **Runtime** | See "NestJS 12 upgrade" below. |
 | `prisma` / `@prisma/client` 6 → 7 | @prisma/config, deepmerge-ts (**high**) | Dev tooling: they come in through the `prisma` CLI, which is a devDependency; `@prisma/client` isn't flagged | Breaking: new `prisma.config.ts` (the e2e output already warns `package.json#prisma` is deprecated), and generator/client changes. |
 | `jest` 30 → next major, `ts-jest` | @jest/*, babel-jest, jest-* chain (moderate/low) | Dev only | Test-runner major; keep it apart from functional changes. |
-| `@nestjs/cli` 11 → 12 | glob, minimatch, deepmerge, fork-ts-checker (moderate/low) | Dev only (build tooling) | Goes with the Nest 12 upgrade. |
+| `@nestjs/cli` + `@nestjs/schematics` 11 → 12 | glob, minimatch, deepmerge, fork-ts-checker (moderate/low) | Dev only (build tooling) | Still deferred after step 7a: `@nestjs/schematics` 12 (required by CLI 12) needs **TypeScript 6** as a peer, a major tooling upgrade. Do it together with TypeScript 6. CLI 11 builds the Nest 12 app fine. |
 | `typescript-eslint` | @typescript-eslint/* (moderate) | Dev only | Already on the latest 8.x (8.72.1); waiting for an upstream fix. |
+
+### NestJS 12 upgrade (step 7a, 2026-11-08)
+
+Upgraded: `@nestjs/common`, `core`, `platform-express`, `testing` 11.2.8 → 12.4.0; `@nestjs/config` 4 → 12.1.1;
+`@nestjs/jwt` 11 → 12.0.4; `@nestjs/schedule` 6 → 12.0.3. `@nestjs/throttler` 6.7.1 already supports Nest 12.
+`platform-express` now brings `multer@2.5.0` and `express@5.3.0`; `path-to-regexp` stays 8.4.2.
+Not touched: Prisma 6, Jest 30, TypeScript 5, `@nestjs/cli`/`schematics` 11.
+
+Breaking changes from the official migration guide, checked against our code:
+
+| Change | Effect here |
+|---|---|
+| Nest packages are ESM-only (CommonJS apps load them with `require(esm)`) | App: no change (Node 26, `nodenext`). **Jest:** it only loads ESM natively when `vm.SourceTextModule` exists, so the `test*` scripts now run Jest with `node --experimental-vm-modules`. Run tests through `npm test` / `npm run test:e2e`, not plain `npx jest` |
+| Node ≥ 20.19 / 22.12 | We run Node 26 |
+| `@nestjs/schematics` 12 needs TypeScript 6 | CLI/schematics kept on 11 (row above) |
+| Lifecycle hooks run in hierarchy order | Only Prisma connect/disconnect and the exchange scheduler use hooks; e2e green |
+| `@Optional()` no longer inherited, pipe typing changes | Not used / no custom pipes |
+| `ConsoleLogger` structured params | We log strings and stacks only; log format only, no API change |
+| Express adapter error mapping reworked, request draining on shutdown | Our `AllExceptionsFilter` builds every error body; e2e checks the shapes |
+| Config Joi/`libraryOptions`, NATS, GraphQL, Terminus, webpack | Not used |
+
+Audit: **33 (5 high, 23 moderate, 5 low) → 31 (3 high, 23 moderate, 5 low)**. `multer` and `@nestjs/platform-express`
+are gone from the report. Remaining highs are Prisma 7 only (`prisma`, `@prisma/config`, `deepmerge-ts`).
+Still deferred: Prisma 7, Jest next major / ts-jest, `@nestjs/cli` 12 + TypeScript 6, typescript-eslint (upstream).
+The "plain `npm audit fix` downgrade" warning below is now moot for multer, but the rule stays: don't run it.
 
 ### path-to-regexp check (batch 6, 2026-11-05)
 
