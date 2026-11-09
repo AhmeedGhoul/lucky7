@@ -15,6 +15,7 @@ const include = {
       payments: {
         include: {
           collectedByMember: { select: { id: true, fullName: true } },
+          _count: { select: { attachments: true } },
         },
         orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
       },
@@ -87,6 +88,8 @@ function toDetail(r: Row, entryByPayment: Map<string, string> = new Map()) {
         journalEntryId: entryByPayment.get(p.id) ?? null,
         reversedAt: p.reversedAt,
         reversalReason: p.reversalReason,
+        attachmentCount: p._count.attachments,
+        hasProof: p._count.attachments > 0,
       })),
     },
   };

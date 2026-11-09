@@ -1,3 +1,10 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:finbardo/features/attachments/data/attachments_api.dart';
+import 'package:finbardo/features/attachments/data/receipt_picker.dart';
+import 'package:finbardo/features/attachments/domain/attachment.dart';
+import 'package:finbardo/features/attachments/presentation/image_viewer_screen.dart';
 import 'package:finbardo/core/config/features.dart';
 import 'package:decimal/decimal.dart';
 import 'package:finbardo/core/api/providers.dart';
@@ -43,6 +50,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../features/attachments/fixtures.dart';
 import '../features/operations/fixtures.dart';
 import '../features/people/fixtures.dart';
 import '../features/reports/fixtures.dart';
@@ -146,6 +154,69 @@ final pending = Transaction.fromJson(
 
 List<Override> get overrides => overridesFor();
 
+/// Receipts with long, real-looking names (camera file names have no spaces).
+Attachment matrixAttachment(
+  String id, {
+  String mime = 'image/jpeg',
+  String? name,
+  bool canDelete = true,
+}) => Attachment.fromJson(
+  attachmentJson(
+    id: id,
+    mimeType: mime,
+    fileName:
+        name ??
+        (mime == 'application/pdf'
+            ? 'Facture_Librairie_Al_Kitab_Novembre_2026.pdf'
+            : 'IMG_20261108_093015_receipt.jpg'),
+    canDelete: canDelete,
+  ),
+);
+
+FakeAttachmentsApi matrixAttachments() => FakeAttachmentsApi(
+  files: {
+    const TransactionParent('draft'): [
+      matrixAttachment('m1'),
+      matrixAttachment('m2', mime: 'application/pdf'),
+      matrixAttachment('m3', mime: 'image/png', name: 'screenshot.png'),
+    ],
+    const TransactionParent('done'): [
+      matrixAttachment('d1', canDelete: false),
+      matrixAttachment('d2', mime: 'application/pdf', canDelete: false),
+    ],
+    const ExchangePaymentParent('pay-1'): [
+      matrixAttachment('p1', mime: 'application/pdf', canDelete: false),
+    ],
+  },
+);
+
+/// Every upload fails as "too big", so the failed state (message + Retry) is covered.
+class FailingAttachmentsApi extends FakeAttachmentsApi {
+  FailingAttachmentsApi() : super(files: matrixAttachments().files);
+  @override
+  Future<Attachment> upload(
+    AttachmentParent parent,
+    PickedReceipt file, {
+    void Function(int sent, int total)? onProgress,
+    CancelToken? cancelToken,
+  }) async => throw tooBigError;
+}
+
+/// Holds every upload at 40%, so the progress state is covered.
+class StuckAttachmentsApi extends FakeAttachmentsApi {
+  StuckAttachmentsApi() : super(files: matrixAttachments().files);
+  @override
+  Future<Attachment> upload(
+    AttachmentParent parent,
+    PickedReceipt file, {
+    void Function(int sent, int total)? onProgress,
+    CancelToken? cancelToken,
+  }) {
+    onProgress?.call(40, 100);
+    return Completer<Attachment>().future;
+  }
+}
+
 /// A long participant name on the day of the Done transaction (Operations row in the list).
 final matrixExchangeRows = [
   {
@@ -170,7 +241,17 @@ List<Override> overridesFor({
   User user = vp,
   Features features = const Features(),
   FakeOperationsApi? operations,
+  FakeAttachmentsApi? attachments,
 }) => [
+  attachmentsApiProvider.overrideWithValue(attachments ?? matrixAttachments()),
+  receiptPickerProvider.overrideWithValue(
+    FakeReceiptPicker(
+      result: PickedReceipt(
+        name: 'IMG_20261108_101500_taxi_receipt.jpg',
+        bytes: jpgBytes,
+      ),
+    ),
+  ),
   featuresProvider.overrideWithValue(features),
   operationsApiProvider.overrideWithValue(
     operations ?? FakeOperationsApi(exchangeRows: matrixExchangeRows),
@@ -244,6 +325,7 @@ void main() {
     'detail Done': const TransactionDetailScreen(id: 'done'),
     'detail Reversed': const TransactionDetailScreen(id: 'rev'),
     'transaction form': const TransactionForm(),
+    'image viewer': ImageViewerScreen(attachment: matrixAttachment('m1')),
     'People': const PeopleScreen(),
     'person profile (open balances)': const PersonProfileScreen(id: 'p-hamza'),
     'person profile (all settled)': const PersonProfileScreen(id: 'p-dar'),
@@ -491,6 +573,18 @@ void main() {
       ]),
     ),
     'filters sheet': (const TransactionsScreen(), tap('open-filters')),
+    'receipt picker sheet': (
+      const TransactionDetailScreen(id: 'draft'),
+      tap('attachments-add'),
+    ),
+    'remove receipt confirm': (
+      const TransactionDetailScreen(id: 'draft'),
+      tap('remove-m1'),
+    ),
+    'transaction form (receipt queued)': (
+      const TransactionForm(),
+      steps([tap('attachments-add'), tap('pick-camera')]),
+    ),
     'sort sheet': (const TransactionsScreen(), tap('open-sort')),
     'reverse sheet': (
       const TransactionDetailScreen(id: 'done'),
@@ -665,6 +759,10 @@ void main() {
       const ParticipantScreen(id: 'x-3'),
       tap('reverse-pay-1'),
     ),
+    'payment proof sheet': (
+      const ParticipantScreen(id: 'x-3'),
+      tap('proof-pay-1'),
+    ),
   };
   for (final MapEntry(key: name, value: (screen, open)) in opsSheets.entries) {
     testWidgets(
@@ -675,6 +773,24 @@ void main() {
         screen,
         overrides: overrides,
         open: open,
+      ),
+    );
+  }
+
+  // ── Receipts (R3): upload in progress and failed (message + Retry) ──
+  final uploads = <String, FakeAttachmentsApi Function()>{
+    'receipt upload in progress': StuckAttachmentsApi.new,
+    'receipt upload failed': FailingAttachmentsApi.new,
+  };
+  for (final MapEntry(key: name, value: api) in uploads.entries) {
+    testWidgets(
+      '$name: no overflow, no mid-word wrap (all sizes)',
+      (tester) => checkAllVariants(
+        tester,
+        name,
+        const TransactionDetailScreen(id: 'draft'),
+        overrides: overridesFor(attachments: api()),
+        open: steps([tap('attachments-add'), tap('pick-camera')]),
       ),
     );
   }

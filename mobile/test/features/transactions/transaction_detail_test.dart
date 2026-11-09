@@ -1,5 +1,7 @@
 import 'package:finbardo/core/theme/tokens/colors.dart';
 import 'package:finbardo/core/widgets/flow_diagram.dart';
+import 'package:finbardo/features/attachments/data/attachments_api.dart';
+import 'package:finbardo/features/attachments/domain/attachment.dart';
 import 'package:finbardo/features/auth/presentation/session_controller.dart';
 import 'package:finbardo/features/transactions/data/transactions_api.dart';
 import 'package:finbardo/features/transactions/domain/transaction.dart';
@@ -11,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers.dart';
+import '../attachments/fixtures.dart';
 import 'fixtures.dart';
 
 Future<void> pumpDetail(WidgetTester tester, Map<String, dynamic> json) async {
@@ -26,6 +29,16 @@ Future<void> pumpDetail(WidgetTester tester, Map<String, dynamic> json) async {
         ),
         currentUserProvider.overrideWithValue(fm),
         isVpProvider.overrideWithValue(false),
+        attachmentsApiProvider.overrideWithValue(
+          FakeAttachmentsApi(
+            files: {
+              if (t.hasProof)
+                TransactionParent(t.id): [
+                  Attachment.fromJson(attachmentJson(canDelete: t.isEditable)),
+                ],
+            },
+          ),
+        ),
       ],
       child: wrap(TransactionDetailScreen(id: t.id)),
     ),
@@ -164,7 +177,23 @@ void main() {
     testWidgets('note and proof show when they have a value', (tester) async {
       await pumpDetail(tester, txJson(hasProof: true));
       expect(find.text('Printer paper'), findsOneWidget);
-      expect(find.byKey(const Key('tx-proof')), findsOneWidget);
+      expect(find.byKey(const Key('attachment-att-1')), findsOneWidget);
+    });
+
+    testWidgets('Draft: proof can be removed; no add-only note', (
+      tester,
+    ) async {
+      await pumpDetail(tester, txJson(status: 'DRAFT', hasProof: true));
+      expect(find.byKey(const Key('remove-att-1')), findsOneWidget);
+      expect(find.byKey(const Key('attachments-add-only')), findsNothing);
+    });
+
+    testWidgets('Done: proof is add-only', (tester) async {
+      await pumpDetail(tester, txJson(status: 'DONE', hasProof: true));
+      expect(find.byKey(const Key('attachment-att-1')), findsOneWidget);
+      expect(find.byKey(const Key('remove-att-1')), findsNothing);
+      expect(find.byKey(const Key('attachments-add')), findsOneWidget);
+      expect(find.byKey(const Key('attachments-add-only')), findsOneWidget);
     });
 
     testWidgets('without a source, the people are listed in the details', (

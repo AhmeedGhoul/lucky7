@@ -72,6 +72,10 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>FinBardo uses the camera only when you tap "Take a photo", to attach a picture of a receipt to a transaction or payment.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>FinBardo opens your photos only when you tap "Choose a picture", to attach a receipt you already photographed.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>FinBardo connects to the development server on your local network.</string>
 </dict>

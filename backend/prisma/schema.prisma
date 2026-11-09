@@ -305,9 +305,11 @@ model Reconciliation {
 /// Optional proof / contract. Exactly one owner FK is set (CHECK constraint).
 model Attachment {
   id                String           @id @default(uuid()) @db.Uuid
-  /// Object key in S3 storage.
+  /// Object key in S3 storage: random ("attachments/<uuid>"), never the original filename.
   storageKey        String           @unique
+  /// Original filename, kept as metadata only (shown to users, never used as a path).
   fileName          String
+  /// Detected from the file's content (magic bytes), not from the client or the extension.
   mimeType          String
   sizeBytes         Int
   financialEventId  String?          @db.Uuid
@@ -316,10 +318,14 @@ model Attachment {
   paymentMovement   PaymentMovement? @relation(fields: [paymentMovementId], references: [id], onDelete: Restrict)
   reconciliationId  String?          @db.Uuid
   reconciliation    Reconciliation?  @relation(fields: [reconciliationId], references: [id], onDelete: Restrict)
+  exchangePaymentId String?          @db.Uuid
+  exchangePayment   ExchangePayment? @relation(fields: [exchangePaymentId], references: [id], onDelete: Restrict)
   uploadedById      String           @db.Uuid
   uploadedBy        User             @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
   createdAt         DateTime         @default(now())
 
+  @@index([financialEventId])
+  @@index([exchangePaymentId])
   @@map("attachments")
 }
 
@@ -581,6 +587,8 @@ model ExchangePayment {
   createdById         String                @db.Uuid
   createdBy           User                  @relation("ExchangePaymentCreator", fields: [createdById], references: [id], onDelete: Restrict)
   createdAt           DateTime              @default(now())
+  /// Receipts / proof (R3). Add-only: payments are always posted.
+  attachments         Attachment[]
 
   @@index([collectionId])
   @@map("exchange_payments")

@@ -1,5 +1,7 @@
 import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
+import 'package:finbardo/features/attachments/data/attachments_api.dart';
+import 'package:finbardo/features/attachments/domain/attachment.dart';
 import 'package:finbardo/core/api/app_exception.dart';
 import 'package:finbardo/core/api/page.dart';
 import 'package:finbardo/core/l10n/l10n.dart';
@@ -20,6 +22,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../attachments/fixtures.dart';
 import '../people/fixtures.dart';
 import '../transactions/fixtures.dart';
 import '../treasury/fixtures.dart';
@@ -96,6 +99,7 @@ Map<String, dynamic> paymentJson({
   'description': null,
   'reversedAt': reversedAt,
   'reversalReason': reversedAt == null ? null : 'Entered twice',
+  'attachmentCount': id == 'pay-1' ? 1 : 0,
 };
 
 final defaultParticipants = [
@@ -273,6 +277,22 @@ List<Override> operationsOverrides(
   currentUserProvider.overrideWithValue(user),
   isVpProvider.overrideWithValue(user.isVp),
   clockProvider.overrideWithValue(() => DateTime(2026, 11, 5, 10)),
+  attachmentsApiProvider.overrideWithValue(
+    FakeAttachmentsApi(
+      files: {
+        const ExchangePaymentParent('pay-1'): [
+          Attachment.fromJson(
+            attachmentJson(
+              id: 'pp-1',
+              fileName: 'bank-transfer-confirmation-november.pdf',
+              mimeType: 'application/pdf',
+              canDelete: false,
+            ),
+          ),
+        ],
+      },
+    ),
+  ),
 ];
 
 /// Pumps [child] at "/" in a minimal router; other routes print "route: /x".

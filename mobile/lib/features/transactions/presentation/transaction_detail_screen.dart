@@ -25,6 +25,8 @@ import '../data/transactions_api.dart';
 import '../domain/money_flow.dart';
 import '../domain/money_impact.dart';
 import '../domain/transaction.dart';
+import '../../attachments/domain/attachment.dart';
+import '../../attachments/presentation/attachments_section.dart';
 import 'transaction_providers.dart';
 import 'tx_labels.dart';
 import 'tx_visuals.dart';
@@ -222,6 +224,12 @@ class _Body extends StatelessWidget {
         _FlowCard(tx),
         gap,
         _DetailsCard(tx),
+        gap,
+        // Receipts: removable on Draft / Pending; on Done (and reversed) records add-only.
+        AttachmentsSection(
+          parent: TransactionParent(tx.id),
+          addOnlyNote: !tx.isEditable,
+        ),
         gap,
         _HistoryCard(tx),
         if (tx.journalEntries.isNotEmpty) ...[gap, _AccountingSection(tx)],
@@ -435,11 +443,6 @@ class _DetailsCard extends StatelessWidget {
             InfoRow(
               label: l10n.txNote,
               value: Text(note, key: const Key('tx-note')),
-            ),
-          if (tx.hasProof)
-            InfoRow(
-              label: l10n.txProof,
-              value: Text(l10n.txProofAttached, key: const Key('tx-proof')),
             ),
         ],
       ),

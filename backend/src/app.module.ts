@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuditInterceptor } from './audit/audit.interceptor';
+import { AttachmentsModule } from './attachments/attachments.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { ApiThrottlerGuard } from './auth/guards/api-throttler.guard';
@@ -18,6 +19,7 @@ import { LedgerModule } from './ledger/ledger.module';
 import { PeopleModule } from './people/people.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ReportsModule } from './reports/reports.module';
+import { StorageModule } from './storage/storage.module';
 import { SemestersModule } from './semesters/semesters';
 import { TransactionsModule } from './transactions/transactions.module';
 import { TreasuryModule } from './treasury/treasury.module';
@@ -51,6 +53,8 @@ import { UsersModule } from './users/users.module';
     ReportsModule,
     DashboardModule,
     ExchangeModule,
+    StorageModule,
+    AttachmentsModule,
     HealthModule,
   ],
   providers: [

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../attachments/presentation/payment_proof_sheet.dart';
 import '../../../core/api/app_exception.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/breakpoints.dart';
@@ -90,6 +91,16 @@ class _Body extends ConsumerWidget {
     } on AppException catch (e) {
       if (context.mounted) AppSnackbar.error(context, e);
     }
+  }
+
+  Future<void> _proof(
+    BuildContext context,
+    WidgetRef ref,
+    ExchangePayment pay,
+  ) async {
+    await showPaymentProofSheet(context, pay.id);
+    // The proof count on the row may have changed.
+    if (context.mounted) refreshOperations(ref, p.item.id);
   }
 
   Future<void> _reverse(
@@ -315,6 +326,7 @@ class _Body extends ConsumerWidget {
                   if (i > 0) const Divider(height: 1),
                   _PaymentRow(
                     pay,
+                    onProof: () => unawaited(_proof(context, ref, pay)),
                     onReverse: pay.isReversed
                         ? null
                         : () => unawaited(_reverse(context, ref, pay)),
@@ -399,8 +411,9 @@ extension on String {
 }
 
 class _PaymentRow extends StatelessWidget {
-  const _PaymentRow(this.pay, {this.onReverse});
+  const _PaymentRow(this.pay, {required this.onProof, this.onReverse});
   final ExchangePayment pay;
+  final VoidCallback onProof;
   final VoidCallback? onReverse;
 
   @override
@@ -453,16 +466,25 @@ class _PaymentRow extends StatelessWidget {
               l10n.opsReversalReason(pay.reversalReason!),
               style: context.text.bodySmall?.copyWith(color: c.textSecondary),
             ),
-          if (onReverse != null)
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: AppButton.text(
-                key: Key('reverse-${pay.id}'),
-                label: l10n.opsReverse,
-                icon: Icons.undo,
-                onPressed: onReverse,
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: Space.xs,
+            children: [
+              AppButton.text(
+                key: Key('proof-${pay.id}'),
+                label: l10n.attProofCount(pay.attachmentCount),
+                icon: Icons.attach_file,
+                onPressed: onProof,
               ),
-            ),
+              if (onReverse != null)
+                AppButton.text(
+                  key: Key('reverse-${pay.id}'),
+                  label: l10n.opsReverse,
+                  icon: Icons.undo,
+                  onPressed: onReverse,
+                ),
+            ],
+          ),
         ],
       ),
     );

@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseEnv } from 'node:util';
+
 /**
  * E2E tests use their own database (finbardo_test) so they never touch dev data.
  * Set before anything loads .env: ConfigModule never overrides variables that already exist.
@@ -22,3 +26,18 @@ process.env.EXCHANGE_SYNC_ENABLED = 'false';
 process.env.EXPA_API_URL = 'http://gis.test.invalid/graphql';
 process.env.EXPA_API_TOKEN = 'fake-gis-token-NEVER-LOG-3b8e1f9a7c5d';
 process.env.EXPA_LC_ID = '1270';
+
+// Object storage: a dedicated test bucket, so e2e uploads never mix with dev receipts.
+// The local server's credentials come only from backend/.env (never from code); without them
+// attachments.e2e-spec.ts can't reach RustFS and uses its in-memory fake instead.
+const S3_KEYS = ['S3_ENDPOINT', 'S3_ACCESS_KEY', 'S3_SECRET_KEY'] as const;
+try {
+  const dotEnv = parseEnv(readFileSync(join(__dirname, '..', '.env'), 'utf8'));
+  for (const key of S3_KEYS) process.env[key] ??= dotEnv[key];
+} catch {
+  // no backend/.env: the placeholders below are used
+}
+process.env.S3_ENDPOINT ??= 'http://localhost:9000';
+process.env.S3_ACCESS_KEY ??= 'no-storage-configured';
+process.env.S3_SECRET_KEY ??= 'no-storage-configured';
+process.env.S3_BUCKET = 'finbardo-test';

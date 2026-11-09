@@ -8,11 +8,15 @@ import 'package:finbardo/features/transactions/domain/transaction.dart';
 import 'package:finbardo/features/transactions/presentation/transaction_detail_screen.dart';
 import 'package:finbardo/features/transactions/presentation/transaction_form_screen.dart';
 import 'package:finbardo/features/transactions/presentation/transaction_providers.dart';
+import 'package:finbardo/features/attachments/data/attachments_api.dart';
+import 'package:finbardo/features/attachments/data/receipt_picker.dart';
+import 'package:finbardo/features/attachments/domain/attachment.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers.dart';
+import '../attachments/fixtures.dart';
 import 'fixtures.dart';
 
 Future<FakeTransactionsApi> pump(
@@ -21,6 +25,8 @@ Future<FakeTransactionsApi> pump(
   User user = fm,
   Map<String, Transaction> byId = const {},
   Features features = const Features(),
+  FakeAttachmentsApi? attachments,
+  FakeReceiptPicker? picker,
 }) async {
   // Tall screen: the whole form is built (ListView is lazy).
   tester.view.physicalSize = const Size(900, 4000);
@@ -35,6 +41,10 @@ Future<FakeTransactionsApi> pump(
         isVpProvider.overrideWithValue(user.isVp),
         clockProvider.overrideWithValue(() => DateTime(2026, 11, 5, 10)),
         featuresProvider.overrideWithValue(features),
+        attachmentsApiProvider.overrideWithValue(
+          attachments ?? FakeAttachmentsApi(),
+        ),
+        receiptPickerProvider.overrideWithValue(picker ?? FakeReceiptPicker()),
       ],
       child: wrap(child),
     ),
@@ -260,7 +270,7 @@ void main() {
       expect(ink.onTap, isNotNull);
     });
 
-    testWidgets('forbidden fields of §4.3 are absent; proof is "coming soon"', (
+    testWidgets('forbidden fields of §4.3 are absent; proof can be added', (
       tester,
     ) async {
       await pump(tester, const TransactionForm());
@@ -270,7 +280,65 @@ void main() {
       );
       expect(find.textContaining(forbidden), findsNothing);
       expect(find.text('Account'), findsOneWidget); // no extra account field
-      expect(find.text('Uploads are coming soon'), findsOneWidget);
+      expect(find.text('Uploads are coming soon'), findsNothing);
+      expect(find.byKey(const Key('attachments-add')), findsOneWidget);
+    });
+
+    testWidgets(
+      'a receipt picked on a new form is uploaded right after the save',
+      (tester) async {
+        final attachments = FakeAttachmentsApi();
+        final picker = FakeReceiptPicker(
+          result: PickedReceipt(name: 'ticket.jpg', bytes: jpgBytes),
+        );
+        final api = await pump(
+          tester,
+          const TransactionForm(),
+          attachments: attachments,
+          picker: picker,
+        );
+        await tester.enterText(
+          find.byKey(const Key('tx-amount')).hitTestable().first,
+          '12',
+        );
+        await tester.tap(find.byKey(const Key('tx-account')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('iGTa Partner Fee').last);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('attachments-add')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('pick-camera')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('queued-0')), findsOneWidget);
+        expect(find.text('Uploaded when you save'), findsOneWidget);
+        expect(
+          attachments.uploads,
+          0,
+        ); // nothing is sent before the record exists
+
+        await tester.tap(find.byKey(const Key('tx-save')));
+        await tester.pumpAndSettle();
+        expect(api.writes, hasLength(1));
+        expect(attachments.uploads, 1);
+        expect(attachments.files.keys.single, isA<TransactionParent>());
+      },
+    );
+
+    testWidgets('a queued receipt can be removed before saving', (
+      tester,
+    ) async {
+      final picker = FakeReceiptPicker(
+        result: PickedReceipt(name: 'ticket.pdf', bytes: pdfBytes),
+      );
+      await pump(tester, const TransactionForm(), picker: picker);
+      await tester.tap(find.byKey(const Key('attachments-add')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('pick-pdf')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('queued-remove-0')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('queued-0')), findsNothing);
     });
 
     testWidgets('validation messages show under the fields', (tester) async {

@@ -3901,6 +3901,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Exchange participation'**
   String get opsPersonSection;
+
+  /// No description provided for @attAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add receipt'**
+  String get attAdd;
+
+  /// No description provided for @attPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a receipt'**
+  String get attPickerTitle;
+
+  /// No description provided for @attPickerMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'JPG, PNG or PDF, up to 10 MB. Proof is optional: it never blocks saving or Done.'**
+  String get attPickerMessage;
+
+  /// No description provided for @attTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get attTakePhoto;
+
+  /// No description provided for @attTakePhotoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the camera'**
+  String get attTakePhotoHint;
+
+  /// No description provided for @attChooseImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a picture'**
+  String get attChooseImage;
+
+  /// No description provided for @attChooseImageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From the gallery'**
+  String get attChooseImageHint;
+
+  /// No description provided for @attChoosePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a PDF'**
+  String get attChoosePdf;
+
+  /// No description provided for @attChoosePdfHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From your files'**
+  String get attChoosePdfHint;
+
+  /// No description provided for @attUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading… {percent}%'**
+  String attUploading(int percent);
+
+  /// No description provided for @attUploadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload failed'**
+  String get attUploadFailed;
+
+  /// No description provided for @attUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt added'**
+  String get attUploaded;
+
+  /// No description provided for @attWrongType.
+  ///
+  /// In en, this message translates to:
+  /// **'Only JPG, PNG or PDF files can be attached.'**
+  String get attWrongType;
+
+  /// No description provided for @attTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is larger than 10 MB. Take a photo instead, or use a smaller PDF.'**
+  String get attTooBig;
+
+  /// No description provided for @attCameraDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access is off. Allow it in your phone\'s Settings to photograph receipts, or choose a file instead.'**
+  String get attCameraDenied;
+
+  /// No description provided for @attPhotosDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo access is off. Allow it in your phone\'s Settings, or take a photo instead.'**
+  String get attPhotosDenied;
+
+  /// No description provided for @attNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No receipt yet'**
+  String get attNone;
+
+  /// No description provided for @attAddOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This record is Done: proof can be added, but not removed.'**
+  String get attAddOnly;
+
+  /// No description provided for @attRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get attRemove;
+
+  /// No description provided for @attRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this receipt?'**
+  String get attRemoveTitle;
+
+  /// No description provided for @attRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is deleted. This is only possible while the record is Draft or Pending.'**
+  String get attRemoveBody;
+
+  /// No description provided for @attRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt removed'**
+  String get attRemoved;
+
+  /// No description provided for @attQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded when you save'**
+  String get attQueued;
+
+  /// No description provided for @attSavedUploadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Saved, but 1 receipt could not be uploaded. Add it again from the transaction.} other{Saved, but {count} receipts could not be uploaded. Add them again from the transaction.}}'**
+  String attSavedUploadFailed(int count);
+
+  /// No description provided for @attOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the file. Try again.'**
+  String get attOpenFailed;
+
+  /// No description provided for @attPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get attPdf;
+
+  /// No description provided for @attProofCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Proof} other{Proof ({count})}}'**
+  String attProofCount(int count);
+
+  /// No description provided for @attPaymentProofTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment proof'**
+  String get attPaymentProofTitle;
+
+  /// No description provided for @attPaymentProofMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments are posted, so proof can be added but never removed.'**
+  String get attPaymentProofMessage;
+
+  /// No description provided for @attClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get attClose;
+
+  /// No description provided for @attOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {name}'**
+  String attOpen(String name);
 }
 
 class _AppLocalizationsDelegate

@@ -4,6 +4,10 @@ import { EXAMPLE_JWT_SECRET, validateEnv } from './env.validation';
 const base = {
   DATABASE_URL: 'postgresql://x',
   JWT_ACCESS_SECRET: 'x'.repeat(32),
+  S3_ENDPOINT: 'http://localhost:9000',
+  S3_ACCESS_KEY: 'storage-user',
+  S3_SECRET_KEY: 'fake-s3-secret-NEVER-LOG-91c2',
+  S3_BUCKET: 'finbardo-attachments',
 };
 
 describe('validateEnv', () => {
@@ -166,6 +170,53 @@ describe('validateEnv', () => {
         validateEnv({ ...base, TREASURY_PETTY_CASH_DEPOSITS_ENABLED: 'true' })
           .TREASURY_PETTY_CASH_DEPOSITS_ENABLED,
       ).toBe(true);
+    });
+  });
+
+  describe('S3 storage (receipts, R3)', () => {
+    it('applies defaults: path style on, 5-minute signed URLs', () => {
+      const env = validateEnv(base);
+      expect(env.S3_FORCE_PATH_STYLE).toBe(true);
+      expect(env.S3_SIGNED_URL_TTL).toBe(300);
+      expect(env.S3_REGION).toBe('us-east-1');
+    });
+
+    it.each(['S3_ENDPOINT', 'S3_ACCESS_KEY', 'S3_SECRET_KEY', 'S3_BUCKET'])(
+      'refuses to start without %s',
+      (key) => {
+        const env: Record<string, unknown> = { ...base };
+        delete env[key];
+        expect(() => validateEnv(env)).toThrow(new RegExp(key));
+      },
+    );
+
+    it('refuses a bad bucket name, a non-URL endpoint and a long URL lifetime', () => {
+      expect(() => validateEnv({ ...base, S3_BUCKET: 'Bad_Bucket' })).toThrow(
+        /S3_BUCKET/,
+      );
+      expect(() => validateEnv({ ...base, S3_ENDPOINT: 'localhost' })).toThrow(
+        /S3_ENDPOINT/,
+      );
+      expect(() => validateEnv({ ...base, S3_SIGNED_URL_TTL: '3600' })).toThrow(
+        /S3_SIGNED_URL_TTL/,
+      );
+    });
+
+    it('never prints the S3 secret key', () => {
+      const env = validateEnv(base);
+      expect(JSON.stringify(env)).not.toContain(base.S3_SECRET_KEY);
+      expect(inspect(env)).not.toContain(base.S3_SECRET_KEY);
+    });
+
+    it('refuses the .env.example placeholder secret in production', () => {
+      expect(() =>
+        validateEnv({
+          ...base,
+          NODE_ENV: 'production',
+          JWT_ACCESS_SECRET: 'Zq8#kLm2!pRt5$wXy7&bNc4^vHj9*sDf',
+          S3_SECRET_KEY: 'change-me-storage-secret-min-8-chars',
+        }),
+      ).toThrow(/S3_SECRET_KEY/);
     });
   });
 });

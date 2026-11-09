@@ -99,4 +99,6 @@ portrait and landscape**.
   (surplus, deficit, empty, groups opened), P&L account drill-down, Profile, Users, Design system, Operations list (VP, FM, sync off, empty), participant (unpaid; to be set + review, FM; partial with cash and reversed payments), and the P&L period (month, semester, custom), filters, sort,
   reverse, Mark-as-Done, account-picker, person-picker, member-positions, location-picker,
   member-picker, operation-confirm, movement-reverse, confirm-shortage, add-person, edit-person, operations-filters,
-  record-payment (cash), payment-confirm, amount-due and reverse-payment sheets.
+  record-payment (cash), payment-confirm, amount-due and reverse-payment sheets; receipts (R3):
+  image viewer, receipt-picker, remove-receipt, payment-proof sheets, transaction form with a queued
+  receipt, and the upload in-progress / failed states.

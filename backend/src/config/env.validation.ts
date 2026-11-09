@@ -8,6 +8,7 @@ import {
   IsOptional,
   IsString,
   IsUrl,
+  Matches,
   Max,
   Min,
   MinLength,
@@ -136,6 +137,62 @@ export class EnvironmentVariables {
   @Max(600000)
   EXPA_TIMEOUT_MS: number = 60000;
 
+  // ── S3-compatible object storage for receipts / proof (spec §15, R3). ──
+  /** S3 API endpoint, e.g. http://localhost:9000 (RustFS/MinIO) or https://s3.eu-west-3.amazonaws.com. */
+  @IsUrl(
+    {
+      require_tld: false,
+      require_protocol: true,
+      protocols: ['http', 'https'],
+    },
+    { message: 'S3_ENDPOINT must be an http(s) URL' },
+  )
+  S3_ENDPOINT: string;
+
+  /** Base URL put in signed download links when clients reach storage on another address. */
+  @IsOptional()
+  @ValidateIf((env: EnvironmentVariables) => !!env.S3_PUBLIC_ENDPOINT)
+  @IsUrl(
+    {
+      require_tld: false,
+      require_protocol: true,
+      protocols: ['http', 'https'],
+    },
+    { message: 'S3_PUBLIC_ENDPOINT must be an http(s) URL' },
+  )
+  S3_PUBLIC_ENDPOINT?: string;
+
+  @IsOptional()
+  @IsString()
+  S3_REGION: string = 'us-east-1';
+
+  @IsString()
+  @MinLength(3, { message: 'S3_ACCESS_KEY is required' })
+  S3_ACCESS_KEY: string;
+
+  @IsString()
+  @MinLength(8, { message: 'S3_SECRET_KEY must be at least 8 characters' })
+  S3_SECRET_KEY: string;
+
+  /** Bucket name (S3 rules: 3-63 chars, lowercase letters, digits, dots and dashes). */
+  @Matches(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/, {
+    message: 'S3_BUCKET must be a valid bucket name (lowercase, 3-63 chars)',
+  })
+  S3_BUCKET: string;
+
+  @IsOptional()
+  @Transform(({ value }) => parseBool(value))
+  @IsBoolean({ message: 'S3_FORCE_PATH_STYLE must be true or false' })
+  S3_FORCE_PATH_STYLE: boolean = true;
+
+  /** Lifetime of a signed download URL, in seconds (short-lived: 1 to 15 minutes). */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(60)
+  @Max(900)
+  S3_SIGNED_URL_TTL: number = 300;
+
   /**
    * Allows Petty Cash as the location of a deposit or withdrawal. Off by VP decision V4:
    * cash moves to and from Petty Cash only through transfers.
@@ -151,6 +208,7 @@ export class EnvironmentVariables {
   toJSON(): Record<string, unknown> {
     const copy = { ...this } as Record<string, unknown>;
     if (copy.EXPA_API_TOKEN !== undefined) copy.EXPA_API_TOKEN = '***';
+    if (copy.S3_SECRET_KEY !== undefined) copy.S3_SECRET_KEY = '***';
     return copy;
   }
 
@@ -190,6 +248,11 @@ function productionProblems(env: EnvironmentVariables): string[] {
   } else if (new Set(secret).size < MIN_DISTINCT_SECRET_CHARS) {
     problems.push(
       'JWT_ACCESS_SECRET looks too simple (too few distinct characters); generate one with: openssl rand -base64 48',
+    );
+  }
+  if (/change-me/i.test(env.S3_SECRET_KEY ?? '')) {
+    problems.push(
+      'S3_SECRET_KEY is the .env.example placeholder; set the real storage secret',
     );
   }
   return problems;

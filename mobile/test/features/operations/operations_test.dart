@@ -167,6 +167,18 @@ void main() {
       );
     });
 
+    testWidgets('each payment shows its proof count; the sheet is add-only', (
+      t,
+    ) async {
+      await pumpOps(t, const ParticipantScreen(id: 'x-3'));
+      expect(find.text('Proof (1)'), findsOneWidget);
+      await tapKey(t, 'proof-pay-1');
+      expect(find.byKey(const Key('payment-proof-sheet')), findsOneWidget);
+      expect(find.byKey(const Key('attachment-pp-1')), findsOneWidget);
+      expect(find.byKey(const Key('remove-pp-1')), findsNothing);
+      expect(find.byKey(const Key('attachments-add')), findsOneWidget);
+    });
+
     testWidgets('"Set amount due" is VP only', (t) async {
       await pumpOps(t, const ParticipantScreen(id: 'x-2'));
       expect(find.byKey(const Key('set-amount-due')), findsNothing);

@@ -1539,5 +1539,64 @@
       }
     }
   },
-  "opsPersonSection": "Exchange participation"
+  "opsPersonSection": "Exchange participation",
+  "attAdd": "Add receipt",
+  "attPickerTitle": "Add a receipt",
+  "attPickerMessage": "JPG, PNG or PDF, up to 10 MB. Proof is optional: it never blocks saving or Done.",
+  "attTakePhoto": "Take a photo",
+  "attTakePhotoHint": "Opens the camera",
+  "attChooseImage": "Choose a picture",
+  "attChooseImageHint": "From the gallery",
+  "attChoosePdf": "Choose a PDF",
+  "attChoosePdfHint": "From your files",
+  "attUploading": "Uploading… {percent}%",
+  "@attUploading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "attUploadFailed": "Upload failed",
+  "attUploaded": "Receipt added",
+  "attWrongType": "Only JPG, PNG or PDF files can be attached.",
+  "attTooBig": "This file is larger than 10 MB. Take a photo instead, or use a smaller PDF.",
+  "attCameraDenied": "Camera access is off. Allow it in your phone's Settings to photograph receipts, or choose a file instead.",
+  "attPhotosDenied": "Photo access is off. Allow it in your phone's Settings, or take a photo instead.",
+  "attNone": "No receipt yet",
+  "attAddOnly": "This record is Done: proof can be added, but not removed.",
+  "attRemove": "Remove",
+  "attRemoveTitle": "Remove this receipt?",
+  "attRemoveBody": "The file is deleted. This is only possible while the record is Draft or Pending.",
+  "attRemoved": "Receipt removed",
+  "attQueued": "Uploaded when you save",
+  "attSavedUploadFailed": "{count, plural, =1{Saved, but 1 receipt could not be uploaded. Add it again from the transaction.} other{Saved, but {count} receipts could not be uploaded. Add them again from the transaction.}}",
+  "@attSavedUploadFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "attOpenFailed": "Couldn't open the file. Try again.",
+  "attPdf": "PDF",
+  "attProofCount": "{count, plural, =0{Proof} other{Proof ({count})}}",
+  "@attProofCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "attPaymentProofTitle": "Payment proof",
+  "attPaymentProofMessage": "Payments are posted, so proof can be added but never removed.",
+  "attClose": "Close",
+  "attOpen": "Open {name}",
+  "@attOpen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

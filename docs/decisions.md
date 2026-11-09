@@ -250,3 +250,9 @@ What exact list of simplified withdrawal reasons? (Blocks phase P3.)
 
 ### Q9 (GA-Q14). ICX participants without a Bardo payment
 Do ICX participants who paid another entity still get an obligation?
+
+### Q10 (spec §19). Receipt retention
+How long must receipts and proof files be kept, and may they ever be deleted once the record is Done?
+Until answered (P4, 2026-11-08): **nothing is deleted automatically**. A file can only be removed by a
+user while its transaction is Draft or Pending; on Done records and exchange payments proof is add-only.
+Types and size are settled by A17 (JPG, PNG, PDF; at most 10 MB).

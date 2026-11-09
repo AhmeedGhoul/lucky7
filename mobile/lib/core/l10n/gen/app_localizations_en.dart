@@ -2237,4 +2237,125 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get opsPersonSection => 'Exchange participation';
+
+  @override
+  String get attAdd => 'Add receipt';
+
+  @override
+  String get attPickerTitle => 'Add a receipt';
+
+  @override
+  String get attPickerMessage =>
+      'JPG, PNG or PDF, up to 10 MB. Proof is optional: it never blocks saving or Done.';
+
+  @override
+  String get attTakePhoto => 'Take a photo';
+
+  @override
+  String get attTakePhotoHint => 'Opens the camera';
+
+  @override
+  String get attChooseImage => 'Choose a picture';
+
+  @override
+  String get attChooseImageHint => 'From the gallery';
+
+  @override
+  String get attChoosePdf => 'Choose a PDF';
+
+  @override
+  String get attChoosePdfHint => 'From your files';
+
+  @override
+  String attUploading(int percent) {
+    return 'Uploading… $percent%';
+  }
+
+  @override
+  String get attUploadFailed => 'Upload failed';
+
+  @override
+  String get attUploaded => 'Receipt added';
+
+  @override
+  String get attWrongType => 'Only JPG, PNG or PDF files can be attached.';
+
+  @override
+  String get attTooBig =>
+      'This file is larger than 10 MB. Take a photo instead, or use a smaller PDF.';
+
+  @override
+  String get attCameraDenied =>
+      'Camera access is off. Allow it in your phone\'s Settings to photograph receipts, or choose a file instead.';
+
+  @override
+  String get attPhotosDenied =>
+      'Photo access is off. Allow it in your phone\'s Settings, or take a photo instead.';
+
+  @override
+  String get attNone => 'No receipt yet';
+
+  @override
+  String get attAddOnly =>
+      'This record is Done: proof can be added, but not removed.';
+
+  @override
+  String get attRemove => 'Remove';
+
+  @override
+  String get attRemoveTitle => 'Remove this receipt?';
+
+  @override
+  String get attRemoveBody =>
+      'The file is deleted. This is only possible while the record is Draft or Pending.';
+
+  @override
+  String get attRemoved => 'Receipt removed';
+
+  @override
+  String get attQueued => 'Uploaded when you save';
+
+  @override
+  String attSavedUploadFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Saved, but $count receipts could not be uploaded. Add them again from the transaction.',
+      one: 'Saved, but 1 receipt could not be uploaded. Add it again from the transaction.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get attOpenFailed => 'Couldn\'t open the file. Try again.';
+
+  @override
+  String get attPdf => 'PDF';
+
+  @override
+  String attProofCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Proof ($count)',
+      zero: 'Proof',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get attPaymentProofTitle => 'Payment proof';
+
+  @override
+  String get attPaymentProofMessage =>
+      'Payments are posted, so proof can be added but never removed.';
+
+  @override
+  String get attClose => 'Close';
+
+  @override
+  String attOpen(String name) {
+    return 'Open $name';
+  }
 }

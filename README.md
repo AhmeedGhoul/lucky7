@@ -19,15 +19,23 @@ Spec: [`docs/spec.pdf`](docs/spec.pdf) · Project rules: [`CLAUDE.md`](CLAUDE.md
 From the repository root:
 
 ```bash
-docker compose up -d     # starts PostgreSQL 16 and S3-compatible storage
-docker compose ps        # wait until both show "(healthy)"
+docker compose --env-file backend/.env up -d   # PostgreSQL 16 + S3 storage (RustFS) + bucket init
+docker compose ps        # wait until both show "(healthy)"; storage-init exits after "bucket … ready"
 ```
 
-| Service    | Address                 | Login (dev defaults)          |
-| ---------- | ----------------------- | ----------------------------- |
-| PostgreSQL | `localhost:5432`        | `finbardo` / `finbardo`       |
-| Storage S3 | `http://localhost:9000` | `finbardo` / `finbardo-secret` |
-| Storage UI | `http://localhost:9001` | same as above                 |
+Copy `backend/.env.example` to `backend/.env` first: the storage credentials (`S3_ACCESS_KEY`,
+`S3_SECRET_KEY`, `S3_BUCKET`) are read **only** from there, never from the compose file.
+Every compose command (`ps`, `logs`, `down`…) needs that file; to skip typing `--env-file` each time,
+run once per terminal: `export COMPOSE_ENV_FILES=backend/.env`.
+
+| Service    | Address                 | Login                                   |
+| ---------- | ----------------------- | --------------------------------------- |
+| PostgreSQL | `localhost:5432`        | `finbardo` / `finbardo`                 |
+| Storage S3 | `http://localhost:9000` | `S3_ACCESS_KEY` / `S3_SECRET_KEY` from `backend/.env` |
+| Storage UI | `http://localhost:9001` | same as above                           |
+
+Receipts are private: the app gets a short-lived signed link (5 minutes) for each view, after the
+login and role checks. Nothing is deleted automatically (retention is open question Q10).
 
 Data lives in the named volumes `postgres_data` and `storage_data`, so it survives restarts.
 `docker compose down` stops the services and keeps the data; `docker compose down -v` **deletes** it.

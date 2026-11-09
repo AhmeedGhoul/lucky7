@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../attachments/data/attachments_api.dart';
+import '../../attachments/domain/attachment.dart';
+import '../../attachments/presentation/attachments_section.dart';
+import '../../attachments/presentation/queued_receipts_field.dart';
+import '../../attachments/presentation/receipt_picker_sheet.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/widgets/app_segmented.dart';
@@ -112,6 +117,30 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
   String? _serverError;
 
   bool get _editing => widget.initial != null;
+
+  /// Receipts picked before the first save (a new record has no id yet).
+  final List<PickedReceipt> _queued = [];
+
+  Future<void> _queueReceipt() async {
+    final f = await pickReceipt(context, ref);
+    if (f != null && mounted) setState(() => _queued.add(f));
+  }
+
+  /// Uploads the queued receipts after the record exists. Returns how many failed:
+  /// the record is saved either way (proof never blocks saving, §7.3).
+  Future<int> _uploadQueued(String id) async {
+    final api = ref.read(attachmentsApiProvider);
+    var failed = 0;
+    for (final f in List.of(_queued)) {
+      try {
+        await api.upload(TransactionParent(id), f);
+      } catch (_) {
+        failed++;
+      }
+    }
+    return failed;
+  }
+
   bool get _refund => _type == TxType.income && (_account?.isRefund ?? false);
   bool get _done => _status == RecordStatus.done;
 
@@ -248,9 +277,18 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
       final saved = _editing
           ? await api.update(widget.initial!.id, _body(me?.id))
           : await api.create(_body(me?.id));
+      final failedUploads = _editing ? 0 : await _uploadQueued(saved.id);
       if (!mounted) return;
       refreshTransactions(ref, saved.id);
-      AppSnackbar.success(context, l10n.txSaved);
+      if (failedUploads > 0) {
+        AppSnackbar.show(
+          context,
+          l10n.attSavedUploadFailed(failedUploads),
+          kind: SnackKind.error,
+        );
+      } else {
+        AppSnackbar.success(context, l10n.txSaved);
+      }
       if (_editing) {
         context.pop();
       } else {
@@ -445,13 +483,19 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
                     : null,
               ),
               const SizedBox(height: Space.md),
-              _PickerField(
-                key: const Key('tx-proof'),
-                label: l10n.txProof,
-                value: l10n.txProofComingSoon,
-                icon: Icons.attach_file,
-                onTap: null,
-              ),
+              // Receipts: on a saved record they upload at once; on a new one they are
+              // queued and uploaded right after the first save (they need its id).
+              if (_editing)
+                AttachmentsSection(
+                  parent: TransactionParent(widget.initial!.id),
+                  addOnlyNote: !widget.initial!.isEditable,
+                )
+              else
+                QueuedReceiptsField(
+                  files: _queued,
+                  onAdd: _queueReceipt,
+                  onRemove: (f) => setState(() => _queued.remove(f)),
+                ),
               const SizedBox(height: Space.lg),
               AppButton(
                 key: const Key('tx-save'),

@@ -148,6 +148,7 @@ class ExchangePayment {
     required this.description,
     required this.reversedAt,
     required this.reversalReason,
+    this.attachmentCount = 0,
   });
   factory ExchangePayment.fromJson(Map<String, dynamic> j) => ExchangePayment(
     id: j['id'] as String,
@@ -162,6 +163,7 @@ class ExchangePayment {
         ? null
         : DateTime.parse(j['reversedAt'] as String),
     reversalReason: j['reversalReason'] as String?,
+    attachmentCount: j['attachmentCount'] as int? ?? 0,
   );
   final String id;
   final Decimal amount;
@@ -171,6 +173,9 @@ class ExchangePayment {
   final String? description;
   final DateTime? reversedAt;
   final String? reversalReason;
+
+  /// Receipts / proof on this payment (add-only: payments are always posted).
+  final int attachmentCount;
   bool get isReversed => reversedAt != null;
 }
 
