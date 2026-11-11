@@ -8,6 +8,7 @@ import 'package:finbardo/features/attachments/presentation/image_viewer_screen.d
 import 'package:finbardo/core/config/features.dart';
 import 'package:decimal/decimal.dart';
 import 'package:finbardo/core/api/providers.dart';
+import 'package:finbardo/core/config/server_address.dart';
 import 'package:finbardo/core/l10n/l10n.dart';
 import 'package:finbardo/core/router/app_shell.dart';
 import 'package:finbardo/core/widgets/app_navigation_bar.dart';
@@ -339,7 +340,10 @@ void main() {
     );
   }
 
-  // Auth and placeholder screens.
+  // Auth and placeholder screens. Login shows the debug server row with a long LAN address.
+  final lanAddress = defaultServerAddressProvider.overrideWithValue(
+    Uri.parse('http://192.168.100.200:3000'),
+  );
   final auth = <String, (Widget, SessionState)>{
     'Login': (const LoginScreen(), const SignedOut()),
     'Login (session expired banner)': (
@@ -357,8 +361,51 @@ void main() {
         screen,
         overrides: [
           ...overrides,
+          lanAddress,
           sessionProvider.overrideWith(() => FakeSession(state)),
         ],
+      ),
+    );
+  }
+  // Debug-only server address (login row + sheet).
+  final signedOut = sessionProvider.overrideWith(
+    () => FakeSession(const SignedOut()),
+  );
+  testWidgets(
+    'Login (server address not set): no overflow, no mid-word wrap (all sizes)',
+    (tester) => checkAllVariants(
+      tester,
+      'Login (server address not set)',
+      const LoginScreen(),
+      overrides: [
+        ...overrides,
+        signedOut,
+        defaultServerAddressProvider.overrideWithValue(null),
+      ],
+    ),
+  );
+  for (final MapEntry(key: name, value: saved) in {
+    'server-address sheet': null,
+    'server-address sheet (custom address saved)': Uri.parse(
+      'http://192.168.100.200:3000',
+    ),
+  }.entries) {
+    testWidgets(
+      '$name: no overflow, no mid-word wrap (all sizes)',
+      (tester) => checkAllVariants(
+        tester,
+        name,
+        const LoginScreen(),
+        overrides: [
+          ...overrides,
+          lanAddress,
+          signedOut,
+          savedServerAddressProvider.overrideWithValue(saved),
+          serverAddressStoreProvider.overrideWithValue(
+            MemoryServerAddressStore(),
+          ),
+        ],
+        open: (t) => tapVisible(t, find.byKey(const Key('login.server'))),
       ),
     );
   }

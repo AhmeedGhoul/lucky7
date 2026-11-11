@@ -218,6 +218,17 @@ These answer gap-analysis questions (GA-Qn in `docs/gap-analysis-2026-11-07.md` 
   A payment is refused while the amount due is "to be set". A reversal that would make a member's held funds or a
   location negative (e.g. the cash was already handed over) is refused: reverse the handover first.
 
+### A27–A29. Run-only test setup for the VP (decided by the maintainer 2026-11-10)
+Tooling only, no change to the accounting rules. See `CONTRIBUTING.md`.
+- **A27 Docker run mode:** the API also runs as a container (`api` service, compose profile `app`). On start it
+  applies migrations, seeds the Chart of Accounts, then serves on `0.0.0.0:3000`. It is a TEST setup on the VP's own
+  computer (no backup, plain HTTP on the LAN), not the production deployment.
+- **A28 First VP account:** when the users table is empty, the container creates one `VP_FINANCE` user from
+  `FIRST_VP_EMAIL` / `FIRST_VP_NAME` / `FIRST_VP_PASSWORD` (min 12 chars, example value refused), with a `SYSTEM`
+  `user.created` audit row, like `npm run user:create`. `SEED_DEMO=true` also loads the demo data (refused in production).
+- **A29 Server address on the phone:** debug builds only. The login screen can save a backend address that overrides
+  `--dart-define=API_BASE_URL`. Release builds ignore it and still require the build-time URL.
+
 ## Open questions
 
 ### Q1. National Committee payments

@@ -2358,4 +2358,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String attOpen(String name) {
     return 'Open $name';
   }
+
+  @override
+  String get serverAddressTitle => 'Server address';
+
+  @override
+  String get serverAddressHelp =>
+      'Test builds only. Enter the address of the computer running FinBardo, on the same Wi-Fi as this phone.';
+
+  @override
+  String get serverAddressLabel => 'Address';
+
+  @override
+  String get serverAddressHint => 'e.g. http://192.168.1.20:3000';
+
+  @override
+  String get serverAddressInvalid =>
+      'Enter an address like http://192.168.1.20:3000';
+
+  @override
+  String get serverAddressTest => 'Test connection';
+
+  @override
+  String get serverAddressOk =>
+      'Connected: the server and its database answer.';
+
+  @override
+  String get serverAddressUnreachable =>
+      'Can\'t reach the server. Check the address, the Wi-Fi and the PC firewall.';
+
+  @override
+  String get serverAddressSave => 'Save';
+
+  @override
+  String get serverAddressReset => 'Use the default';
+
+  @override
+  String get serverAddressSaved => 'Server address saved';
+
+  @override
+  String serverAddressCurrent(String address) {
+    return 'Server: $address';
+  }
+
+  @override
+  String get serverAddressNotSet => 'Server: not set';
+
+  @override
+  String get serverAddressChange => 'Change';
+
+  @override
+  String get serverAddressRequired =>
+      'Set the server address first (tap Change below).';
 }

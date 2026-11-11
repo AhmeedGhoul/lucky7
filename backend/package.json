@@ -26,6 +26,7 @@
     "lint:check": "eslint \"{src,test,prisma,scripts}/**/*.ts\"",
     "prisma:seed": "prisma db seed",
     "user:create": "ts-node prisma/create-user.ts",
+    "user:bootstrap": "ts-node prisma/bootstrap-first-vp.ts",
     "seed:demo": "ts-node prisma/seed-demo.ts",
     "exchange:sync:dry": "ts-node scripts/exchange-sync-dry.ts"
   },

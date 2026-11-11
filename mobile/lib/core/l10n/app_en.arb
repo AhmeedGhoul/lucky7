@@ -1598,5 +1598,27 @@
         "type": "String"
       }
     }
-  }
+  },
+  "serverAddressTitle": "Server address",
+  "serverAddressHelp": "Test builds only. Enter the address of the computer running FinBardo, on the same Wi-Fi as this phone.",
+  "serverAddressLabel": "Address",
+  "serverAddressHint": "e.g. http://192.168.1.20:3000",
+  "serverAddressInvalid": "Enter an address like http://192.168.1.20:3000",
+  "serverAddressTest": "Test connection",
+  "serverAddressOk": "Connected: the server and its database answer.",
+  "serverAddressUnreachable": "Can't reach the server. Check the address, the Wi-Fi and the PC firewall.",
+  "serverAddressSave": "Save",
+  "serverAddressReset": "Use the default",
+  "serverAddressSaved": "Server address saved",
+  "serverAddressCurrent": "Server: {address}",
+  "@serverAddressCurrent": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "serverAddressNotSet": "Server: not set",
+  "serverAddressChange": "Change",
+  "serverAddressRequired": "Set the server address first (tap Change below)."
 }

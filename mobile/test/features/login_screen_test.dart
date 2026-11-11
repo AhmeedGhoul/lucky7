@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:finbardo/core/api/app_exception.dart';
 import 'package:finbardo/core/api/providers.dart';
+import 'package:finbardo/core/config/server_address.dart';
 import 'package:finbardo/features/auth/data/auth_api.dart';
 import 'package:finbardo/features/auth/data/token_store.dart';
 import 'package:finbardo/features/auth/domain/session.dart';
@@ -14,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../helpers.dart';
+import '../responsive/layout_checks.dart' show settle;
 
 class MockAuthApi extends Mock implements AuthApi {}
 
@@ -29,11 +31,22 @@ void main() {
   late MemoryTokenStore store;
   late ProviderContainer container;
 
+  late MemoryServerAddressStore addressStore;
+  Uri? defaultAddress;
+  late List<Uri> checked;
+  bool healthy = true;
+
   Future<void> pump(WidgetTester tester) async {
     container = ProviderContainer(
       overrides: [
         authApiProvider.overrideWithValue(api),
         tokenStoreProvider.overrideWithValue(store),
+        defaultServerAddressProvider.overrideWithValue(defaultAddress),
+        serverAddressStoreProvider.overrideWithValue(addressStore),
+        serverCheckProvider.overrideWithValue((uri) async {
+          checked.add(uri);
+          return healthy;
+        }),
       ],
     );
     addTearDown(container.dispose);
@@ -50,6 +63,10 @@ void main() {
   setUp(() {
     api = MockAuthApi();
     store = MemoryTokenStore();
+    addressStore = MemoryServerAddressStore();
+    defaultAddress = Uri.parse('http://10.0.2.2:3000');
+    checked = [];
+    healthy = true;
   });
 
   testWidgets('shows validation messages under the fields', (tester) async {
@@ -110,5 +127,89 @@ void main() {
     expect(find.text('Invalid email or password.'), findsOneWidget);
     expect(container.read(sessionProvider), isNot(isA<SignedIn>()));
     expect(store.cached, isNull);
+  });
+
+  group('debug-only server address', () {
+    testWidgets('shows the default address under the sign-in button', (
+      tester,
+    ) async {
+      await pump(tester);
+      expect(find.text('Server: http://10.0.2.2:3000'), findsOneWidget);
+    });
+
+    testWidgets('without any address, sign-in asks for one first', (
+      tester,
+    ) async {
+      defaultAddress = null;
+      await pump(tester);
+      expect(find.text('Server: not set'), findsOneWidget);
+      await tester.enterText(field('login.email'), 'vp.demo@finbardo.local');
+      await tester.enterText(field('login.password'), 'demo-password-2026');
+      await tester.tap(field('login.submit'));
+      await settle(tester);
+      expect(
+        find.text('Set the server address first (tap Change below).'),
+        findsOneWidget,
+      );
+      verifyNever(() => api.login(any(), any()));
+    });
+
+    testWidgets('rejects an invalid address', (tester) async {
+      await pump(tester);
+      await tester.tap(field('login.server'));
+      await settle(tester);
+      await tester.enterText(field('server-address-field'), 'ftp://nope');
+      await tester.tap(field('server-address-save'));
+      await settle(tester);
+      expect(
+        find.text('Enter an address like http://192.168.1.20:3000'),
+        findsOneWidget,
+      );
+      expect(addressStore.value, isNull);
+    });
+
+    testWidgets('tests the connection and reports the result', (tester) async {
+      healthy = false;
+      await pump(tester);
+      await tester.tap(field('login.server'));
+      await settle(tester);
+      await tester.enterText(
+        field('server-address-field'),
+        '192.168.1.20:3000',
+      );
+      await tester.ensureVisible(field('server-address-test'));
+      await tester.tap(field('server-address-test'));
+      await settle(tester);
+      expect(checked, [Uri.parse('http://192.168.1.20:3000')]);
+      expect(find.textContaining("Can't reach the server"), findsOneWidget);
+    });
+
+    testWidgets('saves the address, rebuilds the API base URL, then resets', (
+      tester,
+    ) async {
+      await pump(tester);
+      await tester.tap(field('login.server'));
+      await settle(tester);
+      await tester.enterText(
+        field('server-address-field'),
+        '192.168.1.20:3000',
+      );
+      await tester.tap(field('server-address-save'));
+      await settle(tester);
+      expect(addressStore.value, 'http://192.168.1.20:3000');
+      expect(
+        container.read(apiBaseUrlProvider),
+        Uri.parse('http://192.168.1.20:3000'),
+      );
+      expect(find.text('Server: http://192.168.1.20:3000'), findsOneWidget);
+
+      await tester.tap(field('login.server'));
+      await settle(tester);
+      await tester.ensureVisible(field('server-address-reset'));
+      await tester.tap(field('server-address-reset'));
+      await settle(tester);
+      expect(addressStore.value, isNull);
+      expect(container.read(apiBaseUrlProvider), defaultAddress);
+    });
   });
 }

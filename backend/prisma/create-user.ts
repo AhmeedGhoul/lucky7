@@ -6,11 +6,9 @@
  * The password is asked at a hidden prompt, so it never appears in shell history.
  */
 import { PrismaClient, Role } from '@prisma/client';
-import * as bcrypt from 'bcryptjs';
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
-
-const MIN_PASSWORD_LENGTH = 12;
+import { createUser, MIN_PASSWORD_LENGTH } from './lib/create-user';
 
 function askHidden(question: string): Promise<string> {
   return new Promise((resolve) => {
@@ -59,23 +57,7 @@ async function main(): Promise<void> {
 
   const prisma = new PrismaClient();
   try {
-    const user = await prisma.user.create({
-      data: {
-        email,
-        fullName,
-        role,
-        passwordHash: await bcrypt.hash(password, 12),
-      },
-    });
-    await prisma.auditLog.create({
-      data: {
-        action: 'user.created',
-        entityType: 'User',
-        entityId: user.id,
-        after: { email, fullName, role },
-        source: 'SYSTEM',
-      },
-    });
+    const user = await createUser(prisma, { email, fullName, role, password });
     console.log(`Created ${role} user ${email} (${user.id})`);
   } finally {
     await prisma.$disconnect();

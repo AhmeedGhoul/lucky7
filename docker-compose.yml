@@ -1,5 +1,13 @@
 # Local development services for FinBardo.
-# Start with: docker compose --env-file backend/.env up -d
+# Developers (backend runs natively with `npm run start:dev`):
+#   docker compose --env-file backend/.env up -d
+# Run-only test setup (also starts the API in a container, see CONTRIBUTING.md):
+#   docker compose --env-file backend/.env --profile app up -d --build
+
+# Fixed project name: the same containers and data volumes whatever the folder is called
+# (e.g. "finbardo-main" after unzipping a GitHub download).
+name: finbardo
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -62,6 +70,29 @@ services:
         || aws --endpoint-url http://storage:9000 s3api create-bucket --bucket "$$BUCKET";
         aws --endpoint-url http://storage:9000 s3api head-bucket --bucket "$$BUCKET" && echo "bucket $$BUCKET ready"
     restart: 'no'
+
+  # The API itself, for the run-only test setup. Behind the "app" profile, so the developer
+  # command above (no profile) starts exactly the same services as before.
+  api:
+    profiles: ['app']
+    build: ./backend
+    image: finbardo-api:test
+    container_name: finbardo-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully
+    env_file: backend/.env
+    environment:
+      # Inside Docker, the other services are reached by their service name, not localhost.
+      DATABASE_URL: postgresql://${POSTGRES_USER:-finbardo}:${POSTGRES_PASSWORD:-finbardo}@postgres:5432/${POSTGRES_DB:-finbardo}?schema=public
+      S3_ENDPOINT: http://storage:9000
+      HOST: 0.0.0.0
+      PORT: '3000'
+    ports:
+      - '3000:3000' # all network interfaces: reachable from a phone on the same Wi-Fi
 
 volumes:
   postgres_data:

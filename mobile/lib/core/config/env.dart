@@ -1,6 +1,9 @@
 /// Build-time configuration, passed with `--dart-define`.
 ///
 ///   flutter run --dart-define=API_BASE_URL=http://192.168.1.20:3000
+///
+/// Release builds must set it. Debug builds may leave it out: the address is then
+/// chosen on the login screen (see `server_address.dart`).
 abstract final class Env {
   static const String apiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
@@ -18,4 +21,9 @@ abstract final class Env {
     }
     return uri;
   }
+
+  /// The `--dart-define` address, or null when none was given.
+  /// A malformed value still fails fast.
+  static Uri? defaultApiBaseUrl() =>
+      apiBaseUrl.isEmpty ? null : requireApiBaseUrl();
 }

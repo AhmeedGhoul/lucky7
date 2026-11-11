@@ -3,10 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/data/token_store.dart';
 import '../../features/auth/presentation/session_controller.dart';
-import '../config/env.dart';
+import '../config/server_address.dart';
 import 'api_client.dart';
 
-final apiBaseUrlProvider = Provider<Uri>((ref) => Env.requireApiBaseUrl());
+/// Where the API lives: the address chosen on the login screen (debug builds only),
+/// else `--dart-define=API_BASE_URL` (checked at startup in release builds).
+/// Throws when neither is set (debug only): the login screen asks for an address first.
+final apiBaseUrlProvider = Provider<Uri>(
+  (ref) =>
+      ref.watch(serverAddressProvider).effective ??
+      (throw StateError(
+        'No server address: set one on the login screen, or run with '
+        '--dart-define=API_BASE_URL=http://<your-computer-ip>:3000',
+      )),
+);
 
 final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
 

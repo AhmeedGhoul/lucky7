@@ -22,6 +22,11 @@ Android first, iOS-compatible. Talks to the NestJS backend in `../backend`.
    ```
    Your firewall must allow inbound TCP 3000.
 
+5. **No `--dart-define` (debug builds only):** the login screen shows **Server: … · Change**, where the
+   address can be typed, tested (`GET /health`) and saved on the phone. One debug APK
+   (`scripts/build-test-apk.sh`) then works against any computer on the same Wi-Fi. Release builds
+   hide this, ignore any saved address and still require `API_BASE_URL`.
+
 Demo logins: `vp.demo@finbardo.local` / `fm.demo@finbardo.local`, password `demo-password-2026`.
 
 Plain HTTP is allowed **only in debug builds** (`android/app/src/debug/res/xml/network_security_config.xml`);
@@ -92,7 +97,7 @@ portrait and landscape**.
   testWidgets('filters sheet', (t) => checkAllVariants(t, 'filters sheet',
       const TransactionsScreen(), open: (t) => tapVisible(t, find.byKey(const Key('open-filters')))));
   ```
-  Covered today: bottom bar, Login (+ expired banner), Splash, Home, Transactions list, transaction
+  Covered today: bottom bar, Login (+ expired banner, server address not set), server-address sheet (default, custom saved), Splash, Home, Transactions list, transaction
   detail (Draft, Done, Reversed), transaction form, Treasury (data, empty), location detail (VP, FM),
   every operation form, reimbursement form, movement detail (normal, reversed), reconciliation list /
   form / detail (open, confirmed, FM), People, person profile (open balances, all settled), Dashboard (data, all clear), P&L report

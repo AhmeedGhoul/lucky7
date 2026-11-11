@@ -4087,6 +4087,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open {name}'**
   String attOpen(String name);
+
+  /// No description provided for @serverAddressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address'**
+  String get serverAddressTitle;
+
+  /// No description provided for @serverAddressHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Test builds only. Enter the address of the computer running FinBardo, on the same Wi-Fi as this phone.'**
+  String get serverAddressHelp;
+
+  /// No description provided for @serverAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get serverAddressLabel;
+
+  /// No description provided for @serverAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. http://192.168.1.20:3000'**
+  String get serverAddressHint;
+
+  /// No description provided for @serverAddressInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an address like http://192.168.1.20:3000'**
+  String get serverAddressInvalid;
+
+  /// No description provided for @serverAddressTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get serverAddressTest;
+
+  /// No description provided for @serverAddressOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected: the server and its database answer.'**
+  String get serverAddressOk;
+
+  /// No description provided for @serverAddressUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the server. Check the address, the Wi-Fi and the PC firewall.'**
+  String get serverAddressUnreachable;
+
+  /// No description provided for @serverAddressSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get serverAddressSave;
+
+  /// No description provided for @serverAddressReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the default'**
+  String get serverAddressReset;
+
+  /// No description provided for @serverAddressSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address saved'**
+  String get serverAddressSaved;
+
+  /// No description provided for @serverAddressCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Server: {address}'**
+  String serverAddressCurrent(String address);
+
+  /// No description provided for @serverAddressNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Server: not set'**
+  String get serverAddressNotSet;
+
+  /// No description provided for @serverAddressChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get serverAddressChange;
+
+  /// No description provided for @serverAddressRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the server address first (tap Change below).'**
+  String get serverAddressRequired;
 }
 
 class _AppLocalizationsDelegate

@@ -4,6 +4,7 @@
  *
  *   npm run seed:demo             # refuses if demo data already exists
  *   npm run seed:demo -- --reset  # wipes the whole (non-production) database first, then seeds
+ *   npm run seed:demo -- --if-missing  # seeds only if demo data is absent, else exits OK (Docker)
  *
  * Refuses to run when NODE_ENV=production.
  * The ledger is append-only (DB triggers block DELETE/TRUNCATE), so "reset" means
@@ -744,6 +745,10 @@ async function main(): Promise<void> {
   });
   try {
     if (await demoDataExists(app)) {
+      if (process.argv.includes('--if-missing')) {
+        console.log('Demo data already present, nothing to do.');
+        return;
+      }
       console.error(
         'Demo data already present. Run `npm run seed:demo -- --reset` to recreate the database.',
       );

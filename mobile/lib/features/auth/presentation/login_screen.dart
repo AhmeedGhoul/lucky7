@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/server_address.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/sections.dart';
 import '../../../core/widgets/app_card.dart';
@@ -14,6 +16,7 @@ import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/error_text.dart';
 import '../domain/session.dart';
+import 'server_address_sheet.dart';
 import 'session_controller.dart';
 
 final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
@@ -55,6 +58,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (_submitting) return;
     setState(() => _error = null);
     if (!(_form.currentState?.validate() ?? false)) return;
+    if (ref.read(serverAddressProvider).effective == null) {
+      setState(() => _error = context.l10n.serverAddressRequired);
+      return;
+    }
     setState(() => _submitting = true);
     try {
       await ref
@@ -142,6 +149,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               loading: _submitting,
               onPressed: _submit,
             ),
+            // Test builds only: pick which computer to talk to. Compiled out of release.
+            if (kDebugMode) ...[
+              const SizedBox(height: Space.sm),
+              const _ServerAddressRow(),
+            ],
           ],
         ),
       ),
@@ -182,6 +194,41 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// "Server: http://… · Change" under the sign-in button (debug builds only).
+class _ServerAddressRow extends ConsumerWidget {
+  const _ServerAddressRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final address = ref.watch(serverAddressProvider).effective;
+    // An address can't be wrapped mid-word: it stays on one line and shrinks to fit.
+    return Column(
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            address == null
+                ? l10n.serverAddressNotSet
+                : l10n.serverAddressCurrent(address.toString()),
+            key: const Key('login.server-address'),
+            maxLines: 1,
+            softWrap: false,
+            style: context.text.bodySmall?.copyWith(
+              color: context.colors.textSecondary,
+            ),
+          ),
+        ),
+        AppButton.text(
+          key: const Key('login.server'),
+          label: l10n.serverAddressChange,
+          onPressed: () => showServerAddressSheet(context),
+        ),
+      ],
     );
   }
 }

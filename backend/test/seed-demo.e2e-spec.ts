@@ -80,4 +80,18 @@ describe('npm run seed:demo', () => {
     expect(r.code).toBe(1);
     expect(r.out).toContain('Demo data already present');
   }, 120_000);
+
+  it('--if-missing exits OK without duplicating data (Docker restarts)', async () => {
+    const r = run('npm', ['run', 'seed:demo', '--', '--if-missing']);
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('Demo data already present, nothing to do.');
+    const prisma = new PrismaClient({ datasourceUrl: url });
+    try {
+      expect(
+        await prisma.user.count({ where: { email: 'vp.demo@finbardo.local' } }),
+      ).toBe(1);
+    } finally {
+      await prisma.$disconnect();
+    }
+  }, 120_000);
 });
