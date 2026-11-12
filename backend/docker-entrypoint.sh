@@ -1,7 +1,11 @@
 #!/bin/sh
 # Start-up for the FinBardo API container: migrate, seed, first account, (demo), then serve.
 # Any failing step stops the container with a readable message (see `docker compose logs api`).
+#   docker-entrypoint.sh       run-only "app" profile: serves the compiled build (node dist/main)
+#   docker-entrypoint.sh dev   "dev" profile: source is bind-mounted, serves with hot reload
 set -eu
+
+MODE="${1:-app}"
 
 fail() {
   echo ""
@@ -19,6 +23,20 @@ step() {
   echo "==> $label"
   "$@" || fail "$label failed." "$hint"
 }
+
+if [ "$MODE" = "dev" ]; then
+  # node_modules lives in a named volume: reinstall only when package-lock.json changed.
+  LOCK_HASH="$(sha256sum package-lock.json | cut -d' ' -f1)"
+  if [ "$(cat node_modules/.finbardo-lock-hash 2>/dev/null || true)" != "$LOCK_HASH" ]; then
+    step "Installing dependencies (package-lock.json changed)" \
+      "npm ci failed. Check your network, then run the start command again." \
+      npm ci
+    echo "$LOCK_HASH" > node_modules/.finbardo-lock-hash
+  fi
+  step "Generating the Prisma client" \
+    "prisma generate failed. Check prisma/schema.prisma." \
+    npx prisma generate
+fi
 
 step "Applying database migrations" \
   "Check that the postgres container is running and healthy (docker compose ps)." \
@@ -40,6 +58,13 @@ if [ "${SEED_DEMO:-false}" = "true" ]; then
   step "Loading demo data (SEED_DEMO=true)" \
     "Demo data could not be loaded. Set SEED_DEMO=false to start without it, and send this log to the maintainer." \
     npx ts-node prisma/seed-demo.ts --if-missing
+fi
+
+if [ "$MODE" = "dev" ]; then
+  echo "==> Starting the API with hot reload on ${HOST:-0.0.0.0}:${PORT:-3000}"
+  # dist/ is a Docker volume (keeps root-owned build files out of your folder) and a volume
+  # mountpoint can't be deleted, so the dev config keeps the folder instead of removing it.
+  exec npx nest start --watch --config nest-cli.dev.json
 fi
 
 echo "==> Starting the API on ${HOST:-0.0.0.0}:${PORT:-3000}"

@@ -1,7 +1,11 @@
 # FinBardo — project rules
 
 FinBardo is a mobile finance app for an AIESEC Local Committee in Tunisia.
-The spec is `docs/spec.pdf` (v5.0). When the spec and code disagree, the spec wins.
+The spec is `docs/spec.pdf` (v5.0). The VP Finance is the client: his recorded decisions in `docs/decisions.md`
+override the spec where they conflict; the spec applies everywhere else; both win over the code.
+Any new conflict is recorded in `docs/decisions.md`, never guessed.
+Features hidden by VP decision (V2–V4) are hidden only through the flags in `mobile/lib/core/config/features.dart`;
+never delete their backend code or tests.
 
 ## Repository layout (monorepo)
 - `backend/` — NestJS + TypeScript, Prisma ORM, PostgreSQL (modular monolith)

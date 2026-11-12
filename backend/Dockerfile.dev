@@ -1,0 +1,13 @@
+# FinBardo API — DEVELOPMENT image for the "dev" and "test" Compose profiles (CONTRIBUTING.md).
+# Contains only the runtime: the source is bind-mounted at /app and node_modules lives in a
+# named volume, filled by docker-entrypoint.sh on first start (and when package-lock.json changes).
+# procps: the Nest watcher needs `ps` to stop the old server before starting the new one.
+FROM node:26-bookworm-slim
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends openssl ca-certificates procps \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+ENV NODE_ENV=development \
+    HOST=0.0.0.0 \
+    PORT=3000
+EXPOSE 3000

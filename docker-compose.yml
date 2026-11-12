@@ -3,6 +3,11 @@
 #   docker compose --env-file backend/.env up -d
 # Run-only test setup (also starts the API in a container, see CONTRIBUTING.md):
 #   docker compose --env-file backend/.env --profile app up -d --build
+# Developers, everything in Docker with hot reload (source bind-mounted, see CONTRIBUTING.md):
+#   docker compose --env-file backend/.env --profile dev up -d --build
+# All backend checks (lint, types, unit, e2e) in Docker, against a separate test database:
+#   docker compose --env-file backend/.env --profile test run --rm backend-test
+# Run one API at a time: "app", "dev" and `npm run start:dev` all use port 3000.
 
 # Fixed project name: the same containers and data volumes whatever the folder is called
 # (e.g. "finbardo-main" after unzipping a GitHub download).
@@ -94,6 +99,69 @@ services:
     ports:
       - '3000:3000' # all network interfaces: reachable from a phone on the same Wi-Fi
 
+  # The API for development: source bind-mounted, hot reload, same start-up steps as "api"
+  # (migrations, Chart of Accounts, first VP, optional demo data). Behind the "dev" profile.
+  api-dev:
+    profiles: ['dev']
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    image: finbardo-api:dev
+    container_name: finbardo-api-dev
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully
+    env_file: backend/.env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-finbardo}:${POSTGRES_PASSWORD:-finbardo}@postgres:5432/${POSTGRES_DB:-finbardo}?schema=public
+      S3_ENDPOINT: http://storage:9000
+      HOST: 0.0.0.0
+      PORT: '3000'
+      # Bind mounts from Windows/WSL don't deliver file events: poll for changes instead.
+      CHOKIDAR_USEPOLLING: 'true'
+      TSC_WATCHFILE: DynamicPriorityPolling
+      TSC_WATCHDIRECTORY: DynamicPriorityPolling
+    command: ['sh', '/app/docker-entrypoint.sh', 'dev']
+    working_dir: /app
+    volumes:
+      - ./backend:/app
+      - backend_node_modules:/app/node_modules
+      - backend_dist:/app/dist
+    ports:
+      - '3000:3000'
+
+  # One-shot: lint, type check, unit and e2e tests. E2E uses its own database (finbardo_test,
+  # recreated each run) and the fake GIS client; backend/.env is NOT loaded, so a real GIS
+  # token can never reach the tests.
+  backend-test:
+    profiles: ['test']
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    image: finbardo-api:dev
+    container_name: finbardo-backend-test
+    depends_on:
+      postgres:
+        condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully
+    environment:
+      TEST_DATABASE_URL: postgresql://${POSTGRES_USER:-finbardo}:${POSTGRES_PASSWORD:-finbardo}@postgres:5432/finbardo_test?schema=public
+      S3_ENDPOINT: http://storage:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in backend/.env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in backend/.env}
+    command: ['sh', '/app/scripts/docker-test.sh']
+    working_dir: /app
+    volumes:
+      - ./backend:/app
+      - backend_node_modules:/app/node_modules
+    restart: 'no'
+
 volumes:
   postgres_data:
   storage_data:
+  backend_node_modules:
+  backend_dist:

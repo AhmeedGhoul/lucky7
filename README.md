@@ -9,6 +9,9 @@ Spec: [`docs/spec.pdf`](docs/spec.pdf) · Project rules: [`CLAUDE.md`](CLAUDE.md
 | `mobile/`  | Flutter app for Android + iOS (coming later) |
 | `docs/`    | Specification and project docs               |
 
+> **New developer?** Start with [`docs/ONBOARDING.md`](docs/ONBOARDING.md): what the app does, the
+> ledger rules, the architecture, how to run, test and contribute.
+
 > **Just want to run and test it (Windows, no programming tools)?** Follow
 > [`CONTRIBUTING.md`](CONTRIBUTING.md): Docker Desktop, one command, and a test APK for your phone.
 

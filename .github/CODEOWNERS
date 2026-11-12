@@ -1,0 +1,3 @@
+# Both maintainers review everything. Replace NEW-MAINTAINER-USERNAME with the
+# new co-maintainer's GitHub username before turning on "Require review from Code Owners".
+* @jemi3i @NEW-MAINTAINER-USERNAME

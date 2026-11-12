@@ -2,6 +2,36 @@
 
 Android first, iOS-compatible. Talks to the NestJS backend in `../backend`.
 
+## Setup (Windows and Linux)
+
+1. Install Flutter **3.47.9** (stable channel, the version CI uses): <https://docs.flutter.dev/get-started/install>.
+   Newer releases deprecate `package:flutter/material.dart` and fail `flutter analyze`; upgrade only in a dedicated PR.
+   - **Windows:** extract the SDK to e.g. `C:\src\flutter` (no spaces, not under Program Files) and
+     add `C:\src\flutter\bin` to `PATH`. Install **Android Studio** (it brings the Android SDK and the
+     emulator). Run Flutter from Windows itself, not from inside WSL.
+   - **Linux:** install the SDK (or `snap install flutter --classic`) and Android Studio, or the
+     command-line Android SDK with `platform-tools` (adb).
+2. Accept the Android licences and check everything is green:
+   ```bash
+   flutter doctor --android-licenses
+   flutter doctor
+   ```
+3. `cd mobile && flutter pub get`
+
+## Point the app at the dev backend
+
+Start the backend first (Docker `dev` profile or `npm run start:dev`, see `../CONTRIBUTING.md`).
+The API listens on port 3000; receipts are served by the storage on port 9000.
+
+| Device | Command |
+|---|---|
+| Android **emulator** | `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000` (`10.0.2.2` is the host computer) |
+| **Phone over USB** | `adb reverse tcp:3000 tcp:3000` and `adb reverse tcp:9000 tcp:9000`, then `flutter run --dart-define=API_BASE_URL=http://localhost:3000` |
+| **Phone over Wi-Fi** | `flutter run --dart-define=API_BASE_URL=http://<computer-LAN-IP>:3000` (firewall must allow TCP 3000) |
+| Any debug build | run without `--dart-define` and set the address on the login screen (**Server: … · Change**) |
+
+Details for each option follow below.
+
 ## Run on an Android phone (USB)
 
 1. Start the backend (database up, demo data seeded):

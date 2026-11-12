@@ -1,5 +1,8 @@
 # Running and contributing to FinBardo
 
+> **New developer?** Read [`docs/ONBOARDING.md`](docs/ONBOARDING.md) first: rules, architecture, flows,
+> branches and pull requests.
+
 There are two ways to use this repository:
 
 1. **[Just run it](#1-just-run-it-windows)**: start FinBardo on your own computer and try it on your
@@ -234,7 +237,7 @@ which is normal for a debug build. That is another reason to send it through Goo
 
 ## 5. Developer setup
 
-For changing the code. See [`README.md`](README.md) for the full commands and
+For changing the code. Start with [`docs/ONBOARDING.md`](docs/ONBOARDING.md). See [`README.md`](README.md) for the full commands and
 [`mobile/README.md`](mobile/README.md) for the app.
 
 ### Tools
@@ -244,7 +247,50 @@ For changing the code. See [`README.md`](README.md) for the full commands and
 - **Flutter** (stable) and the Android SDK, for the mobile app
 - Git. The repository uses LF line endings everywhere (`.gitattributes`), including on Windows.
 
-### Backend (runs natively, database and storage in Docker)
+### Backend in Docker with hot reload (recommended, "dev" profile)
+
+Only Docker is needed. The source is bind-mounted, so saving a file under `backend/src` restarts the
+API in a few seconds (file polling is on, so this also works on Windows/WSL).
+
+```bash
+cp backend/.env.example backend/.env                          # first time; fill FIRST_VP_* (and SEED_DEMO=true for demo data)
+docker compose --env-file backend/.env --profile dev up -d --build
+docker compose --env-file backend/.env logs -f api-dev        # wait for "Nest application successfully started"
+```
+
+On every start it applies migrations, seeds the Chart of Accounts, creates the first VP Finance
+(only when there are no users) and, with `SEED_DEMO=true`, loads the demo data. The API is on
+<http://localhost:3000> (`/health`). `node_modules` lives in a Docker volume and is reinstalled
+automatically when `package-lock.json` changes. Stop with `docker compose --env-file backend/.env --profile dev down`
+(add `-v` to wipe all data).
+
+Run **all backend checks** (lint, type check, unit and e2e tests) in Docker:
+
+```bash
+docker compose --env-file backend/.env --profile test run --rm backend-test
+```
+
+The e2e tests use a separate database (`finbardo_test`, recreated on every run), a separate bucket
+(`finbardo-test`) and always the fake GIS client (`backend/test/fake-gis.ts`): your dev data and the
+real GIS API are never touched. This container doesn't read `backend/.env`, so no real token can reach it.
+
+Only one API at a time: the `app` profile, the `dev` profile and `npm run start:dev` all use port 3000.
+
+### GIS exchange sync (off by default)
+
+`EXCHANGE_SYNC_ENABLED=false` in `backend/.env.example`, so nobody pulls real participant data by
+accident. To try the real sync, put **your own** token in **your** `backend/.env` (gitignored, never
+committed, never pasted into issues, logs or screenshots):
+
+```
+EXPA_API_TOKEN=<your token>
+EXCHANGE_SYNC_ENABLED=true
+```
+
+Then restart the API. `npm run exchange:sync:dry` (in `backend/`) shows what a sync would change
+without writing anything. Synced participants are real people: keep that database local.
+
+### Backend natively (database and storage in Docker)
 
 ```bash
 cp backend/.env.example backend/.env            # first time; adjust the values
@@ -263,15 +309,13 @@ The `api` container (profile `app`) is only for the run-only setup. Don't start 
 
 ### Mobile
 
-```bash
-cd mobile
-flutter pub get
-flutter run --dart-define=API_BASE_URL=http://<your-computer-ip>:3000
-```
+Flutter runs natively (not in Docker). Setup on Windows and Linux, and how to point the app at the
+dev backend (emulator, USB phone or Wi-Fi): see [`mobile/README.md`](mobile/README.md#setup-windows-and-linux).
 
 ### Before sending a change
 
-- Backend: `npm test`, `npm run test:e2e`, `npm run lint:check`, `npm run format:check`.
+- Backend: `npm test`, `npm run test:e2e`, `npm run lint:check`, `npm run typecheck`, `npm run format:check`
+  (or everything at once in Docker, see above).
 - Mobile: `flutter analyze` (zero issues) and `flutter test`. New screens and sheets follow the
   responsive rules in `mobile/README.md` and are added to `test/responsive/responsive_matrix_test.dart`.
 - Read the project rules in [`CLAUDE.md`](CLAUDE.md): money is always exact decimals, every Done
