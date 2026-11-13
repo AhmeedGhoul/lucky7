@@ -148,7 +148,7 @@ void main() {
       await tester.tap(field('login.submit'));
       await settle(tester);
       expect(
-        find.text('Set the server address first (tap Change below).'),
+        find.text('Set the server address first: tap Change below.'),
         findsOneWidget,
       );
       verifyNever(() => api.login(any(), any()));
@@ -202,6 +202,11 @@ void main() {
         Uri.parse('http://192.168.1.20:3000'),
       );
       expect(find.text('Server: http://192.168.1.20:3000'), findsOneWidget);
+      // The "saved" message covers the bottom of a short screen: close it first.
+      tester
+          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+          .removeCurrentSnackBar();
+      await tester.pump();
 
       await tester.tap(field('login.server'));
       await settle(tester);

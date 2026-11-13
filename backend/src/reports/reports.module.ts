@@ -21,6 +21,15 @@ export class ReportsController {
     return this.pnl.report(query);
   }
 
+  /** Drill-down from a whole section (REVENUE, DIRECT_COST, …): every account's lines in the period. */
+  @Get('pnl/sections/:section/entries')
+  sectionEntries(
+    @Param('section') section: string,
+    @Query() query: PnlEntriesQueryDto,
+  ) {
+    return this.pnl.sectionEntries(section, query);
+  }
+
   /** Drill-down from one P&L account to the journal entries behind its amount. */
   @Get('pnl/accounts/:accountId/entries')
   entries(

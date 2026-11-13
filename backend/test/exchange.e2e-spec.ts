@@ -140,7 +140,7 @@ describe('Exchange sync (e2e)', () => {
       fetched: 5, // application 1003 is on both pages
       inserted: 4,
       updated: 0,
-      flagged: 4, // no outgoing fee yet (Q4) -> every OGX amount due is "to be set"
+      flagged: 1, // only 1004 (unknown duration): outgoing fees exist since V8
     });
     expect(
       gis.calls.filter((c) => c.stream === 'OGX').map((c) => c.page),
@@ -173,19 +173,22 @@ describe('Exchange sync (e2e)', () => {
     expect(pnlAfter.net.equals(pnlBefore.net)).toBe(true);
   });
 
-  it('fees: iGTa short 250, iGTe long 350; iGV and outgoing are "to be set" and flagged', async () => {
-    const igta = await participant('2001');
-    expect(igta.collection?.expectedAmount?.toFixed(3)).toBe('250.000');
-    expect(igta.needsReview).toBe(false);
-    expect(
-      (await participant('2002')).collection?.expectedAmount?.toFixed(3),
-    ).toBe('350.000');
-    for (const id of ['2003', '1001']) {
+  it('V8 fees: oGV 200, oGTa mid 250, oGTe long 280, iGTa short 250, iGTe long 320; iGV "to be set" and flagged', async () => {
+    for (const [id, amount] of [
+      ['1001', '200.000'], // oGV short
+      ['1002', '250.000'], // oGTa mid
+      ['1003', '280.000'], // oGTe long
+      ['2001', '250.000'], // iGTa short
+      ['2002', '320.000'], // iGTe long
+    ]) {
       const p = await participant(id);
-      expect(p.collection?.expectedAmount).toBeNull();
-      expect(p.needsReview).toBe(true);
-      expect(p.reviewReasons).toContain('FEE_TO_BE_SET');
+      expect(p.collection?.expectedAmount?.toFixed(3)).toBe(amount);
+      expect(p.needsReview).toBe(false);
     }
+    const igv = await participant('2003');
+    expect(igv.collection?.expectedAmount).toBeNull();
+    expect(igv.needsReview).toBe(true);
+    expect(igv.reviewReasons).toContain('FEE_TO_BE_SET');
     expect((await participant('1004')).reviewReasons).toEqual([
       'UNKNOWN_DURATION',
       'FEE_TO_BE_SET',
@@ -520,6 +523,48 @@ describe('Exchange sync (e2e)', () => {
         .expect(400);
     });
 
+    it('V11: month filter (approval / realization month) and GV / GT tabs with counts, GTa before GTe', async () => {
+      const gt = await list('direction=OGX&month=2026-11&programme=GT');
+      expect(gt.items.map((i) => i.applicationId)).toEqual(['1002', '1003']);
+      expect(
+        (await list('direction=OGX&month=2026-11&programme=GV')).items.map(
+          (i) => i.applicationId,
+        ),
+      ).toEqual(expect.arrayContaining(['1001']));
+      expect(
+        (await list('direction=OGX&month=2026-11&programme=UNKNOWN')).items,
+      ).toEqual([]);
+      // ICX 2004 has an unknown programme ("GX").
+      expect(
+        (await list('direction=ICX&month=2026-11&programme=UNKNOWN')).items.map(
+          (i) => i.applicationId,
+        ),
+      ).toEqual(['2004']);
+      // October: none of this suite's applications (all approved / realized in November).
+      expect((await list('direction=OGX&month=2026-10')).items).toEqual([]);
+
+      const body = (
+        await http()
+          .get('/exchange/participants?direction=OGX&month=2026-11&pageSize=1')
+          .set(fm.auth)
+          .expect(200)
+      ).body as {
+        total: number;
+        programmeCounts: { GV: number; GT: number; UNKNOWN: number };
+      };
+      const c = body.programmeCounts;
+      expect(c.GV + c.GT + c.UNKNOWN).toBe(body.total);
+      expect(c.GT).toBeGreaterThanOrEqual(2);
+      await http()
+        .get('/exchange/participants?month=2026-13')
+        .set(fm.auth)
+        .expect(400);
+      await http()
+        .get('/exchange/participants?programme=GX')
+        .set(fm.auth)
+        .expect(400);
+    });
+
     it('rejects bad filters', async () => {
       await http()
         .get('/exchange/participants?category=XYZ')
@@ -545,10 +590,14 @@ describe('Exchange sync (e2e)', () => {
         duration: 'LONG',
         slotStart: '2026-12-01',
         slotEnd: '2027-06-01',
-        status: 'TO_BE_SET',
+        expected: '280.000', // oGTe long (V8)
+        status: 'UNPAID',
         collection: {
           payments: [],
-          revenueAccount: { name: 'LC | Direct Revenue: oGTe Program Fee' },
+          revenueAccount: {
+            name: 'LC | Direct Revenue: oGTe Program Fee',
+            classification: 'REVENUE',
+          },
         },
       });
       expect(d.raw).toBeUndefined();
@@ -573,6 +622,201 @@ describe('Exchange sync (e2e)', () => {
       expect(
         typeof (r as unknown as { syncEnabled: boolean }).syncEnabled,
       ).toBe('boolean');
+    });
+  });
+
+  describe('V13: loading one month from GIS (Operations month bar)', () => {
+    const loadMonth = (month: string, user = fm) =>
+      http().post('/exchange/sync').set(user.auth).send({ month });
+
+    it('both roles load a month: both streams, that month only, watermark untouched; reused for 10 minutes', async () => {
+      gis.pages.OGX = [fixture('empty')];
+      gis.pages.ICX = [fixture('empty')];
+      const before = await state('OGX');
+
+      const res = await loadMonth('2026-10').expect(200);
+      const body = res.body as { runs: Body[]; reused: boolean };
+      expect(body.reused).toBe(false);
+      expect(body.runs.map((r) => r.stream).sort()).toEqual(['ICX', 'OGX']);
+      for (const r of body.runs)
+        expect(r).toMatchObject({
+          status: 'SUCCESS',
+          windowFrom: '2026-10-01',
+          windowTo: '2026-11-01',
+        });
+      // The month's first day is sent to GIS (as a variable, or written in the query).
+      const sent = gis.calls.map((c) =>
+        JSON.stringify(c.body.variables ?? c.body.query),
+      );
+      expect(sent.every((v) => v.includes('2026-10-01'))).toBe(true);
+      expect((await state('OGX'))?.watermark).toEqual(before?.watermark);
+
+      // Tapping the same month again: no new GIS call.
+      const calls = gis.calls.length;
+      const again = (await loadMonth('2026-10', vp).expect(200)).body as {
+        reused: boolean;
+      };
+      expect(again.reused).toBe(true);
+      expect(gis.calls).toHaveLength(calls);
+    });
+
+    it('refuses a future month and a malformed one; a full sync stays VP-only', async () => {
+      await loadMonth('2026-12').expect(400);
+      await loadMonth('2026-13').expect(400);
+      await http().post('/exchange/sync').set(fm.auth).send({}).expect(403);
+    });
+  });
+
+  describe('review flags and late GIS data (A30, A32)', () => {
+    // Application ids 3xxx are outside OUR_IDS, so the list tests above never see them.
+    /** One ICX row built from the first icx-page-1 row (iGTa, realized). */
+    const icxRow = (
+      id: string,
+      programme: string,
+      duration: string,
+      status = 'realized',
+    ): Page =>
+      withRows('icx-page-1', (rows) => [
+        {
+          ...rows[0],
+          id,
+          current_status: status,
+          person: { ...rows[0].person, id: `9${id}`, full_name: `Test ${id}` },
+          opportunity: {
+            ...rows[0].opportunity,
+            programme: { short_name_display: programme },
+            opportunity_duration_type: { duration_type: duration },
+          },
+        },
+      ]);
+
+    it('A30: a participant already withdrawn on its first sync is flagged; its amount due is kept', async () => {
+      gis.pages.ICX = [icxRow('3001', 'GTa', 'short', 'withdrawn')];
+      expect(run(await syncNow(), 'ICX')).toMatchObject({
+        status: 'SUCCESS',
+        inserted: 1,
+      });
+      const p = await participant('3001');
+      expect(p).toMatchObject({ gisStatus: 'withdrawn', needsReview: true });
+      expect(p.reviewReasons).toEqual(['STATUS_REGRESSED']);
+      expect(p.collection?.expectedAmount?.toFixed(3)).toBe('250.000');
+    });
+
+    it('A32: when GIS later sends a known programme, the revenue account and fee are filled and payments work', async () => {
+      gis.pages.ICX = [icxRow('3002', 'GX', 'short')];
+      await syncNow();
+      const before = await participant('3002');
+      expect(before.collection).toMatchObject({
+        expectedAmount: null,
+        revenueAccountId: null,
+      });
+      expect(before.reviewReasons).toEqual([
+        'UNKNOWN_PROGRAMME',
+        'FEE_TO_BE_SET',
+      ]);
+      const entries = await prisma.journalEntry.count();
+
+      gis.pages.ICX = [icxRow('3002', 'GTa', 'short')];
+      expect(run(await syncNow(), 'ICX')).toMatchObject({
+        status: 'SUCCESS',
+        updated: 1,
+      });
+
+      const after = await participant('3002');
+      const acc = await data.accounts();
+      expect(after).toMatchObject({
+        category: 'IGTA',
+        needsReview: false,
+        reviewReasons: [],
+      });
+      expect(after.collection?.revenueAccountId).toBe(
+        acc['LC | Direct Revenue: iGTa Partner Fee'],
+      );
+      expect(after.collection?.expectedAmount?.toFixed(3)).toBe('250.000');
+      // Filling the amount due never posts.
+      expect(await prisma.journalEntry.count()).toBe(entries);
+      const audit = await prisma.auditLog.findFirst({
+        where: {
+          entityId: after.collection!.id,
+          action: 'exchange_collection.completed_by_sync',
+        },
+      });
+      expect(audit).toMatchObject({ source: 'API_SYNC' });
+      expect(audit?.after).toMatchObject({ expectedAmount: '250.000' });
+
+      // Before this fix the payment was refused forever ("no exchange category yet").
+      await http()
+        .post(`/exchange/participants/${after.id}/payments`)
+        .set(fm.auth)
+        .send({ amount: '100.000', method: 'BANK_1' })
+        .expect(201);
+    });
+
+    it('V8: a participant still "to be set" is priced by the next sync even when GIS does not send it again', async () => {
+      // Synced before the V8 fees existed: oGV short, amount due empty, flagged.
+      const created = await prisma.exchangeParticipant.create({
+        data: {
+          applicationId: '3004',
+          gisPersonId: '93004',
+          fullName: 'Test 3004',
+          direction: 'OGX',
+          programme: 'GV',
+          category: 'OGV',
+          duration: 'SHORT',
+          gisStatus: 'approved',
+          dateApproved: new Date('2026-11-02T10:00:00Z'),
+          raw: {},
+          needsReview: true,
+          reviewReasons: ['FEE_TO_BE_SET'],
+          lastSeenAt: NOW,
+          collection: { create: { expectedAmount: null } },
+        },
+      });
+      gis.pages.OGX = [fixture('empty')];
+      gis.pages.ICX = [fixture('empty')];
+      const entries = await prisma.journalEntry.count();
+
+      expect(run(await syncNow(), 'OGX')).toMatchObject({
+        status: 'SUCCESS',
+        fetched: 0,
+      });
+
+      const p = await participant('3004');
+      expect(p.id).toBe(created.id);
+      expect(p.collection?.expectedAmount?.toFixed(3)).toBe('200.000');
+      expect(p.collection?.revenueAccountId).toBe(
+        (await data.accounts())['LC | Direct Revenue: oGV Program Fee'],
+      );
+      expect(p).toMatchObject({ needsReview: false, reviewReasons: [] });
+      expect(await prisma.journalEntry.count()).toBe(entries); // never posts
+    });
+
+    it('A32: an amount the VP already set is never replaced, and the flag clears once GIS data is complete', async () => {
+      gis.pages.ICX = [icxRow('3003', 'GTa', 'flexible')];
+      await syncNow();
+      const p = await participant('3003');
+      expect(p.reviewReasons).toEqual(['UNKNOWN_DURATION', 'FEE_TO_BE_SET']);
+
+      await http()
+        .patch(`/exchange/participants/${p.id}/collection`)
+        .set(vp.auth)
+        .send({ expectedAmount: '300.000', reason: 'Agreed with the EP' })
+        .expect(200);
+      expect(await participant('3003')).toMatchObject({
+        needsReview: true,
+        reviewReasons: ['UNKNOWN_DURATION'],
+      });
+
+      // GIS now says "short" (fee 250): the VP's 300 stays, and no reason is left.
+      gis.pages.ICX = [icxRow('3003', 'GTa', 'short')];
+      await syncNow();
+      const after = await participant('3003');
+      expect(after.collection?.expectedAmount?.toFixed(3)).toBe('300.000');
+      expect(after).toMatchObject({
+        duration: 'SHORT',
+        needsReview: false,
+        reviewReasons: [],
+      });
     });
   });
 });

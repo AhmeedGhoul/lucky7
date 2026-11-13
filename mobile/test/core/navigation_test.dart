@@ -10,6 +10,7 @@ import 'package:finbardo/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:finbardo/features/operations/presentation/operations_screen.dart';
 import 'package:finbardo/features/operations/presentation/participant_screen.dart';
 import 'package:finbardo/features/profile/presentation/profile_screen.dart';
+import 'package:finbardo/features/reports/presentation/pnl_screen.dart';
 import 'package:finbardo/features/reports/data/reports_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -91,9 +92,25 @@ void main() {
       final router = await pumpApp(t);
       router.go(Routes.operations);
       await t.pumpAndSettle();
+      // The oGTe participant is under the oGT tab (V11: the list opens on GV).
+      await t.tap(find.textContaining('oGT'));
+      await t.pumpAndSettle();
       await t.tap(find.text('Test Participant Three'));
       await t.pumpAndSettle();
       expect(find.byType(ParticipantScreen), findsOneWidget);
+    });
+
+    testWidgets('Profile → P&L report opens without a navigator crash', (
+      t,
+    ) async {
+      // The real path: Home → avatar → Profile → P&L report.
+      await pumpApp(t);
+      await t.tap(find.byKey(const Key('open-profile')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('more-pnl')));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(find.byType(PnlScreen), findsOneWidget);
     });
 
     testWidgets('the avatar on Home opens the profile', (t) async {
@@ -103,7 +120,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byType(ProfileScreen), findsOneWidget);
       // VP-only entries are hidden for a Finance Manager.
-      expect(find.text('Users (VP only)'), findsNothing);
+      expect(find.text('Users'), findsNothing);
       expect(find.byKey(const Key('profile-sync')), findsNothing);
     });
 
@@ -111,7 +128,7 @@ void main() {
       final router = await pumpApp(t, user: vp);
       router.go(Routes.profile);
       await t.pumpAndSettle();
-      expect(find.text('Users (VP only)'), findsOneWidget);
+      expect(find.text('Users'), findsOneWidget);
       expect(find.byKey(const Key('profile-sync')), findsOneWidget);
     });
 

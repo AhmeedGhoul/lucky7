@@ -1,4 +1,9 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   AuditSource,
@@ -12,11 +17,13 @@ import {
 import { AuditService } from '../audit/audit.service';
 import { redact } from '../audit/redact';
 import { Clock } from '../common/clock';
+import { todayIn } from '../common/dates';
 import { PrismaService } from '../prisma/prisma.service';
 import { pickFeeRate, FeeRateRow } from './fee-lookup';
 import { GisClient } from './gis.client';
 import { GIS_CLIENT } from './exchange.tokens';
 import {
+  isNegativeStatus,
   isStatusRegression,
   mapApplication,
   MappedApplication,
@@ -24,10 +31,18 @@ import {
 } from './map-application';
 import { redactSecret } from './redact-secret';
 import { REVENUE_ACCOUNT_BY_CATEGORY } from './revenue-mapping';
-import { maxObserved, nextWatermark, syncWindow } from './window';
+import {
+  maxObserved,
+  monthWindow,
+  nextWatermark,
+  SyncWindow,
+  syncWindow,
+} from './window';
 
 export const STREAM_ORDER: ExchangeDirection[] = ['OGX', 'ICX'];
 const LOCK_TX_TIMEOUT_MS = 30 * 60_000;
+/** A month loaded this recently is not fetched again (V13). */
+const MONTH_REUSE_MS = 10 * 60_000;
 
 type Outcome = 'inserted' | 'updated' | 'unchanged';
 
@@ -83,21 +98,67 @@ export class ExchangeSyncService {
     );
   }
 
-  /** Runs OGX then ICX. A failure in one stream does not stop the other. */
+  /**
+   * Runs OGX then ICX. A failure in one stream does not stop the other.
+   * [window]: a fixed date range (a month load, V13) instead of the watermark window.
+   */
   async runAll(
     trigger: ExchangeSyncTrigger,
     triggeredById: string | null = null,
+    window?: SyncWindow,
   ): Promise<ExchangeSyncRun[]> {
     const runs: ExchangeSyncRun[] = [];
     for (const stream of STREAM_ORDER)
-      runs.push(await this.runStream(stream, trigger, triggeredById));
+      runs.push(await this.runStream(stream, trigger, triggeredById, window));
     return runs;
+  }
+
+  /**
+   * V13: loads one month ("YYYY-MM") from GIS, for both streams, when the Operations list shows
+   * it. Same insert / update rules as any sync; the watermark only ever moves forward, so the
+   * hourly sync is not disturbed. A month loaded successfully in the last 10 minutes is not
+   * fetched again (the month bar can be tapped quickly). Never a future month.
+   */
+  async runMonth(
+    month: string,
+    triggeredById: string,
+  ): Promise<{ runs: ExchangeSyncRun[]; reused: boolean }> {
+    const window = monthWindow(month);
+    if (window.from > todayIn(this.clock.now()))
+      throw new BadRequestException('This month has not started yet');
+    const since = new Date(this.clock.now().getTime() - MONTH_REUSE_MS);
+    const from = new Date(`${window.from}T00:00:00.000Z`);
+    const to = new Date(`${window.to}T00:00:00.000Z`);
+    const recent = await Promise.all(
+      STREAM_ORDER.map((stream) =>
+        this.prisma.exchangeSyncRun.findFirst({
+          where: {
+            stream,
+            status: ExchangeSyncStatus.SUCCESS,
+            windowFrom: from,
+            windowTo: to,
+            finishedAt: { gte: since },
+          },
+          orderBy: { finishedAt: 'desc' },
+        }),
+      ),
+    );
+    if (recent.every((r) => r !== null)) return { runs: recent, reused: true };
+    return {
+      runs: await this.runAll(
+        ExchangeSyncTrigger.MANUAL,
+        triggeredById,
+        window,
+      ),
+      reused: false,
+    };
   }
 
   async runStream(
     stream: ExchangeDirection,
     trigger: ExchangeSyncTrigger,
     triggeredById: string | null = null,
+    fixedWindow?: SyncWindow,
   ): Promise<ExchangeSyncRun> {
     const run = await this.prisma.exchangeSyncRun.create({
       data: {
@@ -114,7 +175,7 @@ export class ExchangeSyncService {
           const rows = await lockTx.$queryRaw<{ locked: boolean }[]>`
             SELECT pg_try_advisory_xact_lock(hashtext(${`exchange-sync:${stream}`})) AS locked`;
           if (!rows[0]?.locked) return false;
-          await this.sync(stream, run.id, triggeredById);
+          await this.sync(stream, run.id, triggeredById, fixedWindow);
           return true;
         },
         { timeout: LOCK_TX_TIMEOUT_MS, maxWait: 10_000 },
@@ -137,17 +198,20 @@ export class ExchangeSyncService {
     stream: ExchangeDirection,
     runId: string,
     triggeredById: string | null,
+    fixedWindow?: SyncWindow,
   ): Promise<void> {
     if (!this.gis) throw new Error('GIS sync is not configured');
     const now = this.clock.now();
     const state = await this.prisma.exchangeSyncState.findUnique({
       where: { stream },
     });
-    const window = syncWindow(
-      state?.watermark ?? null,
-      now,
-      this.config.get<number>('EXCHANGE_SYNC_OVERLAP_HOURS', 48),
-    );
+    const window =
+      fixedWindow ??
+      syncWindow(
+        state?.watermark ?? null,
+        now,
+        this.config.get<number>('EXCHANGE_SYNC_OVERLAP_HOURS', 48),
+      );
     await this.prisma.exchangeSyncRun.update({
       where: { id: runId },
       data: {
@@ -195,6 +259,16 @@ export class ExchangeSyncService {
       if (needsReview) flagged++;
     }
 
+    // 3b. Participants outside this window still "to be set": price them if a fee now applies
+    // (e.g. the fee table gained a rate, V8). Only empty amounts are filled (A32).
+    counts.updated += await this.completePending(
+      stream,
+      new Set(byId.keys()),
+      rates,
+      accountByName,
+      triggeredById,
+    );
+
     // 4. Watermark = max date observed in the results, saved only now that everything succeeded.
     const watermark = nextWatermark(
       state?.watermark ?? null,
@@ -229,12 +303,16 @@ export class ExchangeSyncService {
     return this.prisma.$transaction(async (tx) => {
       const existing = await tx.exchangeParticipant.findUnique({
         where: { applicationId },
+        include: { collection: true },
       });
 
       if (!existing) {
         const personId = await this.personFor(tx, m, actorUserId);
         const fee = pickFeeRate(rates, m.category, m.duration, m.streamDate);
         const reasons = [...reviewReasons];
+        // Already withdrawn/rejected when first seen (A30): keep it, but a human must look.
+        if (isNegativeStatus(m.gisStatus))
+          reasons.push(REVIEW.STATUS_REGRESSED);
         if (!fee) reasons.push(REVIEW.FEE_TO_BE_SET);
         const created = await tx.exchangeParticipant.create({
           data: {
@@ -275,7 +353,8 @@ export class ExchangeSyncService {
         return { outcome: 'inserted', needsReview: reasons.length > 0 };
       }
 
-      // Existing: refresh GIS fields and status only. Collections and payments are never touched.
+      // Existing: refresh GIS fields and status. Payments are never touched, and a collection
+      // only gets what it is still missing (A32): a value already set is never changed.
       const reasons = new Set(
         existing.reviewReasons.filter(
           (r) =>
@@ -285,6 +364,18 @@ export class ExchangeSyncService {
       for (const r of reviewReasons) reasons.add(r);
       if (isStatusRegression(existing.gisStatus, m.gisStatus))
         reasons.add(REVIEW.STATUS_REGRESSED);
+
+      const filled = existing.collection
+        ? await this.fillMissingCollection(
+            tx,
+            existing.collection,
+            m,
+            rates,
+            accountByName,
+            actorUserId,
+          )
+        : { expectedAmount: false, revenueAccount: false };
+      if (filled.expectedAmount) reasons.delete(REVIEW.FEE_TO_BE_SET);
       const nextReasons = [...reasons];
 
       const changed: Record<string, unknown> = {};
@@ -298,14 +389,19 @@ export class ExchangeSyncService {
       const reasonsChanged =
         nextReasons.length !== existing.reviewReasons.length ||
         nextReasons.some((r) => !existing.reviewReasons.includes(r));
-      if (reasonsChanged) {
+      // needsReview always says whether a reason is left: once GIS fixes the data, the flag goes.
+      const nextNeedsReview = nextReasons.length > 0;
+      if (reasonsChanged || nextNeedsReview !== existing.needsReview) {
         changed.reviewReasons = nextReasons;
-        changed.needsReview = nextReasons.length > 0 || existing.needsReview;
+        changed.needsReview = nextNeedsReview;
         before.reviewReasons = existing.reviewReasons;
         before.needsReview = existing.needsReview;
       }
 
-      const isChange = Object.keys(changed).length > 0;
+      const isChange =
+        Object.keys(changed).length > 0 ||
+        filled.expectedAmount ||
+        filled.revenueAccount;
       await tx.exchangeParticipant.update({
         where: { id: existing.id },
         data: {
@@ -316,6 +412,8 @@ export class ExchangeSyncService {
       });
       if (!isChange)
         return { outcome: 'unchanged', needsReview: existing.needsReview };
+      if (Object.keys(changed).length === 0)
+        return { outcome: 'updated', needsReview: existing.needsReview };
       await this.audit.record(
         {
           actorUserId,
@@ -334,6 +432,129 @@ export class ExchangeSyncService {
           (changed.needsReview as boolean | undefined) ?? existing.needsReview,
       };
     });
+  }
+
+  /**
+   * A32: completes an amount-due record that was created while GIS data was unknown.
+   * - no revenue account yet and the category is now known -> the A2 account;
+   * - no amount due yet and a fee now applies -> that fee, priced like a first sync (A22).
+   * Only empty values are filled, with a conditional update so a value the VP set meanwhile
+   * always wins. Payments can't exist yet (they need both values), so nothing is re-priced.
+   * Never posts. Audited as API_SYNC.
+   */
+  /**
+   * A32 for participants this run did not fetch: those of [stream] whose amount due is still
+   * empty although their category and duration are known. Returns how many were completed.
+   */
+  private async completePending(
+    stream: ExchangeDirection,
+    fetched: ReadonlySet<string>,
+    rates: FeeRateRow[],
+    accountByName: Map<string, string>,
+    actorUserId: string | null,
+  ): Promise<number> {
+    const pending = await this.prisma.exchangeParticipant.findMany({
+      where: {
+        direction: stream,
+        category: { not: null },
+        duration: { not: null },
+        collection: { expectedAmount: null },
+      },
+      include: { collection: true },
+    });
+    let completed = 0;
+    for (const p of pending) {
+      if (fetched.has(p.applicationId) || !p.collection) continue;
+      const collection = p.collection;
+      const streamDate =
+        stream === ExchangeDirection.OGX ? p.dateApproved : p.dateRealized;
+      const done = await this.prisma.$transaction(async (tx) => {
+        const filled = await this.fillMissingCollection(
+          tx,
+          collection,
+          { category: p.category, duration: p.duration, streamDate },
+          rates,
+          accountByName,
+          actorUserId,
+        );
+        if (!filled.expectedAmount) return false;
+        const reasons = p.reviewReasons.filter(
+          (r) => r !== REVIEW.FEE_TO_BE_SET,
+        );
+        await tx.exchangeParticipant.update({
+          where: { id: p.id },
+          data: { reviewReasons: reasons, needsReview: reasons.length > 0 },
+        });
+        return true;
+      });
+      if (done) completed++;
+    }
+    return completed;
+  }
+
+  private async fillMissingCollection(
+    tx: Prisma.TransactionClient,
+    collection: {
+      id: string;
+      expectedAmount: Prisma.Decimal | null;
+      revenueAccountId: string | null;
+    },
+    m: Pick<MappedApplication, 'category' | 'duration' | 'streamDate'>,
+    rates: FeeRateRow[],
+    accountByName: Map<string, string>,
+    actorUserId: string | null,
+  ): Promise<{ expectedAmount: boolean; revenueAccount: boolean }> {
+    const result = { expectedAmount: false, revenueAccount: false };
+    const after: Record<string, unknown> = {};
+
+    const accountId =
+      collection.revenueAccountId === null && m.category
+        ? (accountByName.get(REVENUE_ACCOUNT_BY_CATEGORY[m.category]) ?? null)
+        : null;
+    if (accountId) {
+      const { count } = await tx.exchangeCollection.updateMany({
+        where: { id: collection.id, revenueAccountId: null },
+        data: { revenueAccountId: accountId },
+      });
+      if (count === 1) {
+        result.revenueAccount = true;
+        after.revenueAccountId = accountId;
+      }
+    }
+
+    const fee =
+      collection.expectedAmount === null
+        ? pickFeeRate(rates, m.category, m.duration, m.streamDate)
+        : null;
+    if (fee) {
+      const { count } = await tx.exchangeCollection.updateMany({
+        where: { id: collection.id, expectedAmount: null },
+        data: { expectedAmount: fee.amount, feeRateId: fee.id },
+      });
+      if (count === 1) {
+        result.expectedAmount = true;
+        after.expectedAmount = fee.amount.toFixed(3);
+        after.feeRateId = fee.id;
+      }
+    }
+
+    if (result.expectedAmount || result.revenueAccount)
+      await this.audit.record(
+        {
+          actorUserId,
+          action: 'exchange_collection.completed_by_sync',
+          entityType: 'ExchangeCollection',
+          entityId: collection.id,
+          before: {
+            expectedAmount: collection.expectedAmount?.toFixed(3) ?? null,
+            revenueAccountId: collection.revenueAccountId,
+          },
+          after: redact(after),
+          source: AuditSource.API_SYNC,
+        },
+        tx,
+      );
+    return result;
   }
 
   /** A19: the participant's Person (type OTHER), reused by GIS person id when it exists. */

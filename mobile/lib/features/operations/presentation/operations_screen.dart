@@ -3,6 +3,11 @@ import 'dart:async';
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../transactions/presentation/transaction_providers.dart';
+import '../../../core/widgets/surfaces.dart';
+
+import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api/app_exception.dart';
@@ -69,7 +74,34 @@ class _OperationsScreenState extends ConsumerState<OperationsScreen> {
       operationsFiltersProvider,
       (_, _) => ref.invalidate(participantListProvider),
     );
-    final counts = ref.watch(participantsSummaryProvider).value?.counts;
+    // V13: a past month is loaded from GIS first, then the list is reloaded.
+    final today = ref.watch(clockProvider)();
+    final month = f.month;
+    final loadsMonth = month != null && month.isBefore(monthOf(today));
+    AsyncValue<void>? monthLoad;
+    if (loadsMonth) {
+      monthLoad = ref.watch(gisMonthProvider(month));
+      ref.listen(gisMonthProvider(month), (prev, next) {
+        if (next is AsyncData && prev is! AsyncData) {
+          ref.invalidate(participantListProvider);
+          ref.invalidate(participantsSummaryProvider);
+        }
+      });
+    }
+    final summary = ref.watch(participantsSummaryProvider).value;
+    final counts = summary?.counts;
+    final programmeCounts = summary?.programmeCounts;
+    String tab(ProgrammeGroup g) {
+      final o = f.direction == ExchangeDirection.ogx ? 'o' : 'i';
+      final name = switch (g) {
+        ProgrammeGroup.gv => '${o}GV',
+        ProgrammeGroup.gt => '${o}GT',
+        ProgrammeGroup.unknown => l10n.opsProgrammeOther,
+      };
+      final n = programmeCounts?[g];
+      return n == null ? name : '$name · $n';
+    }
+
     String segment(ExchangeDirection d) {
       final n = counts?[d];
       return n == null
@@ -82,6 +114,12 @@ class _OperationsScreenState extends ConsumerState<OperationsScreen> {
         title: AppBarTitle(l10n.tabOperations),
         actions: [
           IconButton(
+            key: const Key('ops-nc'),
+            tooltip: l10n.ncTitle,
+            icon: const Icon(Icons.account_balance_outlined),
+            onPressed: () => context.push(Routes.nationalCommittee),
+          ),
+          IconButton(
             key: const Key('ops-open-filters'),
             tooltip: l10n.filters,
             icon: Badge(
@@ -90,7 +128,11 @@ class _OperationsScreenState extends ConsumerState<OperationsScreen> {
               child: const Icon(Icons.tune),
             ),
             onPressed: () async {
-              final next = await showOperationsFiltersSheet(context, f);
+              final next = await showOperationsFiltersSheet(
+                context,
+                f,
+                today: ref.read(clockProvider)(),
+              );
               if (next != null) _set(next);
             },
           ),
@@ -141,6 +183,33 @@ class _OperationsScreenState extends ConsumerState<OperationsScreen> {
               ),
             ),
             const SizedBox(height: Space.xs),
+            // V11: GV / GT tabs inside the segment (plus "Other" while GIS sent an unknown programme).
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: context.gutter),
+              child: SizedBox(
+                width: double.infinity,
+                child: AppSegmented<ProgrammeGroup>(
+                  key: const Key('ops-programme'),
+                  segments: [
+                    for (final g in ProgrammeGroup.values)
+                      if (g != ProgrammeGroup.unknown ||
+                          (programmeCounts?[g] ?? 0) > 0 ||
+                          f.programme == g)
+                        AppSegment(g, tab(g)),
+                  ],
+                  selected: f.programme,
+                  onChanged: (g) => _set(f.copyWith(programme: g)),
+                ),
+              ),
+            ),
+            // V11: the small month filter; the team works month by month.
+            OperationsMonthBar(
+              month: f.month,
+              today: today,
+              onChanged: (m) => _set(f.withMonth(m)),
+            ),
+            if (monthLoad != null && month != null)
+              _MonthLoadNote(load: monthLoad, month: month),
             Expanded(
               child: PaginatedListView<ParticipantListItem>(
                 provider: participantListProvider,
@@ -159,10 +228,141 @@ class _OperationsScreenState extends ConsumerState<OperationsScreen> {
                       : l10n.opsEmptyBody,
                 ),
                 itemBuilder: (context, p) => ParticipantRow(p),
+                // V11: oGTa / oGTe (iGTa / iGTe) separators in the GT tab.
+                sliverBuilder: f.programme == ProgrammeGroup.gt
+                    ? (context, items) => [
+                        SliverList.list(children: withSeparators(items)),
+                      ]
+                    : null,
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Rows of the GT tab with a header before each category (oGTa, then oGTe). The API sorts
+/// by category, so each category is one block.
+List<Widget> withSeparators(List<ParticipantListItem> items) {
+  final out = <Widget>[];
+  ExchangeCategory? current;
+  for (final (i, p) in items.indexed) {
+    if (i == 0 || p.category != current) {
+      current = p.category;
+      out.add(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Space.md, Space.md, Space.md, 0),
+          child: SectionHeader(
+            current?.label ?? '—',
+            key: Key('ops-sep-${current?.apiValue ?? 'none'}'),
+          ),
+        ),
+      );
+    } else {
+      out.add(const Divider(height: 1));
+    }
+    out.add(ParticipantRow(p));
+  }
+  return out;
+}
+
+/// "Loading October 2026 from AIESEC GIS…", or why it could not be loaded.
+class _MonthLoadNote extends StatelessWidget {
+  const _MonthLoadNote({required this.load, required this.month});
+  final AsyncValue<void> load;
+  final DateTime month;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final label = DateFormat('MMMM yyyy').format(month);
+    final style = context.text.bodySmall?.copyWith(
+      color: context.colors.textSecondary,
+    );
+    return switch (load) {
+      AsyncLoading() => Padding(
+        key: const Key('ops-month-loading'),
+        padding: EdgeInsets.symmetric(horizontal: context.gutter),
+        child: Row(
+          children: [
+            const SizedBox.square(
+              dimension: Sizes.iconSm,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            const SizedBox(width: Space.xs),
+            Expanded(child: Text(l10n.opsMonthLoading(label), style: style)),
+          ],
+        ),
+      ),
+      AsyncError() => Padding(
+        key: const Key('ops-month-failed'),
+        padding: EdgeInsets.symmetric(horizontal: context.gutter),
+        child: Text(l10n.opsMonthLoadFailed(label), style: style),
+      ),
+      _ => const SizedBox.shrink(),
+    };
+  }
+}
+
+/// ‹ November 2026 ›: steps month by month (never past this month), or "All months".
+class OperationsMonthBar extends StatelessWidget {
+  const OperationsMonthBar({
+    super.key,
+    required this.month,
+    required this.today,
+    required this.onChanged,
+  });
+
+  /// First day of the month shown; null = all months.
+  final DateTime? month;
+  final DateTime today;
+  final ValueChanged<DateTime?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final m = month;
+    final current = monthOf(today);
+    final label = m == null
+        ? l10n.opsAllMonths
+        : DateFormat('MMMM yyyy').format(m);
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: context.gutter),
+      child: Row(
+        children: [
+          IconButton(
+            key: const Key('ops-month-prev'),
+            tooltip: l10n.opsPrevMonth,
+            icon: const Icon(Icons.chevron_left),
+            onPressed: () => onChanged(
+              DateTime((m ?? current).year, (m ?? current).month - 1),
+            ),
+          ),
+          Expanded(
+            child: Center(
+              child: Tooltip(
+                message: l10n.opsMonthNote,
+                child: ActionChip(
+                  key: const Key('ops-month'),
+                  avatar: const Icon(Icons.calendar_month, size: Sizes.iconSm),
+                  label: OneLineLabel(label),
+                  // Tap: back to this month, or (on this month) all months.
+                  onPressed: () => onChanged(m == current ? null : current),
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            key: const Key('ops-month-next'),
+            tooltip: l10n.opsNextMonth,
+            icon: const Icon(Icons.chevron_right),
+            onPressed: m == null || !m.isBefore(current)
+                ? null
+                : () => onChanged(DateTime(m.year, m.month + 1)),
+          ),
+        ],
       ),
     );
   }

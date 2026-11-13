@@ -13,6 +13,8 @@ class Features {
     this.advances = false,
     this.pettyCashDepositWithdrawal = false,
     this.exchangeInTransactions = true,
+    this.cashDepositWithdrawal = true,
+    this.pettyCashTransfers = false,
   });
 
   /// Everything on (the spec v5.0 behaviour). Handy in tests.
@@ -21,6 +23,8 @@ class Features {
     advances: true,
     pettyCashDepositWithdrawal: true,
     exchangeInTransactions: true,
+    cashDepositWithdrawal: false,
+    pettyCashTransfers: true,
   );
 
   /// Reconcile a location (spec §6.3). Off by VP decision V2.
@@ -38,6 +42,15 @@ class Features {
   /// On by proposed decision V5; the VP can turn it off once he answers open question Q6.
   /// The rows never change the list's daily or period totals.
   final bool exchangeInTransactions;
+
+  /// VP decision V14: Deposit = cash from Petty Cash into Bank 1 / Bank 2; Withdrawal = cash
+  /// from a bank into Petty Cash. Only bank, amount, date and description are asked (no loan,
+  /// correction or other nature). Off: the spec §6.2 natures.
+  final bool cashDepositWithdrawal;
+
+  /// Petty Cash in the Transfer form. Off by VP decision V14: transfers are Bank 1 <-> Bank 2
+  /// (cash moves with Deposit / Withdrawal). §18 row 16 stays guaranteed by the backend.
+  final bool pettyCashTransfers;
 }
 
 final featuresProvider = Provider<Features>((_) => const Features());

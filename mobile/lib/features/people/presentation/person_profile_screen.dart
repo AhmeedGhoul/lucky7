@@ -2,6 +2,9 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../auth/presentation/session_controller.dart';
+
 import 'package:intl/intl.dart';
 
 import '../../../core/config/features.dart';
@@ -110,7 +113,7 @@ class _PersonProfileScreenState extends ConsumerState<PersonProfileScreen> {
       appBar: AppBar(
         title: AppBarTitle(p?.fullName ?? l10n.personTitle),
         actions: [
-          if (p != null)
+          if (p != null && ref.watch(canEditProvider))
             IconButton(
               key: const Key('person-edit'),
               tooltip: l10n.personEdit,
@@ -180,42 +183,46 @@ class _Body extends ConsumerWidget {
     ];
 
     final actions = [
-      if (s.memberHeldFunds != zero)
-        AppButton.secondary(
-          key: const Key('action-handover'),
-          label: l10n.opHandover,
-          icon: Icons.move_to_inbox_outlined,
-          onPressed: () => onOpen(
-            Routes.treasuryOperation(OperationKind.handover.name),
-            PersonPrefill(person, limit: s.memberHeldFunds),
+      if (!ref.watch(canEditProvider))
+        ...<Widget>[]
+      else ...[
+        if (s.memberHeldFunds != zero)
+          AppButton.secondary(
+            key: const Key('action-handover'),
+            label: l10n.opHandover,
+            icon: Icons.move_to_inbox_outlined,
+            onPressed: () => onOpen(
+              Routes.treasuryOperation(OperationKind.handover.name),
+              PersonPrefill(person, limit: s.memberHeldFunds),
+            ),
           ),
-        ),
-      if (s.owedForPersonalExpenses != zero)
-        AppButton.secondary(
-          key: const Key('action-reimburse'),
-          label: l10n.opReimburse,
-          icon: Icons.payments_outlined,
-          onPressed: () => onOpen(
-            Routes.treasuryOperation(OperationKind.reimbursement.name),
-            PersonPrefill(person),
+        if (s.owedForPersonalExpenses != zero)
+          AppButton.secondary(
+            key: const Key('action-reimburse'),
+            label: l10n.opReimburse,
+            icon: Icons.payments_outlined,
+            onPressed: () => onOpen(
+              Routes.treasuryOperation(OperationKind.reimbursement.name),
+              PersonPrefill(person),
+            ),
           ),
-        ),
-      if (s.advancesOutstanding != zero)
-        AppButton.secondary(
-          key: const Key('action-settle-advance'),
-          label: advanceReturnLabel(l10n, features),
-          icon: Icons.assignment_return_outlined,
-          onPressed: () => onOpen(
-            Routes.treasuryOperation(OperationKind.advanceReturn.name),
-            PersonPrefill(person, limit: s.advancesOutstanding),
+        if (s.advancesOutstanding != zero)
+          AppButton.secondary(
+            key: const Key('action-settle-advance'),
+            label: advanceReturnLabel(l10n, features),
+            icon: Icons.assignment_return_outlined,
+            onPressed: () => onOpen(
+              Routes.treasuryOperation(OperationKind.advanceReturn.name),
+              PersonPrefill(person, limit: s.advancesOutstanding),
+            ),
           ),
+        AppButton.secondary(
+          key: const Key('action-new-transaction'),
+          label: l10n.stmtNewTransaction,
+          icon: Icons.add,
+          onPressed: () => onOpen(Routes.transactionNew, PersonPrefill(person)),
         ),
-      AppButton.secondary(
-        key: const Key('action-new-transaction'),
-        label: l10n.stmtNewTransaction,
-        icon: Icons.add,
-        onPressed: () => onOpen(Routes.transactionNew, PersonPrefill(person)),
-      ),
+      ],
     ];
 
     final rows = s.history
@@ -471,11 +478,7 @@ class _HistoryRow extends StatelessWidget {
       Settlement.partial => (l10n.stmtPartial, Icons.timelapse, c.warning),
       Settlement.unsettled => (l10n.stmtUnsettled, Icons.schedule, c.warning),
     };
-    final target = row.isTransaction
-        ? Routes.transaction(row.sourceId)
-        : row.isMovement
-        ? Routes.movement(row.sourceId)
-        : null;
+    final target = statementRowRoute(row);
     return InkWell(
       key: Key('history-${row.entryId}'),
       onTap: target == null ? null : () => context.push(target),
@@ -575,3 +578,13 @@ class _ExchangeLinks extends ConsumerWidget {
     );
   }
 }
+
+/// The screen behind a history row, or null when it has none.
+/// An exchange payment opens its participant in Operations (VP §10).
+String? statementRowRoute(StatementRow row) => row.isTransaction
+    ? Routes.transaction(row.sourceId)
+    : row.isMovement
+    ? Routes.movement(row.sourceId)
+    : row.participantId != null
+    ? Routes.participant(row.participantId!)
+    : null;

@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../auth/presentation/session_controller.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/l10n/l10n.dart';
@@ -154,7 +157,9 @@ class _AttachmentsSectionState extends ConsumerState<AttachmentsSection> {
                     key: Key('attachment-${a.id}'),
                     attachment: a,
                     onOpen: () => unawaited(openAttachment(context, ref, a)),
-                    onRemove: a.canDelete ? () => unawaited(_remove(a)) : null,
+                    onRemove: a.canDelete && ref.watch(canEditProvider)
+                        ? () => unawaited(_remove(a))
+                        : null,
                   ),
               ],
             ),
@@ -179,16 +184,18 @@ class _AttachmentsSectionState extends ConsumerState<AttachmentsSection> {
               style: small,
             ),
           ],
-          const SizedBox(height: Space.xs),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: AppButton.text(
-              key: const Key('attachments-add'),
-              label: l10n.attAdd,
-              icon: Icons.add_a_photo_outlined,
-              onPressed: () => unawaited(_add()),
+          if (ref.watch(canEditProvider)) ...[
+            const SizedBox(height: Space.xs),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AppButton.text(
+                key: const Key('attachments-add'),
+                label: l10n.attAdd,
+                icon: Icons.add_a_photo_outlined,
+                onPressed: () => unawaited(_add()),
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

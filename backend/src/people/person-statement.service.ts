@@ -344,7 +344,12 @@ export class PersonStatementService {
             { collectedByMemberId: personId },
           ],
         },
-        select: { id: true, collectedByMemberId: true },
+        select: {
+          id: true,
+          collectedByMemberId: true,
+          collection: { select: { participantId: true } },
+          _count: { select: { attachments: true } },
+        },
       }),
     ]);
     const exchangeById = new Map(exchangePayments.map((p) => [p.id, p]));
@@ -433,6 +438,8 @@ export class PersonStatementService {
         entryId: entry.id,
         sourceType: entry.sourceType,
         sourceId: entry.sourceId,
+        // Exchange payments open their participant in Operations (VP §10).
+        participantId: exchange?.collection.participantId ?? null,
         isReversal: entry.reversesEntryId !== null,
         description: entry.description,
         kind,
@@ -445,7 +452,10 @@ export class PersonStatementService {
           personalExpenseStatus: open.expenseStatus.get(entry.sourceId),
         }),
         hasProof:
-          (event?._count.attachments ?? movement?._count.attachments ?? 0) > 0,
+          (event?._count.attachments ??
+            movement?._count.attachments ??
+            exchange?._count.attachments ??
+            0) > 0,
       };
     });
   }

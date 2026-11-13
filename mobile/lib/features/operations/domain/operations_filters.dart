@@ -1,9 +1,11 @@
 import 'participant.dart';
 
-/// The Operations list filters. The segment (OGX/ICX) is always set.
+/// The Operations list filters. The segment (OGX/ICX) and the programme tab are always set.
 class OperationsFilters {
   const OperationsFilters({
     this.direction = ExchangeDirection.ogx,
+    this.programme = ProgrammeGroup.gv,
+    this.month,
     this.category,
     this.duration,
     this.status,
@@ -11,7 +13,18 @@ class OperationsFilters {
     this.q = '',
   });
 
+  /// The usual start (V11): this month, GV tab.
+  factory OperationsFilters.thisMonth(DateTime today) =>
+      OperationsFilters(month: monthOf(today));
+
   final ExchangeDirection direction;
+
+  /// GV / GT tab (V11).
+  final ProgrammeGroup programme;
+
+  /// The first day of the month shown (V11: work by month), or null for all months.
+  /// A participant belongs to its approval month (OGX) or realization month (ICX).
+  final DateTime? month;
   final ExchangeCategory? category;
   final ExchangeDuration? duration;
   final PaymentStatus? status;
@@ -20,7 +33,7 @@ class OperationsFilters {
   final bool needsReview;
   final String q;
 
-  /// Filters of the sheet that are on (not the segment or the search).
+  /// Filters of the sheet that are on (not the segment, the tab, the month or the search).
   int get activeCount => [
     category,
     duration,
@@ -28,9 +41,11 @@ class OperationsFilters {
     needsReview ? true : null,
   ].where((v) => v != null).length;
 
-  /// Query parameters for GET /exchange/participants. [withDirection] false for the counts.
-  Map<String, Object> query({bool withDirection = true}) => {
-    if (withDirection) 'direction': direction.apiValue,
+  /// Query parameters for GET /exchange/participants.
+  Map<String, Object> query() => {
+    'direction': direction.apiValue,
+    'programme': programme.apiValue,
+    if (month != null) 'month': monthKey(month!),
     if (category != null) 'category': category!.apiValue,
     if (duration != null) 'duration': duration!.apiValue,
     if (status != null) 'paymentStatus': status!.apiValue,
@@ -38,20 +53,29 @@ class OperationsFilters {
     if (q.trim().isNotEmpty) 'search': q.trim(),
   };
 
-  OperationsFilters copyWith({ExchangeDirection? direction, String? q}) =>
-      OperationsFilters(
-        direction: direction ?? this.direction,
-        // A category belongs to one segment: drop it when the segment changes.
-        category: direction == null || direction == this.direction
-            ? category
-            : null,
-        duration: duration,
-        status: status,
-        needsReview: needsReview,
-        q: q ?? this.q,
-      );
+  OperationsFilters copyWith({
+    ExchangeDirection? direction,
+    ProgrammeGroup? programme,
+    String? q,
+  }) {
+    final dirChanged = direction != null && direction != this.direction;
+    final tabChanged = programme != null && programme != this.programme;
+    return _with(
+      direction: direction ?? this.direction,
+      programme: programme ?? this.programme,
+      // A category belongs to one segment and one tab: drop it when either changes.
+      category: dirChanged || tabChanged ? null : category,
+      q: q ?? this.q,
+    );
+  }
 
-  /// From the filters sheet: replaces the four sheet filters.
+  /// Another month, or null for all months.
+  OperationsFilters withMonth(DateTime? month) => _with(
+    month: month == null ? null : monthOf(month),
+    allMonths: month == null,
+  );
+
+  /// From the filters sheet: replaces the sheet filters. A category also picks its tab.
   OperationsFilters withSheet({
     ExchangeCategory? category,
     ExchangeDuration? duration,
@@ -59,10 +83,37 @@ class OperationsFilters {
     bool needsReview = false,
   }) => OperationsFilters(
     direction: direction,
+    programme: category?.group ?? programme,
+    month: month,
     category: category,
     duration: duration,
     status: status,
     needsReview: needsReview,
     q: q,
   );
+
+  OperationsFilters _with({
+    ExchangeDirection? direction,
+    ProgrammeGroup? programme,
+    DateTime? month,
+    bool allMonths = false,
+    ExchangeCategory? category,
+    String? q,
+  }) => OperationsFilters(
+    direction: direction ?? this.direction,
+    programme: programme ?? this.programme,
+    month: allMonths ? null : (month ?? this.month),
+    category: category,
+    duration: duration,
+    status: status,
+    needsReview: needsReview,
+    q: q ?? this.q,
+  );
 }
+
+/// The first day of [d]'s month.
+DateTime monthOf(DateTime d) => DateTime(d.year, d.month);
+
+/// "YYYY-MM", as the API expects it.
+String monthKey(DateTime month) =>
+    '${month.year}-${month.month.toString().padLeft(2, '0')}';

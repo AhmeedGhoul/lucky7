@@ -68,14 +68,26 @@ class TreasuryApi {
     );
   }
 
+  /// V14: every treasury operation, newest first (the activity log).
+  Future<PageResult<Movement>> activity({Object? cursor}) async =>
+      PageResult.fromJson(
+        await _get('/treasury/movements', {'limit': 50, 'cursor': ?cursor}),
+        Movement.fromJson,
+      );
+
   Future<Movement> movement(String id) async =>
       Movement.fromJson(await _get('/treasury/movements/$id'));
 
-  Future<Movement> submit(OperationDraft d) async =>
-      Movement.fromJson(await _post(d.path, d.toBody()));
+  /// The recorded movement, or null when (Finance Manager, V17) it was sent to VP Finance.
+  Future<Movement?> submit(OperationDraft d) async =>
+      _movementOrNull(await _post(d.path, d.toBody()));
 
-  Future<void> reverseMovement(String id, String reason) =>
-      _post('/treasury/movements/$id/reverse', {'reason': reason});
+  /// True when it was reversed now; false when (Finance Manager, V17) it waits for VP Finance.
+  Future<bool> reverseMovement(String id, String reason) async =>
+      (await _post('/treasury/movements/$id/reverse', {
+        'reason': reason,
+      }))['approval'] ==
+      null;
 
   Future<PageResult<Reconciliation>> reconciliations({Object? cursor}) async =>
       PageResult.fromJson(
@@ -124,3 +136,6 @@ class TreasuryApi {
 final treasuryApiProvider = Provider<TreasuryApi>(
   (ref) => TreasuryApi(ref.watch(dioProvider)),
 );
+
+Movement? _movementOrNull(Map<String, dynamic> j) =>
+    j['approval'] != null ? null : Movement.fromJson(j);

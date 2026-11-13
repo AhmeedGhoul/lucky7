@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../approvals/presentation/approvals_screen.dart';
+
 import 'package:go_router/go_router.dart';
+
+import '../../auth/presentation/session_controller.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/breakpoints.dart';
@@ -82,10 +87,15 @@ Future<void> _markDone(
   );
   if (!ok || !context.mounted) return;
   try {
-    await ref.read(transactionsApiProvider).update(tx.id, {'status': 'DONE'});
+    final saved = await ref.read(transactionsApiProvider).update(tx.id, {
+      'status': 'DONE',
+    });
     if (!context.mounted) return;
     refreshTransactions(ref, tx.id);
-    AppSnackbar.success(context, l10n.txMarkedDone);
+    AppSnackbar.success(
+      context,
+      saved.approvals.isNotEmpty ? l10n.apprSent : l10n.txMarkedDone,
+    );
   } catch (e) {
     if (context.mounted) AppSnackbar.error(context, e);
   }
@@ -105,10 +115,15 @@ Future<void> _reverse(
   );
   if (reason == null || !context.mounted) return;
   try {
-    await ref.read(transactionsApiProvider).reverse(tx.id, reason);
+    final result = await ref
+        .read(transactionsApiProvider)
+        .reverse(tx.id, reason);
     if (!context.mounted) return;
     refreshTransactions(ref, tx.id);
-    AppSnackbar.success(context, l10n.txReversedDone);
+    AppSnackbar.success(
+      context,
+      result.approvals.isNotEmpty ? l10n.apprSent : l10n.txReversedDone,
+    );
   } catch (e) {
     if (context.mounted) AppSnackbar.error(context, e);
   }
@@ -122,6 +137,10 @@ class _ActionBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Viewers change nothing; while a request waits for VP Finance, it can't be asked again.
+    if (!ref.watch(canEditProvider) || tx.approvals.isNotEmpty) {
+      return const SizedBox.shrink();
+    }
     final l10n = context.l10n;
     // Tight width or big font: labels only, so they never wrap.
     final icons = !context.isCompact && !context.largeText;
@@ -220,6 +239,10 @@ class _Body extends StatelessWidget {
       children: [
         _HeroHeader(tx),
         if (reversal != null) ...[gap, _ReversalBanner(reversal)],
+        if (tx.approvals.isNotEmpty) ...[
+          gap,
+          WaitingApprovalBanner(tx.approvals),
+        ],
         gap,
         _FlowCard(tx),
         gap,

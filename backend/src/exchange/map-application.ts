@@ -80,6 +80,15 @@ const STATUS_RANK: Record<string, number> = {
   break_realized: -1,
 };
 
+/**
+ * A status that means the exchange went backwards (withdrawn, rejected, broken...). OGX rows are
+ * fetched because they were approved and ICX rows because they were realized, so seeing one of
+ * these on the first sync is also a regression (A30): flag it, never guess the amount due away.
+ */
+export function isNegativeStatus(status: string): boolean {
+  return STATUS_RANK[status.trim().toLowerCase()] === -1;
+}
+
 export function isStatusRegression(previous: string, next: string): boolean {
   const before = STATUS_RANK[previous.trim().toLowerCase()];
   const after = STATUS_RANK[next.trim().toLowerCase()];

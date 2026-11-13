@@ -4,11 +4,10 @@ import 'brand.dart';
 
 /// Semantic color tokens, light and dark. Read with `context.colors` (see theme_context.dart).
 ///
-/// Accessibility (WCAG AA, checked by test/core/contrast_test.dart):
-/// - White on brand blue #037EF3 is 3.98:1: fine for large text, icons and UI parts (≥3:1),
-///   NOT for small text. So filled buttons and small text on blue use dark blue #004B93 (8.65:1).
-/// - White on accent green #00C16E is 2.37:1: the accent is never behind white text;
-///   it uses [onAccent] ink (7.04:1). Income text uses a darker green (#006B3D, ≥5.4:1 on every light surface).
+/// Lucky7 board-game theme. Accessibility (WCAG AA, checked by test/core/contrast_test.dart):
+/// - Game red #E31B23 is for icons and large text only; filled buttons with small white text
+///   use the deeper red #C8102E.
+/// - Money mint is never behind white text: it uses [onAccent] ink.
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
@@ -45,9 +44,13 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.skeletonHighlight,
     required this.shadow,
     required this.avatarHues,
+    required this.tileBorder,
   });
 
-  /// The brand blue: large text, icons, focus rings, selected indicators.
+  /// The ink outline of "board tile" cards (light: near-black; dark: a soft warm line).
+  final Color tileBorder;
+
+  /// The brand red: large text, icons, focus rings, selected indicators.
   final Color brand;
 
   /// Filled controls with small text on them (buttons): passes 4.5:1 with [onPrimary].
@@ -107,88 +110,93 @@ class AppColors extends ThemeExtension<AppColors> {
   final List<Color> avatarHues;
 
   static const light = AppColors(
-    brand: Brand.blue,
-    primary: Brand.darkBlue,
+    brand: Brand.red,
+    primary: Brand.deepRed,
     onPrimary: Brand.white,
-    primaryContainer: Color(0xFFD6E8FD),
-    onPrimaryContainer: Brand.ink,
-    accent: Brand.green,
-    onAccent: Brand.ink,
-    success: Color(0xFF006B3D),
-    warning: Color(0xFF8A5100),
-    error: Color(0xFFB3261E),
+    primaryContainer: Color(0xFFFBDAD6),
+    onPrimaryContainer: Color(0xFF3A0A0C),
+    accent: Brand.mint,
+    onAccent: Color(0xFF10241A),
+    success: Color(0xFF1D6B3A),
+    warning: Color(0xFF8A4B00),
+    error: Color(0xFFB3121B),
     onError: Brand.white,
-    info: Color(0xFF0A5FB4),
-    income: Color(0xFF006B3D),
-    expense: Color(0xFFB3261E),
-    surface: Color(0xFFFFFFFF),
-    surfaceLow: Color(0xFFF5F7FA),
-    surfaceContainer: Color(0xFFEEF2F7),
-    surfaceHigh: Color(0xFFE4E9F0),
-    outline: Color(0xFF767F8F),
-    outlineVariant: Color(0xFFD5DBE4),
-    textPrimary: Color(0xFF1A1F2B),
-    textSecondary: Color(0xFF4A5568),
-    textDisabled: Color(0xFF8A94A6),
-    skeleton: Color(0xFFE4E9F0),
-    background: Color(0xFFF5F7FA),
-    card: Color(0xFFFFFFFF),
-    heroStart: Brand.darkBlue,
-    heroEnd: Color(0xFF0565C4),
+    info: Color(0xFF1F4E8C),
+    income: Color(0xFF1D6B3A),
+    expense: Color(0xFFB3121B),
+    surface: Brand.ivory,
+    surfaceLow: Brand.paper,
+    surfaceContainer: Color(0xFFEFE8DA),
+    surfaceHigh: Color(0xFFE6DDCB),
+    outline: Color(0xFF7D7365),
+    outlineVariant: Color(0xFFDCD2BF),
+    textPrimary: Brand.ink,
+    textSecondary: Color(0xFF574E43),
+    textDisabled: Color(0xFF9A9082),
+    skeleton: Color(0xFFEAE2D2),
+    background: Brand.paper,
+    card: Brand.ivory,
+    heroStart: Color(0xFFA5121A),
+    heroEnd: Color(0xFFC81E26),
     onHero: Brand.white,
-    onHeroMuted: Color(0xFFE3EFFD),
-    skeletonHighlight: Color(0xFFF4F6F9),
-    shadow: Color(0x140B1F33),
+    onHeroMuted: Color(0xFFFFE6E2),
+    skeletonHighlight: Color(0xFFF6F1E6),
+    shadow: Brand.ink,
+    tileBorder: Brand.ink,
+    // The colour groups of a property board, dark enough for text on their tint.
     avatarHues: [
-      Color(0xFF0A5FB4),
-      Color(0xFF006B3D),
-      Color(0xFF8A5100),
-      Color(0xFF6B3FA0),
-      Color(0xFF00727A),
-      Color(0xFF9C2F66),
+      Color(0xFFB3121B),
+      Color(0xFF1F4E8C),
+      Color(0xFF1D6B3A),
+      Color(0xFF7A4A12),
+      Color(0xFF8E2A6B),
+      Color(0xFF0E6577),
+      Color(0xFF6E5300),
     ],
   );
 
   static const dark = AppColors(
-    brand: Color(0xFF5AA9F7),
-    primary: Color(0xFF5AA9F7),
-    onPrimary: Brand.ink,
-    primaryContainer: Color(0xFF00386E),
-    onPrimaryContainer: Color(0xFFD6E8FD),
-    accent: Brand.green,
-    onAccent: Brand.ink,
-    success: Color(0xFF4ADE9A),
+    brand: Color(0xFFFF6B61),
+    primary: Color(0xFFFF7A70),
+    onPrimary: Color(0xFF1A0606),
+    primaryContainer: Color(0xFF5A1418),
+    onPrimaryContainer: Color(0xFFFFDAD6),
+    accent: Color(0xFF7FD3A6),
+    onAccent: Color(0xFF0B2116),
+    success: Color(0xFF6FD99B),
     warning: Color(0xFFFFB74D),
     error: Color(0xFFFF8A80),
-    onError: Brand.ink,
-    info: Color(0xFF8EC5FF),
-    income: Color(0xFF4ADE9A),
+    onError: Color(0xFF1A0606),
+    info: Color(0xFF9CC3FF),
+    income: Color(0xFF6FD99B),
     expense: Color(0xFFFF8A80),
-    surface: Color(0xFF0F141B),
-    surfaceLow: Color(0xFF161C25),
-    surfaceContainer: Color(0xFF1D2430),
-    surfaceHigh: Color(0xFF252D3A),
-    outline: Color(0xFF7C8698),
-    outlineVariant: Color(0xFF343D4C),
-    textPrimary: Color(0xFFE9EDF3),
-    textSecondary: Color(0xFFB4BDCB),
-    textDisabled: Color(0xFF6B7586),
-    skeleton: Color(0xFF252D3A),
-    background: Color(0xFF0F141B),
-    card: Color(0xFF1A212C),
-    heroStart: Color(0xFF0A3768),
-    heroEnd: Color(0xFF0B4F96),
+    surface: Color(0xFF15110D),
+    surfaceLow: Color(0xFF1C1712),
+    surfaceContainer: Color(0xFF241E18),
+    surfaceHigh: Color(0xFF2E261F),
+    outline: Color(0xFF8F8577),
+    outlineVariant: Color(0xFF3B3229),
+    textPrimary: Color(0xFFF4EDE1),
+    textSecondary: Color(0xFFC9BEAE),
+    textDisabled: Color(0xFF7A7064),
+    skeleton: Color(0xFF2E261F),
+    background: Color(0xFF15110D),
+    card: Color(0xFF201A15),
+    heroStart: Color(0xFF7A0F15),
+    heroEnd: Color(0xFF9E1B22),
     onHero: Brand.white,
-    onHeroMuted: Color(0xFFE3EFFD),
-    skeletonHighlight: Color(0xFF323C4B),
-    shadow: Color(0x00000000),
+    onHeroMuted: Color(0xFFFFDAD6),
+    skeletonHighlight: Color(0xFF3D342A),
+    shadow: Color(0xFF000000),
+    tileBorder: Color(0xFF4A3F34),
     avatarHues: [
-      Color(0xFF8EC5FF),
-      Color(0xFF4ADE9A),
-      Color(0xFFFFB74D),
-      Color(0xFFC9A7F5),
-      Color(0xFF5FD4DC),
+      Color(0xFFFF8A80),
+      Color(0xFF9CC3FF),
+      Color(0xFF6FD99B),
+      Color(0xFFE8B36A),
       Color(0xFFF59AC4),
+      Color(0xFF5FD4DC),
+      Color(0xFFF2D46B),
     ],
   );
 
@@ -299,6 +307,7 @@ class AppColors extends ThemeExtension<AppColors> {
       onHeroMuted: l(onHeroMuted, other.onHeroMuted),
       skeletonHighlight: l(skeletonHighlight, other.skeletonHighlight),
       shadow: l(shadow, other.shadow),
+      tileBorder: l(tileBorder, other.tileBorder),
       avatarHues: t < 0.5 ? avatarHues : other.avatarHues,
     );
   }

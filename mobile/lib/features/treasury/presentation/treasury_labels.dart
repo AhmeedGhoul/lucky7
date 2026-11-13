@@ -45,6 +45,14 @@ extension TreasuryLabels on AppLocalizations {
     OperationKind.openingBalance => opOpeningBalance,
   };
 
+  /// V14: what an operation was, in the Treasury tab's words.
+  String activityLabel(Movement m) => switch (m.activity) {
+    'CASH_DEPOSIT' => opDeposit,
+    'CASH_WITHDRAWAL' => opWithdrawal,
+    'BANK_TRANSFER' => opTransfer,
+    _ => movementTypeLabel(m.type, m.nature),
+  };
+
   String movementTypeLabel(MovementType t, MovementNature? n) => switch (t) {
     MovementType.transfer => opTransfer,
     MovementType.handover => opHandover,

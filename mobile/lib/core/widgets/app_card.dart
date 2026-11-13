@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../theme/tokens/dimens.dart';
-import 'pressable.dart';
+import 'board.dart';
 
-/// The standard card (style from the theme's CardTheme). Tappable cards get ink and a
-/// subtle press scale.
+/// The standard card: a Lucky7 board tile (ink outline, hard shadow). Tappable cards get ink
+/// and press down onto their shadow.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -19,10 +19,10 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
-      enabled: onTap != null,
-      child: Card(
-        clipBehavior: Clip.antiAlias,
+    return BoardTile(
+      pressable: onTap != null,
+      child: Material(
+        type: MaterialType.transparency,
         child: InkWell(
           onTap: onTap,
           child: Padding(padding: padding, child: child),

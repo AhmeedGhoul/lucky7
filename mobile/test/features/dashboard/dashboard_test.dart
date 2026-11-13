@@ -1,3 +1,5 @@
+import '../roles/fixtures.dart' as roles;
+
 import 'package:finbardo/core/config/features.dart';
 import 'package:decimal/decimal.dart';
 import 'package:finbardo/core/money/money.dart';
@@ -153,6 +155,9 @@ void main() {
     for (final (key, route) in [
       ('new', '/transactions/new'),
       ('transfer', '/treasury/new/transfer'),
+      ('nc', '/operations/national-committee'),
+      ('operations', '/operations'),
+      ('stats', '/dashboard/statistics'),
       ('reconcile', '/treasury/reconciliations/new'),
     ]) {
       testWidgets('quick action $key opens $route', (t) async {
@@ -175,26 +180,25 @@ void main() {
       },
     );
 
-    testWidgets('coming-soon modules are marked and show no numbers', (
-      t,
-    ) async {
+    testWidgets('no "Coming soon" row any more; six quick actions', (t) async {
       await pumpRouted(t, const DashboardScreen());
-      for (final key in ['nc', 'budget', 'scenarios', 'forecast']) {
-        final tile = find.byKey(Key('soon-$key'));
-        expect(tile, findsOneWidget);
-        expect(inKey('soon-$key', find.text('Coming soon')), findsOneWidget);
-        final texts = find
-            .descendant(of: tile, matching: find.byType(Text))
-            .evaluate()
-            .map((e) => (e.widget as Text).data ?? '');
-        for (final s in texts) {
-          expect(s, isNot(matches(RegExp(r'\d'))), reason: '$key: "$s"');
-        }
-        expect(
-          find.descendant(of: tile, matching: find.textContaining('TND')),
-          findsNothing,
-        );
+      expect(find.byKey(const Key('dash-coming-soon')), findsNothing);
+      expect(find.text('Coming soon'), findsNothing);
+      for (final key in [
+        'new',
+        'transfer',
+        'nc',
+        'todo',
+        'operations',
+        'stats',
+      ]) {
+        expect(find.byKey(Key('dash-action-$key')), findsOneWidget);
       }
+    });
+
+    testWidgets('a Viewer sees no quick actions (read-only, V15)', (t) async {
+      await pumpRouted(t, const DashboardScreen(), user: roles.viewer);
+      expect(find.byKey(const Key('dash-action-new')), findsNothing);
     });
   });
 
@@ -261,27 +265,6 @@ void main() {
       expect(
         t.widget(find.byKey(const Key('dash-members'))),
         isNot(isA<HeroCard>()),
-      );
-    });
-
-    testWidgets('coming-soon modules are a horizontal row without numbers', (
-      t,
-    ) async {
-      await pumpRouted(t, const DashboardScreen());
-      final row = find.descendant(
-        of: find.byKey(const Key('dash-coming-soon')),
-        matching: find.byType(SingleChildScrollView),
-      );
-      expect(
-        t.widget<SingleChildScrollView>(row).scrollDirection,
-        Axis.horizontal,
-      );
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('dash-coming-soon')),
-          matching: find.textContaining('TND'),
-        ),
-        findsNothing,
       );
     });
   });

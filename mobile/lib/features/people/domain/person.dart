@@ -138,6 +138,7 @@ class StatementRow {
     required this.amount,
     required this.settlement,
     required this.hasProof,
+    this.participantId,
   });
   factory StatementRow.fromJson(Map<String, dynamic> j) => StatementRow(
     date: DateTime.parse(j['date'] as String),
@@ -151,6 +152,7 @@ class StatementRow {
     amount: Money.parse(j['amount']),
     settlement: Settlement.fromApi(j['settlement']),
     hasProof: j['hasProof'] as bool? ?? false,
+    participantId: j['participantId'] as String?,
   );
   final DateTime date;
   final String entryId;
@@ -163,6 +165,9 @@ class StatementRow {
   final Decimal amount;
   final Settlement settlement;
   final bool hasProof;
+
+  /// For an exchange payment: the participant to open (VP §10).
+  final String? participantId;
 
   bool get isTransaction => sourceType == 'FINANCIAL_EVENT';
   bool get isMovement => sourceType == 'PAYMENT_MOVEMENT';

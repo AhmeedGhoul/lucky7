@@ -25,6 +25,7 @@ extension OperationsLabels on AppLocalizations {
     PaymentStatus.unpaid => opsStatusUnpaid,
     PaymentStatus.partial => opsStatusPartial,
     PaymentStatus.paid => opsStatusPaid,
+    PaymentStatus.reapproved => opsStatusReapproved,
   };
 
   String methodName(ExchangePaymentMethod m) => switch (m) {
@@ -88,6 +89,7 @@ class PaymentStatusChip extends StatelessWidget {
       PaymentStatus.unpaid => (c.error, Icons.schedule),
       PaymentStatus.partial => (c.warning, Icons.timelapse),
       PaymentStatus.paid => (c.success, Icons.check_circle_outline),
+      PaymentStatus.reapproved => (c.textSecondary, Icons.replay),
     };
     return TonalChip(
       key: Key('pay-status-${status.apiValue}'),

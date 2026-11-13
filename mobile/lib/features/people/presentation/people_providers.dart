@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/refresh/refresh_all.dart';
+
 import '../../../core/api/paginated.dart';
 import '../data/people_api.dart';
 import '../domain/person.dart';
@@ -36,10 +38,12 @@ final personStatementProvider = FutureProvider.autoDispose
     );
 
 /// After a write that may change people or their balances.
-void refreshPeople(WidgetRef ref) {
+void refreshPeople(WidgetRef ref) => refreshAll(ref);
+
+void invalidatePeople(Invalidate invalidate) {
   for (final p in peopleListProviders.values) {
-    ref.invalidate(p);
+    invalidate(p);
   }
-  ref.invalidate(personProvider);
-  ref.invalidate(personStatementProvider);
+  invalidate(personProvider);
+  invalidate(personStatementProvider);
 }

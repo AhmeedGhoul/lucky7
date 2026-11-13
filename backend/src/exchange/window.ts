@@ -47,3 +47,19 @@ export function nextWatermark(
   if (!current) return observed;
   return observed > current ? observed : current;
 }
+
+/**
+ * V13: the GIS window of one month ("YYYY-MM"): from its 1st to the 1st of the next month
+ * (the same "end = next day" rule as the incremental window).
+ */
+export function monthWindow(month: string): SyncWindow {
+  const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(month);
+  if (!m) throw new Error('month must be YYYY-MM');
+  const year = Number(m[1]);
+  const mon = Number(m[2]);
+  const next =
+    mon === 12
+      ? `${year + 1}-01`
+      : `${year}-${String(mon + 1).padStart(2, '0')}`;
+  return { from: `${month}-01`, to: `${next}-01` };
+}

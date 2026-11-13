@@ -15,6 +15,7 @@ import { validateEnv } from '../src/config/env.validation';
 import { GisClient } from '../src/exchange/gis.client';
 import { GisApplication } from '../src/exchange/gis.types';
 import {
+  isNegativeStatus,
   mapApplication,
   MappedApplication,
 } from '../src/exchange/map-application';
@@ -107,6 +108,20 @@ function rawDurations(rows: unknown[]): string {
     .join('\n');
 }
 
+/** current_status values (enum-like, not personal data) with counts; negative ones are flagged (A30). */
+function statuses(mapped: MappedApplication[]): string {
+  const counts = new Map<string, number>();
+  for (const m of mapped)
+    counts.set(m.gisStatus, (counts.get(m.gisStatus) ?? 0) + 1);
+  return [...counts.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(
+      ([k, n]) =>
+        `    ${k.padEnd(22)} ${String(n).padStart(6)}${isNegativeStatus(k) ? '  (flagged STATUS_REGRESSED on first sync)' : ''}`,
+    )
+    .join('\n');
+}
+
 function table(mapped: MappedApplication[]): string {
   const counts = new Map<string, number>();
   for (const m of mapped) {
@@ -173,6 +188,8 @@ async function main(): Promise<void> {
     console.log(`  ${field} outside the range (should be 0): ${outside}`);
     console.log('  raw duration_type values from GIS:');
     console.log(rawDurations(rows) || '    (none)');
+    console.log('  current_status values from GIS:');
+    console.log(statuses(mapped) || '    (none)');
     console.log('  by category / duration:');
     console.log(table(mapped) || '    (none)');
     if (known) {

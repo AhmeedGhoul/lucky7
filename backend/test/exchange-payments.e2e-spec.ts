@@ -21,7 +21,7 @@ import { pnlTotals, TestData, TestUser } from './helpers';
 const NOW = new Date('2026-11-08T10:00:00Z');
 const TODAY = '2026-11-08';
 const IGTA_FEE = 'LC | Direct Revenue: iGTa Partner Fee';
-const OGV_FEE = 'LC | Direct Revenue: oGV Program Fee';
+const IGV_FEE = 'LC | Direct Revenue: iGV Partner Fee';
 
 type Body = Record<string, unknown>;
 interface Detail {
@@ -59,7 +59,7 @@ describe('Exchange payments (e2e)', () => {
   let seq = 0;
 
   const http = () => request(app.getHttpServer());
-  const pay = (id: string, body: Body, user: TestUser = fm) =>
+  const pay = (id: string, body: Body, user: TestUser = vp) =>
     http()
       .post(`/exchange/participants/${id}/payments`)
       .set(user.auth)
@@ -269,7 +269,7 @@ describe('Exchange payments (e2e)', () => {
     // The existing handover flow; no second income.
     await http()
       .post('/treasury/handovers')
-      .set(fm.auth)
+      .set(vp.auth)
       .send({ memberId: member.id, toLocation: 'BANK_2', amount: '250' })
       .expect(201);
     const pnl2 = await pnlTotals(app);
@@ -311,7 +311,7 @@ describe('Exchange payments (e2e)', () => {
   });
 
   it('amount due "to be set" → payment refused until VP Finance sets it (Finance Manager gets 403)', async () => {
-    const p = await participant('OGX', 'GV', 'short'); // no outgoing fee yet (Q4)
+    const p = await participant('ICX', 'GV', 'short'); // iGV has no default fee (V8)
     expect(p).toMatchObject({
       expected: null,
       status: 'TO_BE_SET',
@@ -338,7 +338,7 @@ describe('Exchange payments (e2e)', () => {
         .set(vp.auth)
         .send({
           expectedAmount: '300',
-          reason: 'oGV fee agreed with the participant',
+          reason: 'iGV fee agreed with the participant',
         })
         .expect(200)
     ).body as Detail;
@@ -346,9 +346,14 @@ describe('Exchange payments (e2e)', () => {
     expect(set.reviewReasons).not.toContain('FEE_TO_BE_SET');
 
     const entries = await prisma.journalEntry.count();
+    const revenueBefore = new Prisma.Decimal(await revenueOn(acc[IGV_FEE]));
     await pay(p.id, { amount: '120', method: 'BANK_2' }).expect(201);
     expect(await prisma.journalEntry.count()).toBe(entries + 1);
-    expect(await revenueOn(acc[OGV_FEE])).toBe('120.000');
+    expect(
+      new Prisma.Decimal(await revenueOn(acc[IGV_FEE]))
+        .minus(revenueBefore)
+        .toFixed(3),
+    ).toBe('120.000');
 
     // Cannot go below what was already paid.
     await http()
@@ -365,7 +370,7 @@ describe('Exchange payments (e2e)', () => {
     expect(audit).toMatchObject({ actorUserId: vp.id });
     expect(audit?.after).toMatchObject({
       expectedAmount: '300',
-      reason: 'oGV fee agreed with the participant',
+      reason: 'iGV fee agreed with the participant',
     });
     // Setting the amount due never posts.
     expect(await prisma.journalEntry.count()).toBe(entries + 1);
@@ -377,7 +382,7 @@ describe('Exchange payments (e2e)', () => {
     const yes = (
       await http()
         .patch(`/exchange/participants/${p.id}/collection`)
-        .set(fm.auth)
+        .set(vp.auth)
         .send({ contractSigned: true })
         .expect(200)
     ).body as Detail;
@@ -400,9 +405,67 @@ describe('Exchange payments (e2e)', () => {
     ).toBe(2);
     await http()
       .patch(`/exchange/participants/${p.id}/collection`)
-      .set(fm.auth)
+      .set(vp.auth)
       .send({})
       .expect(400);
+  });
+
+  it('V10: a signed contract can name who keeps it; "No" clears the holder; never posts', async () => {
+    const p = await participant();
+    const keeper = await data.member('Contract Keeper');
+    const patch = (body: Body, user: TestUser = vp) =>
+      http()
+        .patch(`/exchange/participants/${p.id}/collection`)
+        .set(user.auth)
+        .send(body);
+    const entries = await prisma.journalEntry.count();
+
+    // Not signed yet: a holder is refused.
+    await patch({ contractHolderId: keeper.id }).expect(400);
+    await patch({ contractSigned: false, contractHolderId: keeper.id }).expect(
+      400,
+    );
+
+    const signed = (
+      await patch({ contractSigned: true, contractHolderId: keeper.id }).expect(
+        200,
+      )
+    ).body as Detail & {
+      collection: { contractHolder: { id: string; fullName: string } | null };
+    };
+    expect(signed.collection).toMatchObject({
+      contractSigned: true,
+      contractHolder: { id: keeper.id, fullName: 'Contract Keeper' },
+    });
+    const audit = await prisma.auditLog.findFirst({
+      where: {
+        action: 'exchange_collection.updated',
+        entityId: p.collection.id,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(audit?.after).toMatchObject({ contractHolderId: keeper.id });
+
+    // Unknown person -> 400; holder alone can be changed while signed (both roles).
+    await patch({ contractHolderId: randomUUID() }).expect(400);
+    await patch({ contractHolderId: null }, vp).expect(200);
+    await patch({ contractHolderId: keeper.id }, vp).expect(200);
+
+    // "No" clears the holder too.
+    const no = (await patch({ contractSigned: false }).expect(200))
+      .body as typeof signed;
+    expect(no.collection).toMatchObject({
+      contractSigned: false,
+      contractHolder: null,
+    });
+    // The database refuses a holder on an unsigned contract.
+    await expect(
+      prisma.exchangeCollection.update({
+        where: { id: p.collection.id },
+        data: { contractHolderId: keeper.id },
+      }),
+    ).rejects.toThrow();
+    expect(await prisma.journalEntry.count()).toBe(entries);
   });
 
   it('cash holder only with CASH, and only an active LC member', async () => {
@@ -472,13 +535,13 @@ describe('Exchange payments (e2e)', () => {
 
     await http()
       .post(`/exchange/payments/${paymentId}/reverse`)
-      .set(fm.auth)
+      .set(vp.auth)
       .send({})
       .expect(400);
     const reversed = (
       await http()
         .post(`/exchange/payments/${paymentId}/reverse`)
-        .set(fm.auth)
+        .set(vp.auth)
         .send({ reason: 'Recorded on the wrong participant' })
         .expect(200)
     ).body as Detail;
@@ -518,7 +581,7 @@ describe('Exchange payments (e2e)', () => {
     const audit = await prisma.auditLog.findFirst({
       where: { action: 'exchange_payment.reversed', entityId: paymentId },
     });
-    expect(audit).toMatchObject({ actorUserId: fm.id });
+    expect(audit).toMatchObject({ actorUserId: vp.id });
 
     // The amount is free again: a new payment works.
     await pay(p.id, { amount: '250', method: 'BANK_1' }).expect(201);
@@ -536,7 +599,7 @@ describe('Exchange payments (e2e)', () => {
     ).body as Detail;
     await http()
       .post('/treasury/handovers')
-      .set(fm.auth)
+      .set(vp.auth)
       .send({ memberId: member.id, toLocation: 'BANK_1', amount: '100' })
       .expect(201);
     await http()
@@ -621,6 +684,36 @@ describe('Exchange payments (e2e)', () => {
     expect(txAfter.total).toBe(txBefore.total);
     expect(txAfter.dailyTotals).toEqual(txBefore.dailyTotals);
 
+    // V12: with includeExchange (what the app sends when it shows the rows), the payment counts
+    // as income of its day, once, and a reversed one does not.
+    const withExchange = async () =>
+      (
+        await http()
+          .get(
+            `/transactions?dateFrom=${TODAY}&dateTo=${TODAY}&includeExchange=true`,
+          )
+          .set(fm.auth)
+          .expect(200)
+      ).body as { totals: { income: string } };
+    const withBefore = new Prisma.Decimal((await withExchange()).totals.income);
+    const extra = await pay(p.id, { amount: '10', method: 'BANK_1' }).expect(
+      201,
+    );
+    expect(
+      new Prisma.Decimal((await withExchange()).totals.income)
+        .minus(withBefore)
+        .toFixed(3),
+    ).toBe('10.000');
+    const extraId = (extra.body as Detail).collection.payments.find(
+      (x) => x.amount === '10.000',
+    )!.id;
+    await http()
+      .post(`/exchange/payments/${extraId}/reverse`)
+      .set(vp.auth)
+      .send({ reason: 'Test' })
+      .expect(200);
+    expect((await withExchange()).totals.income).toBe(withBefore.toFixed(3));
+
     const dashAfter = (await http().get('/dashboard').set(fm.auth).expect(200))
       .body as typeof dashBefore;
     expect(
@@ -628,6 +721,72 @@ describe('Exchange payments (e2e)', () => {
         .minus(dashAfter.exchange.outstanding)
         .toFixed(3),
     ).toBe('40.000');
+  });
+
+  it('VP §10: P&L drill-down, treasury history and person statement lead back to the participant', async () => {
+    const p = await participant();
+    const res = await pay(p.id, { amount: '25', method: 'BANK_2' }).expect(201);
+    const paymentId = (res.body as Detail).collection.payments[0].id;
+    type Line = {
+      sourceType: string;
+      sourceId: string;
+      participantId: unknown;
+    };
+    /** Walks every page of a cursor-paginated ledger list until the payment's line shows up. */
+    const findLine = async (path: string): Promise<Line | undefined> => {
+      let cursor: string | null = null;
+      do {
+        const sep = path.includes('?') ? '&' : '?';
+        const page = (
+          await http()
+            .get(
+              `${path}${sep}limit=200${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
+            )
+            .set(fm.auth)
+            .expect(200)
+        ).body as { items: Line[]; nextCursor: string | null };
+        const hit = page.items.find((i) => i.sourceId === paymentId);
+        if (hit) return hit;
+        cursor = page.nextCursor;
+      } while (cursor);
+      return undefined;
+    };
+
+    const range = `dateFrom=${TODAY}&dateTo=${TODAY}`;
+    expect(
+      await findLine(
+        `/reports/pnl/accounts/${acc[IGTA_FEE]}/entries?period=custom&${range}`,
+      ),
+    ).toMatchObject({ sourceType: 'EXCHANGE_PAYMENT', participantId: p.id });
+    expect(
+      await findLine(`/treasury/locations/BANK_2/movements?${range}`),
+    ).toMatchObject({ sourceType: 'EXCHANGE_PAYMENT', participantId: p.id });
+
+    const history = (
+      await http()
+        .get(`/people/${p.personId}/statement`)
+        .set(fm.auth)
+        .expect(200)
+    ).body as { history: Line[] };
+    expect(history.history.find((h) => h.sourceId === paymentId)).toMatchObject(
+      { sourceType: 'EXCHANGE_PAYMENT', participantId: p.id },
+    );
+
+    // Other sources carry no participant.
+    const other = await findLine(
+      `/treasury/locations/BANK_1/movements?${range}`,
+    );
+    expect(other).toBeUndefined();
+    const bank1 = (
+      await http()
+        .get(`/treasury/locations/BANK_1/movements?${range}&limit=200`)
+        .set(fm.auth)
+        .expect(200)
+    ).body as { items: Line[] };
+    for (const l of bank1.items.filter(
+      (i) => i.sourceType !== 'EXCHANGE_PAYMENT',
+    ))
+      expect(l.participantId).toBeNull();
   });
 
   it('the ledger stays balanced overall', async () => {

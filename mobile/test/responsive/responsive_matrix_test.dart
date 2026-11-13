@@ -17,8 +17,8 @@ import 'package:finbardo/features/auth/domain/user.dart';
 import 'package:finbardo/features/auth/presentation/login_screen.dart';
 import 'package:finbardo/features/auth/presentation/session_controller.dart';
 import 'package:finbardo/features/auth/presentation/splash_screen.dart';
+import 'package:finbardo/features/export/presentation/export_screen.dart';
 import 'package:finbardo/features/dashboard/presentation/dashboard_screen.dart';
-import 'package:finbardo/features/design_system/presentation/design_system_screen.dart';
 import 'package:finbardo/features/profile/presentation/users_screen.dart';
 import 'package:finbardo/features/reports/data/reports_api.dart';
 import 'package:finbardo/features/reports/domain/pnl.dart';
@@ -47,15 +47,25 @@ import 'package:finbardo/features/transactions/presentation/transaction_detail_s
 import 'package:finbardo/features/transactions/presentation/transaction_form_screen.dart';
 import 'package:finbardo/features/transactions/presentation/transaction_providers.dart';
 import 'package:finbardo/features/transactions/presentation/transactions_screen.dart';
+import 'package:finbardo/features/treasury/presentation/treasury_activity_screen.dart';
+import 'package:finbardo/features/approvals/data/approvals_api.dart';
+import 'package:finbardo/features/approvals/presentation/approvals_screen.dart';
+import 'package:finbardo/features/profile/data/users_api.dart';
+import 'package:finbardo/features/national_committee/presentation/nc_screen.dart';
+import 'package:finbardo/features/notifications/notifications.dart';
+import 'package:finbardo/features/statistics/statistics_screen.dart';
+import 'package:finbardo/features/todos/presentation/todos_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../features/attachments/fixtures.dart';
+import '../features/planner/fixtures.dart';
 import '../features/operations/fixtures.dart';
 import '../features/people/fixtures.dart';
 import '../features/reports/fixtures.dart';
 import '../features/transactions/fixtures.dart';
+import '../features/roles/fixtures.dart';
 import '../features/treasury/fixtures.dart';
 import 'layout_checks.dart';
 
@@ -243,6 +253,7 @@ List<Override> overridesFor({
   Features features = const Features(),
   FakeOperationsApi? operations,
   FakeAttachmentsApi? attachments,
+  List<Override>? planner,
 }) => [
   attachmentsApiProvider.overrideWithValue(attachments ?? matrixAttachments()),
   receiptPickerProvider.overrideWithValue(
@@ -254,6 +265,9 @@ List<Override> overridesFor({
     ),
   ),
   featuresProvider.overrideWithValue(features),
+  ...planner ?? plannerOverrides(),
+  usersApiProvider.overrideWithValue(FakeUsersApi()),
+  approvalsApiProvider.overrideWithValue(FakeApprovalsApi()),
   operationsApiProvider.overrideWithValue(
     operations ?? FakeOperationsApi(exchangeRows: matrixExchangeRows),
   ),
@@ -331,6 +345,7 @@ void main() {
     'person profile (open balances)': const PersonProfileScreen(id: 'p-hamza'),
     'person profile (all settled)': const PersonProfileScreen(id: 'p-dar'),
     'Profile': const ProfileScreen(),
+    'Export data': const ExportScreen(),
   };
 
   for (final MapEntry(key: name, value: screen) in screens.entries) {
@@ -413,7 +428,6 @@ void main() {
     'Dashboard': const DashboardScreen(),
     'Treasury': const TreasuryScreen(),
     'Users': const UsersScreen(),
-    'Design system': const DesignSystemScreen(),
   }.entries) {
     testWidgets(
       '$name: no overflow, no mid-word wrap (all sizes)',
@@ -438,6 +452,28 @@ void main() {
         args: PnlAccountArgs(
           name: 'Office',
           total: Decimal.parse('2800'),
+          period: PnlPeriod.month(DateTime(2026, 11)),
+        ),
+      ),
+      FakeReportsApi(),
+    ),
+    'P&L section drill-down (all overhead accounts)': (
+      PnlAccountScreen(
+        accountId: 'section-OVERHEAD',
+        args: PnlAccountArgs(
+          name: 'Overhead',
+          total: Decimal.parse('2800'),
+          period: PnlPeriod.month(DateTime(2026, 11)),
+        ),
+      ),
+      FakeReportsApi(),
+    ),
+    // Opened from a participant: no total passed, the screen loads it.
+    'P&L account drill-down (total loaded)': (
+      PnlAccountScreen(
+        accountId: 'a-igta',
+        args: PnlAccountArgs(
+          name: 'iGTa Partner Fee',
           period: PnlPeriod.month(DateTime(2026, 11)),
         ),
       ),
@@ -479,6 +515,12 @@ void main() {
       if (k != OperationKind.reimbursement)
         'operation form ${k.name}': MovementFormScreen(kind: k),
     'reimbursement form': const ReimbursementFormScreen(),
+    // V14: member chosen, so the "amount you pay now" box and the expenses show.
+    'reimbursement form (member, amount paid now)':
+        const ReimbursementFormScreen(
+          member: PersonRef(id: 'p-amira', fullName: 'Amira Ben Salah'),
+        ),
+    'treasury activity': const TreasuryActivityScreen(),
     'movement detail': const MovementDetailScreen(id: 'mv-transfer'),
     'movement detail (reversed)': const MovementDetailScreen(id: 'mv-reversed'),
     'reconciliation list': const ReconciliationsScreen(),
@@ -680,7 +722,8 @@ void main() {
         tap('op-from'),
         tap('pick-BANK_1'),
         tap('op-to'),
-        tap('pick-PETTY_CASH'),
+        // V14: transfers are Bank 1 <-> Bank 2.
+        tap('pick-BANK_2'),
         type('op-amount', '1250.500'),
         tap('op-continue'),
       ]),
@@ -732,6 +775,114 @@ void main() {
   }
 
   // ── Operations (R11) ──
+  // V15 / V17: users, approvals, and Home with changes waiting for the VP.
+  final roles = <String, (Widget, List<Override>)>{
+    'Approvals (VP)': (const ApprovalsScreen(), overrides),
+    'Approvals (Finance Manager)': (
+      const ApprovalsScreen(),
+      overridesFor(user: fm),
+    ),
+    'Home (approvals waiting)': (
+      const DashboardScreen(),
+      overridesFor(
+        reports: FakeReportsApi(
+          dashboard: {...dashboardJson(), 'approvalsPending': 12},
+        ),
+      ),
+    ),
+  };
+  for (final MapEntry(key: name, value: (screen, o)) in roles.entries) {
+    testWidgets(
+      '$name: no overflow, no mid-word wrap (all sizes)',
+      (tester) => checkAllVariants(tester, name, screen, overrides: o),
+    );
+  }
+  // Spec §8, §12, §14.3 and the statistics (2026-11-13).
+  final planner = <String, (Widget, List<Override>)>{
+    'National Committee year': (const NationalCommitteeScreen(), overrides),
+    'National Committee month (VP)': (
+      const NcMonthScreen(month: '2026-10'),
+      overrides,
+    ),
+    'National Committee month (FM, waiting)': (
+      const NcMonthScreen(month: '2026-10'),
+      overridesFor(
+        user: fm,
+        planner: plannerOverrides(nc: FakeNcApi(waiting: true)),
+      ),
+    ),
+    'National Committee month (viewer)': (
+      const NcMonthScreen(month: '2026-10'),
+      overridesFor(user: viewer),
+    ),
+    'To-Do list': (const TodosScreen(), overrides),
+    'To-Do list (empty)': (
+      const TodosScreen(),
+      overridesFor(planner: plannerOverrides(todos: FakeTodosApi(empty: true))),
+    ),
+    'Notifications': (const NotificationsScreen(), overrides),
+    'Notifications (empty)': (
+      const NotificationsScreen(),
+      overridesFor(
+        planner: plannerOverrides(
+          notifications: FakeNotificationsApi(empty: true),
+        ),
+      ),
+    ),
+    'Statistics': (const StatisticsScreen(), overrides),
+    'Home (National Committee and To-Do)': (
+      const DashboardScreen(),
+      overridesFor(
+        reports: FakeReportsApi(
+          dashboard: {
+            ...dashboardJson(),
+            'nationalCommittee': [
+              ncMonthJson('2026-09', overdue: true),
+              ncMonthJson('2026-10', status: 'PARTIAL', paid: '900.000'),
+            ],
+            'todos': {'open': 14, 'overdue': 3, 'dueToday': 2},
+          },
+        ),
+      ),
+    ),
+  };
+  for (final MapEntry(key: name, value: (screen, o)) in planner.entries) {
+    testWidgets(
+      '$name: no overflow, no mid-word wrap (all sizes)',
+      (tester) => checkAllVariants(tester, name, screen, overrides: o),
+    );
+  }
+  testWidgets(
+    'National Committee payment sheet: no overflow, no mid-word wrap (all sizes)',
+    (tester) => checkAllVariants(
+      tester,
+      'National Committee payment sheet',
+      const NcMonthScreen(month: '2026-10'),
+      overrides: overrides,
+      open: tap('nc-pay'),
+    ),
+  );
+  testWidgets(
+    'To-Do sheet: no overflow, no mid-word wrap (all sizes)',
+    (tester) => checkAllVariants(
+      tester,
+      'To-Do sheet',
+      const TodosScreen(),
+      overrides: overrides,
+      open: tap('todo-add'),
+    ),
+  );
+  testWidgets(
+    'user form sheet: no overflow, no mid-word wrap (all sizes)',
+    (tester) => checkAllVariants(
+      tester,
+      'user form sheet',
+      const UsersScreen(),
+      overrides: overrides,
+      open: tap('users-add'),
+    ),
+  );
+
   final ops = <String, (Widget, List<Override>)>{
     'Operations list (VP)': (const OperationsScreen(), overrides),
     'Operations list (FM)': (const OperationsScreen(), overridesFor(user: fm)),
@@ -744,6 +895,69 @@ void main() {
       overridesFor(operations: FakeOperationsApi(participants: [])),
     ),
     'participant (unpaid)': (const ParticipantScreen(id: 'x-1'), overrides),
+    'participant (OGX, slot dates)': (
+      const ParticipantScreen(id: 'x-3'),
+      overrides,
+    ),
+    // V9 / V10: a signed contract with its holder, and a payment with a long description.
+    'participant (contract holder, payment description)': (
+      const ParticipantScreen(id: 'x-8'),
+      overridesFor(
+        operations: FakeOperationsApi(
+          participants: [
+            participantJson(
+              id: 'x-8',
+              paid: '100.000',
+              contractSigned: true,
+              contractHolder: const {
+                'id': 'p-long',
+                'fullName': 'Mohamed Amine Ben Abdallah Trabelsi',
+              },
+              payments: [
+                {
+                  ...paymentJson(),
+                  'description': 'First instalment, paid at the information session in the LC office',
+                },
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+    'participant (OGX re-approved, not reported)': (
+      const ParticipantScreen(id: 'x-r'),
+      overridesFor(
+        operations: FakeOperationsApi(
+          participants: [
+            participantJson(
+              id: 'x-r',
+              fullName: 'Test Participant Two With A Very Long Family Name',
+              direction: 'OGX',
+              category: 'OGV',
+              duration: null,
+              expected: '200.000',
+              reapproved: true,
+            ),
+          ],
+        ),
+      ),
+    ),
+    'participant (OGX unpaid, re-approve button)': (
+      const ParticipantScreen(id: 'x-o'),
+      overridesFor(
+        operations: FakeOperationsApi(
+          participants: [
+            participantJson(
+              id: 'x-o',
+              direction: 'OGX',
+              category: 'OGV',
+              duration: null,
+              expected: '200.000',
+            ),
+          ],
+        ),
+      ),
+    ),
     'participant (to be set, review, FM)': (
       const ParticipantScreen(id: 'x-2'),
       overridesFor(user: fm),
@@ -809,6 +1023,22 @@ void main() {
     'payment proof sheet': (
       const ParticipantScreen(id: 'x-3'),
       tap('proof-pay-1'),
+    ),
+    // V11: the GT tab, with its oGTe separator (not a sheet: opened by a tap).
+    'Operations list (GT tab, separators)': (
+      const OperationsScreen(),
+      (t) => tapVisible(t, find.textContaining('oGT')),
+    ),
+    // V10: who keeps the contract, asked right after "Yes".
+    'contract holder picker': (
+      const ParticipantScreen(id: 'x-1'),
+      (t) => tapVisible(
+        t,
+        find.descendant(
+          of: find.byKey(const Key('contract-signed')),
+          matching: find.text('Yes'),
+        ),
+      ),
     ),
   };
   for (final MapEntry(key: name, value: (screen, open)) in opsSheets.entries) {

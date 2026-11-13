@@ -1,6 +1,7 @@
 import { fixture } from '../../test/fake-gis';
 import { GisApplication } from './gis.types';
 import {
+  isNegativeStatus,
   isStatusRegression,
   mapApplication,
   parseDuration,
@@ -93,5 +94,12 @@ describe('mapApplication (VP §4.3, §5.3, §6)', () => {
     expect(isStatusRegression('approved', 'realized')).toBe(false);
     expect(isStatusRegression('approved', 'approved')).toBe(false);
     expect(isStatusRegression('approved', 'something_new')).toBe(false);
+  });
+
+  it('A30: knows which statuses are negative (unknown ones are not)', () => {
+    for (const s of ['withdrawn', 'Rejected', 'approval_broken', 'declined'])
+      expect(isNegativeStatus(s)).toBe(true);
+    for (const s of ['approved', 'realized', 'completed', 'something_new'])
+      expect(isNegativeStatus(s)).toBe(false);
   });
 });

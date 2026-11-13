@@ -1,6 +1,9 @@
 enum Role {
   vpFinance('VP_FINANCE'),
-  financeManager('FINANCE_MANAGER');
+  financeManager('FINANCE_MANAGER'),
+
+  /// V15: read-only. Sees everything, changes nothing.
+  viewer('VIEWER');
 
   const Role(this.apiValue);
   final String apiValue;
@@ -35,4 +38,7 @@ class User {
   final String? personId;
 
   bool get isVp => role == Role.vpFinance;
+
+  /// False for a Viewer (V15): the app shows no button that changes data.
+  bool get canEdit => role != Role.viewer;
 }

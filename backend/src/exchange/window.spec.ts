@@ -1,4 +1,10 @@
-import { firstOfMonth, maxObserved, nextWatermark, syncWindow } from './window';
+import {
+  firstOfMonth,
+  maxObserved,
+  monthWindow,
+  nextWatermark,
+  syncWindow,
+} from './window';
 
 describe('sync window (gap analysis §5 step 2)', () => {
   it('first run starts on the 1st of the current month in Tunisia', () => {
@@ -38,5 +44,23 @@ describe('sync window (gap analysis §5 step 2)', () => {
     expect(nextWatermark(null, b)).toEqual(b);
     expect(nextWatermark(b, a)).toEqual(b);
     expect(nextWatermark(a, null)).toEqual(a);
+  });
+});
+
+describe('monthWindow (V13)', () => {
+  it('is the month from its 1st to the 1st of the next month', () => {
+    expect(monthWindow('2026-10')).toEqual({
+      from: '2026-10-01',
+      to: '2026-11-01',
+    });
+    expect(monthWindow('2026-12')).toEqual({
+      from: '2026-12-01',
+      to: '2027-01-01',
+    });
+  });
+
+  it('refuses anything else', () => {
+    for (const bad of ['2026-13', '2026-1', '26-10', 'october'])
+      expect(() => monthWindow(bad)).toThrow();
   });
 });

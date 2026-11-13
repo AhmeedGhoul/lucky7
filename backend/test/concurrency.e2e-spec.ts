@@ -22,7 +22,6 @@ describe('Concurrency (e2e)', () => {
   let ledger: LedgerService;
   let data: TestData;
   let acc: Record<string, string>;
-  let fm: TestUser;
   let vp: TestUser;
 
   const http = () => request(app.getHttpServer());
@@ -39,9 +38,8 @@ describe('Concurrency (e2e)', () => {
     ledger = app.get(LedgerService);
     data = new TestData(app);
     acc = await data.accounts();
-    fm = await data.user(Role.FINANCE_MANAGER);
     vp = await data.user(Role.VP_FINANCE);
-    await data.fund(fm, 'BANK_1');
+    await data.fund(vp, 'BANK_1');
   });
 
   afterAll(async () => {
@@ -52,7 +50,7 @@ describe('Concurrency (e2e)', () => {
     const supplier = await data.other();
     const res = await http()
       .post('/transactions')
-      .set(fm.auth)
+      .set(vp.auth)
       .send({
         type: 'EXPENSE',
         amount,
@@ -76,7 +74,7 @@ describe('Concurrency (e2e)', () => {
       const [reimb, reverse] = await Promise.all([
         http()
           .post('/treasury/reimbursements')
-          .set(fm.auth)
+          .set(vp.auth)
           .send({
             memberId: member.id,
             fromLocation: 'BANK_1',

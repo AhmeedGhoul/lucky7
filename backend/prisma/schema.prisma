@@ -19,6 +19,8 @@ datasource db {
 enum Role {
   VP_FINANCE
   FINANCE_MANAGER
+  /// V15: read-only. Sees everything, changes nothing (enforced by RolesGuard).
+  VIEWER
 }
 
 enum PersonType {
@@ -118,18 +120,26 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  responsibleFor              FinancialEvent[]  @relation("EventResponsibleUser")
-  createdEvents               FinancialEvent[]  @relation("EventCreatedBy")
+  responsibleFor              FinancialEvent[]     @relation("EventResponsibleUser")
+  createdEvents               FinancialEvent[]     @relation("EventCreatedBy")
   createdMovements            PaymentMovement[]
-  createdReconciliations      Reconciliation[]  @relation("ReconciliationCreatedBy")
-  reviewedReconciliations     Reconciliation[]  @relation("ReconciliationReviewer")
+  createdReconciliations      Reconciliation[]     @relation("ReconciliationCreatedBy")
+  reviewedReconciliations     Reconciliation[]     @relation("ReconciliationReviewer")
   attachments                 Attachment[]
   journalEntries              JournalEntry[]
   auditLogs                   AuditLog[]
   refreshTokens               RefreshToken[]
-  exchangePaymentsResponsible ExchangePayment[] @relation("ExchangePaymentResponsible")
-  exchangePaymentsReversed    ExchangePayment[] @relation("ExchangePaymentReverser")
-  exchangePaymentsCreated     ExchangePayment[] @relation("ExchangePaymentCreator")
+  exchangePaymentsResponsible ExchangePayment[]    @relation("ExchangePaymentResponsible")
+  exchangePaymentsReversed    ExchangePayment[]    @relation("ExchangePaymentReverser")
+  exchangePaymentsCreated     ExchangePayment[]    @relation("ExchangePaymentCreator")
+  approvalsRequested          ApprovalRequest[]    @relation("ApprovalRequester")
+  approvalsDecided            ApprovalRequest[]    @relation("ApprovalDecider")
+  ncPayablesCalculated        NcPayable[]          @relation("NcPayableCalculator")
+  ncPaymentsCreated           NcPayment[]          @relation("NcPaymentCreator")
+  ncPaymentsReversed          NcPayment[]          @relation("NcPaymentReverser")
+  todosResponsible            TodoItem[]           @relation("TodoResponsible")
+  todosCreated                TodoItem[]           @relation("TodoCreator")
+  exchangeReapprovals         ExchangeCollection[] @relation("ExchangeReapprovedBy")
 
   @@map("users")
 }
@@ -155,6 +165,8 @@ model Person {
   gisPersonId               String?               @unique
   exchangeParticipants      ExchangeParticipant[]
   exchangePaymentsCollected ExchangePayment[]     @relation("ExchangePaymentCollector")
+  exchangeContractsHeld     ExchangeCollection[]  @relation("ExchangeContractHolder")
+  todos                     TodoItem[]
 
   @@index([type, fullName])
   @@map("persons")
@@ -191,6 +203,8 @@ model ChartOfAccount {
   reconciliations     Reconciliation[]
   journalLines        JournalLine[]
   exchangeCollections ExchangeCollection[]
+  ncPayableLines      NcPayableLine[]
+  todos               TodoItem[]
 
   @@map("chart_of_accounts")
 }
@@ -548,20 +562,31 @@ model ExchangeParticipant {
 /// The amount-due record. It NEVER posts to the ledger (spec §7.1).
 /// Paid, outstanding and payment status are computed from payments, never stored.
 model ExchangeCollection {
-  id               String              @id @default(uuid()) @db.Uuid
-  participantId    String              @unique @db.Uuid
-  participant      ExchangeParticipant @relation(fields: [participantId], references: [id], onDelete: Restrict)
+  id                     String              @id @default(uuid()) @db.Uuid
+  participantId          String              @unique @db.Uuid
+  participant            ExchangeParticipant @relation(fields: [participantId], references: [id], onDelete: Restrict)
   /// Null = "to be set" (A3).
-  expectedAmount   Decimal?            @db.Decimal(14, 3)
-  feeRateId        String?             @db.Uuid
-  feeRate          ExchangeFeeRate?    @relation(fields: [feeRateId], references: [id], onDelete: Restrict)
+  expectedAmount         Decimal?            @db.Decimal(14, 3)
+  feeRateId              String?             @db.Uuid
+  feeRate                ExchangeFeeRate?    @relation(fields: [feeRateId], references: [id], onDelete: Restrict)
   /// A2: Partner Fee (incoming) / Program Fee (outgoing). Null when the category is unknown.
-  revenueAccountId String?             @db.Uuid
-  revenueAccount   ChartOfAccount?     @relation(fields: [revenueAccountId], references: [id], onDelete: Restrict)
-  contractSigned   Boolean?
-  createdAt        DateTime            @default(now())
-  updatedAt        DateTime            @updatedAt
-  payments         ExchangePayment[]
+  revenueAccountId       String?             @db.Uuid
+  revenueAccount         ChartOfAccount?     @relation(fields: [revenueAccountId], references: [id], onDelete: Restrict)
+  contractSigned         Boolean?
+  /// Who keeps the signed contract (V10). Only when contractSigned = true (CHECK constraint).
+  contractHolderId       String?             @db.Uuid
+  contractHolder         Person?             @relation("ExchangeContractHolder", fields: [contractHolderId], references: [id], onDelete: Restrict)
+  /// V22: a re-approved OGX participant owes nothing (shown and counted as 0; the stored amount is
+  /// kept so "Undo" restores it) and is never counted by the National Committee. Set by Finance only.
+  reapprovedAt           DateTime?
+  reapprovedById         String?             @db.Uuid
+  reapprovedBy           User?               @relation("ExchangeReapprovedBy", fields: [reapprovedById], references: [id], onDelete: Restrict)
+  /// V22: Finance told the National Committee about the re-approval. A notification stays until true.
+  reportedToNc           Boolean             @default(false)
+  reportedToNcAt         DateTime?
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+  payments               ExchangePayment[]
 
   @@map("exchange_collections")
 }
@@ -639,4 +664,178 @@ model ExchangeSyncRun {
 
   @@index([startedAt])
   @@map("exchange_sync_runs")
+}
+
+// ───────────────────────── Approvals (VP decision V17) ─────────────────────────
+
+/// What a Finance Manager asked to do. Nothing is applied before VP Finance approves.
+enum ApprovalKind {
+  TRANSACTION_DONE
+  TRANSACTION_REVERSE
+  TREASURY_OPERATION
+  MOVEMENT_REVERSE
+  EXCHANGE_PAYMENT
+  EXCHANGE_PAYMENT_REVERSE
+  EXCHANGE_CONTRACT
+  NC_PAYMENT
+  NC_PAYMENT_REVERSE
+  EXCHANGE_REAPPROVAL
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+/// A Finance Manager's change waiting for VP Finance (V17). Never posts by itself: approving runs
+/// the action (which posts once, as usual); rejecting or cancelling changes nothing else.
+model ApprovalRequest {
+  id            String         @id @default(uuid()) @db.Uuid
+  kind          ApprovalKind
+  status        ApprovalStatus @default(PENDING)
+  /// The request as sent (validated by the same DTOs as a direct call).
+  payload       Json
+  /// One line for the list, e.g. "Transfer 100.000 TND Bank Account 1 → Bank Account 2".
+  summary       String
+  amount        Decimal?       @db.Decimal(14, 3)
+  /// The record concerned: transaction, movement, payment or participant.
+  targetId      String?        @db.Uuid
+  requestedById String         @db.Uuid
+  requestedBy   User           @relation("ApprovalRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  createdAt     DateTime       @default(now())
+  decidedById   String?        @db.Uuid
+  decidedBy     User?          @relation("ApprovalDecider", fields: [decidedById], references: [id], onDelete: Restrict)
+  decidedAt     DateTime?
+  /// VP Finance's note (required to reject).
+  note          String?
+  /// What approving created (movement, payment…), when it created something.
+  resultId      String?        @db.Uuid
+
+  @@index([status, createdAt])
+  @@index([targetId])
+  @@map("approval_requests")
+}
+
+// ───────────────────────── National Committee (spec §8) ─────────────────────────
+
+/// What a payable line is for: the fixed monthly payment, or one exchange product's count × rate.
+enum NcComponent {
+  FIXED
+  OGV
+  OGTA
+  OGTE
+  IGV
+  IGTA
+  IGTE
+}
+
+/// One per month: what the LC owes the National Committee (spec §8.4). It NEVER posts.
+/// Paid and outstanding come from the payments, never stored.
+model NcPayable {
+  id             String          @id @default(uuid()) @db.Uuid
+  /// First day of the month. Unique: the fixed component is generated once per month.
+  month          DateTime        @unique @db.Date
+  /// "Pay by": the last day of the next month unless the finance team moves it.
+  dueDate        DateTime        @db.Date
+  /// Sum of the lines (fixed + APD + realizations).
+  total          Decimal         @db.Decimal(14, 3)
+  calculatedAt   DateTime
+  /// Null = calculated by the system.
+  calculatedById String?         @db.Uuid
+  calculatedBy   User?           @relation("NcPayableCalculator", fields: [calculatedById], references: [id], onDelete: Restrict)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  lines          NcPayableLine[]
+  payments       NcPayment[]
+
+  @@map("nc_payables")
+}
+
+/// Count × rate = amount, kept as calculated (spec §8.4 "store source counts and applied rates").
+model NcPayableLine {
+  id        String            @id @default(uuid()) @db.Uuid
+  payableId String            @db.Uuid
+  payable   NcPayable         @relation(fields: [payableId], references: [id], onDelete: Cascade)
+  component NcComponent
+  /// Only for oGTa / oGTe (their rate depends on the duration).
+  duration  ExchangeDuration?
+  count     Int
+  rate      Decimal           @db.Decimal(14, 3)
+  amount    Decimal           @db.Decimal(14, 3)
+  /// A1: Fixed Payment, or the product's Royalty account.
+  accountId String            @db.Uuid
+  account   ChartOfAccount    @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([payableId])
+  @@map("nc_payable_lines")
+}
+
+/// A real payment to the National Committee: posts one balanced entry (NC_PAYMENT). Undo = reversal.
+model NcPayment {
+  id             String        @id @default(uuid()) @db.Uuid
+  payableId      String        @db.Uuid
+  payable        NcPayable     @relation(fields: [payableId], references: [id], onDelete: Restrict)
+  /// Always > 0 (CHECK constraint).
+  amount         Decimal       @db.Decimal(14, 3)
+  date           DateTime      @db.Date
+  /// BANK_1, BANK_2 or PETTY_CASH (CHECK constraint).
+  location       PaymentSource
+  description    String?
+  createdById    String        @db.Uuid
+  createdBy      User          @relation("NcPaymentCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt      DateTime      @default(now())
+  reversedAt     DateTime?
+  reversedById   String?       @db.Uuid
+  reversedBy     User?         @relation("NcPaymentReverser", fields: [reversedById], references: [id], onDelete: Restrict)
+  reversalReason String?
+
+  @@index([payableId])
+  @@index([date])
+  @@map("nc_payments")
+}
+
+// ───────────────────────── To-Do (spec §12) ─────────────────────────
+
+enum TodoStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+enum TodoPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+/// Something to remember (a planned purchase, money to collect, an action). Never posts:
+/// the expected amount and suggested account are hints only (spec §12).
+model TodoItem {
+  id                 String          @id @default(uuid()) @db.Uuid
+  title              String
+  description        String?
+  dueDate            DateTime?       @db.Date
+  priority           TodoPriority    @default(MEDIUM)
+  status             TodoStatus      @default(TODO)
+  /// Defaults to the creator; only VP Finance can reassign (spec §12).
+  responsibleUserId  String          @db.Uuid
+  responsibleUser    User            @relation("TodoResponsible", fields: [responsibleUserId], references: [id], onDelete: Restrict)
+  /// Informational estimate only (> 0, CHECK constraint).
+  expectedAmount     Decimal?        @db.Decimal(14, 3)
+  suggestedAccountId String?         @db.Uuid
+  suggestedAccount   ChartOfAccount? @relation(fields: [suggestedAccountId], references: [id], onDelete: Restrict)
+  /// Who it is about, e.g. the person to collect money from (A35).
+  personId           String?         @db.Uuid
+  person             Person?         @relation(fields: [personId], references: [id], onDelete: Restrict)
+  completedAt        DateTime?
+  createdById        String          @db.Uuid
+  createdBy          User            @relation("TodoCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  @@index([status, dueDate])
+  @@index([responsibleUserId])
+  @@map("todo_items")
 }

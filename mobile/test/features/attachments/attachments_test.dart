@@ -7,7 +7,11 @@ import 'package:finbardo/features/attachments/domain/attachment.dart';
 import 'package:finbardo/features/attachments/presentation/attachments_section.dart';
 import 'package:finbardo/features/attachments/presentation/image_viewer_screen.dart';
 import 'package:finbardo/features/attachments/presentation/payment_proof_sheet.dart';
+import 'package:finbardo/features/auth/presentation/session_controller.dart';
 import 'package:flutter/material.dart';
+
+import '../transactions/fixtures.dart' show fm;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,6 +43,7 @@ Future<(FakeAttachmentsApi, FakeReceiptPicker)> pumpSection(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        currentUserProvider.overrideWithValue(fm),
         attachmentsApiProvider.overrideWithValue(fakeApi),
         receiptPickerProvider.overrideWithValue(picker),
       ],
@@ -292,7 +297,10 @@ void main() {
       );
       await t.pumpWidget(
         ProviderScope(
-          overrides: [attachmentsApiProvider.overrideWithValue(api)],
+          overrides: [
+            currentUserProvider.overrideWithValue(fm),
+            attachmentsApiProvider.overrideWithValue(api),
+          ],
           child: wrap(const PaymentProofSheet(paymentId: 'pay-1')),
         ),
       );

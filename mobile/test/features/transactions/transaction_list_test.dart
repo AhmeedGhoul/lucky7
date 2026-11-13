@@ -172,7 +172,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.swap_vert), findsOneWidget);
       expect(find.byIcon(Icons.tune), findsOneWidget);
-      expect(find.byTooltip('Sort: Date (newest first)'), findsOneWidget);
+      expect(find.byTooltip('Sort: Newest first'), findsOneWidget);
     },
   );
 
@@ -181,12 +181,17 @@ void main() {
       WidgetTester tester, {
       List<Transaction> items = const [],
       DayTotals? period,
+      FakeTransactionsApi? api,
     }) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             transactionsApiProvider.overrideWithValue(
-              FakeTransactionsApi(listItems: items, listPeriodTotals: period),
+              api ??
+                  FakeTransactionsApi(
+                    listItems: items,
+                    listPeriodTotals: period,
+                  ),
             ),
             currentUserProvider.overrideWithValue(fm),
             isVpProvider.overrideWithValue(false),
@@ -209,6 +214,36 @@ void main() {
       expect(find.byKey(const Key('period-summary')), findsOneWidget);
       expect(find.text('+69.500 TND'), findsWidgets);
       expect(find.text('100.000 TND'), findsOneWidget);
+    });
+
+    testWidgets('V12: exchange payments are counted when the list shows them', (
+      tester,
+    ) async {
+      final api = FakeTransactionsApi(
+        listItems: [tx(id: 'a', status: 'DONE', date: '2026-11-05')],
+        listPeriodTotals: totals('300', '0'),
+      );
+      await pumpList(tester, api: api);
+      // No filter, sorted by date: the Operations rows show, so they count.
+      expect(api.lastIncludeExchange, isTrue);
+    });
+
+    testWidgets('V12: Pending amounts show apart and are not in the totals', (
+      tester,
+    ) async {
+      final api = FakeTransactionsApi(
+        listItems: [tx(id: 'a', status: 'DONE', date: '2026-11-05')],
+        listPeriodTotals: totals('100', '0'),
+      )..listPendingTotals = totals('0', '20');
+      await pumpList(tester, api: api);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('sum-pending'))).data,
+        contains('−20.000 TND out'),
+      );
+      expect(
+        find.text('100.000 TND'),
+        findsOneWidget,
+      ); // In stays the Done total
     });
 
     testWidgets('no summary strip when the backend sends no totals', (

@@ -4,6 +4,7 @@ import '../l10n/l10n.dart';
 import '../theme/theme_context.dart';
 import '../theme/tokens/dimens.dart';
 import 'app_button.dart';
+import 'board.dart';
 import 'error_text.dart';
 
 /// Centered, scrollable (works with pull-to-refresh and 200% text) message layout.
@@ -40,19 +41,25 @@ class _Message extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Large icon on a soft tint of its color.
+                    // Large icon on a soft tint of its color; it lands with a bounce.
                     ExcludeSemantics(
-                      child: Container(
-                        width: Sizes.emptyIcon,
-                        height: Sizes.emptyIcon,
-                        decoration: BoxDecoration(
-                          color: context.colors.tintOf(iconColor),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          icon,
-                          size: Sizes.iconLg * 0.75,
-                          color: iconColor,
+                      child: BounceIn(
+                        child: Container(
+                          width: Sizes.emptyIcon,
+                          height: Sizes.emptyIcon,
+                          decoration: BoxDecoration(
+                            color: context.colors.tintOf(iconColor),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: context.colors.tileBorder,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Icon(
+                            icon,
+                            size: Sizes.iconLg * 0.75,
+                            color: iconColor,
+                          ),
                         ),
                       ),
                     ),

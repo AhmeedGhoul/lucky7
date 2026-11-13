@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { LedgerModule } from '../ledger/ledger.module';
 import { TreasuryModule } from '../treasury/treasury.module';
+import { ExchangeApprovals } from './exchange-approvals';
 import { ExchangePaymentsService } from './exchange-payments.service';
 import { GisClient } from './gis.client';
 import { ExchangeSyncScheduler } from './exchange-sync.scheduler';
@@ -31,6 +32,7 @@ export function gisClientFromConfig(config: ConfigService): GisClient | null {
   providers: [
     ExchangeService,
     ExchangePaymentsService,
+    ExchangeApprovals,
     ExchangeSyncService,
     ExchangeSyncScheduler,
     {

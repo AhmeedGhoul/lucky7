@@ -19,7 +19,8 @@ enum HeroStyle {
 }
 
 /// THE switch: every HeroCard without an explicit style uses this. Change one line.
-const HeroStyle appHeroStyle = HeroStyle.neutral;
+/// Lucky7: the red board banner.
+const HeroStyle appHeroStyle = HeroStyle.gradient;
 
 /// Colors of a hero style, resolved for the light or dark theme.
 /// Text and icons inside a HeroCard read these via `context.hero`.
@@ -65,7 +66,7 @@ class HeroPalette {
         fg: c.onHero,
         muted: c.onHeroMuted,
         chip: c.heroChipOn(c.heroEnd),
-        glow: c.heroStart.withValues(alpha: 0.25),
+        border: c.tileBorder,
       ),
       HeroStyle.neutral => HeroPalette(
         style: style,
@@ -78,20 +79,20 @@ class HeroPalette {
       ),
       HeroStyle.deep => HeroPalette(
         style: style,
-        background: light ? const Color(0xFF0E1726) : const Color(0xFF080D16),
+        background: light ? Brand.ink : const Color(0xFF0B0907),
         fg: Brand.white,
-        muted: const Color(0xFFB8C4D6),
-        chip: light ? const Color(0xFF1A2638) : const Color(0xFF141C2A),
-        border: light ? null : const Color(0xFF1F2B3F),
-        glow: Brand.blue.withValues(alpha: light ? 0.28 : 0.18),
+        muted: const Color(0xFFD9CFC2),
+        chip: light ? const Color(0xFF2A241D) : const Color(0xFF1C1712),
+        border: light ? null : const Color(0xFF3B3229),
+        glow: Brand.red.withValues(alpha: light ? 0.28 : 0.18),
       ),
       HeroStyle.tint => HeroPalette(
         style: style,
-        background: light ? const Color(0xFFE3F0FE) : const Color(0xFF13263D),
-        fg: light ? Brand.darkBlue : const Color(0xFFD6E8FD),
-        muted: light ? const Color(0xFF2F4F73) : const Color(0xFFA9C3E0),
-        chip: light ? const Color(0xFFCDE3FC) : const Color(0xFF1B3352),
-        border: light ? const Color(0xFFC4DCF8) : const Color(0xFF22406A),
+        background: light ? const Color(0xFFFDE8E5) : const Color(0xFF3A1214),
+        fg: light ? const Color(0xFF7A0F15) : const Color(0xFFFFDAD6),
+        muted: light ? const Color(0xFF5E2A2C) : const Color(0xFFE8BDB8),
+        chip: light ? const Color(0xFFF9D5D0) : const Color(0xFF4A1A1D),
+        border: light ? const Color(0xFFF2C2BC) : const Color(0xFF5E2328),
       ),
     };
   }

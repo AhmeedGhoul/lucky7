@@ -68,7 +68,7 @@ describe('Attachments / receipts (e2e)', () => {
   let fake: FakeStorage | null = null;
 
   const http = () => request(app.getHttpServer());
-  const createTx = async (body: Body, user: TestUser = fm) =>
+  const createTx = async (body: Body, user: TestUser = vp) =>
     (await http().post('/transactions').set(user.auth).send(body).expect(201))
       .body as Body & { id: string };
   const draft = () =>
@@ -88,7 +88,7 @@ describe('Attachments / receipts (e2e)', () => {
     path: string,
     buf: Buffer,
     name: string,
-    user: TestUser = fm,
+    user: TestUser = vp,
     contentType?: string,
   ) =>
     http()
@@ -156,7 +156,7 @@ describe('Attachments / receipts (e2e)', () => {
     acc = await data.accounts();
     vp = await data.user(Role.VP_FINANCE);
     fm = await data.user(Role.FINANCE_MANAGER);
-    await data.fund(fm, 'BANK_2');
+    await data.fund(vp, 'BANK_2');
     console.info(
       `attachments e2e: using ${real ? 'the local S3 server (RustFS)' : 'the in-memory fake storage'}`,
     );
@@ -182,7 +182,7 @@ describe('Attachments / receipts (e2e)', () => {
           mimeType: mime,
           sizeBytes: buf.length,
           canDelete: true,
-          uploadedBy: { id: fm.id },
+          uploadedBy: { id: vp.id },
         });
         const row = await prisma.attachment.findUniqueOrThrow({
           where: { id: body.id },
@@ -237,7 +237,7 @@ describe('Attachments / receipts (e2e)', () => {
       const tx = await draft();
       await http()
         .post(`/transactions/${tx.id}/attachments`)
-        .set(fm.auth)
+        .set(vp.auth)
         .expect(400);
       await uploadTx(randomUUID(), JPG, 'a.jpg').expect(404);
     });
@@ -266,7 +266,7 @@ describe('Attachments / receipts (e2e)', () => {
       const key = (
         await prisma.attachment.findUniqueOrThrow({ where: { id: a.id } })
       ).storageKey;
-      await http().delete(`/attachments/${a.id}`).set(fm.auth).expect(204);
+      await http().delete(`/attachments/${a.id}`).set(vp.auth).expect(204);
       expect(
         await prisma.attachment.findUnique({ where: { id: a.id } }),
       ).toBeNull();
@@ -291,7 +291,7 @@ describe('Attachments / receipts (e2e)', () => {
         .body as AttachmentView;
       expect(a.canDelete).toBe(false);
       await http().delete(`/attachments/${a.id}`).set(vp.auth).expect(409);
-      await http().delete(`/attachments/${a.id}`).set(fm.auth).expect(409);
+      await http().delete(`/attachments/${a.id}`).set(vp.auth).expect(409);
       expect(
         await prisma.attachment.findUnique({ where: { id: a.id } }),
       ).not.toBeNull();
@@ -306,10 +306,10 @@ describe('Attachments / receipts (e2e)', () => {
         .body as AttachmentView;
       await http()
         .patch(`/transactions/${tx.id}`)
-        .set(fm.auth)
+        .set(vp.auth)
         .send({ status: 'DONE', paymentSource: 'BANK_2', payeeId: supplier.id })
         .expect(200);
-      await http().delete(`/attachments/${a.id}`).set(fm.auth).expect(409);
+      await http().delete(`/attachments/${a.id}`).set(vp.auth).expect(409);
       const list = (
         await http()
           .get(`/transactions/${tx.id}/attachments`)
@@ -390,12 +390,12 @@ describe('Attachments / receipts (e2e)', () => {
       const a = (await uploadTx(tx.id, JPG, 'audited.jpg').expect(201))
         .body as AttachmentView;
       await http().get(`/attachments/${a.id}/url`).set(vp.auth).expect(200);
-      await http().delete(`/attachments/${a.id}`).set(fm.auth).expect(204);
+      await http().delete(`/attachments/${a.id}`).set(vp.auth).expect(204);
       const rows = await audits(a.id);
       expect(rows.map((r) => [r.action, r.actorUserId])).toEqual([
-        ['attachment.uploaded', fm.id],
+        ['attachment.uploaded', vp.id],
         ['attachment.download_url_issued', vp.id],
-        ['attachment.deleted', fm.id],
+        ['attachment.deleted', vp.id],
       ]);
       expect(rows[0].after).toMatchObject({
         fileName: 'audited.jpg',

@@ -1,3 +1,4 @@
+import { CursorQueryDto } from '../common/pagination';
 import {
   BadRequestException,
   Body,
@@ -29,13 +30,20 @@ import {
   WithdrawalDto,
 } from './dto/treasury.dto';
 import { isLocation } from './locations';
+import { TreasuryApprovals } from './treasury-approvals';
 import { TreasuryService } from './treasury.service';
 
-/** Treasury operations (spec §5.2–5.4, §6). Both roles, except opening balances (VP only). */
+/**
+ * Treasury operations (spec §5.2–5.4, §6). Both roles, except opening balances (VP only).
+ * A Finance Manager's operation waits for VP Finance (V17): the answer is then `{ approval }`.
+ */
 @Controller('treasury')
 @AuditedInService() // the service audits inside each DB transaction
 export class TreasuryController {
-  constructor(private readonly treasury: TreasuryService) {}
+  constructor(
+    private readonly treasury: TreasuryService,
+    private readonly gate: TreasuryApprovals,
+  ) {}
 
   @Post('transfers')
   transfer(
@@ -43,7 +51,7 @@ export class TreasuryController {
     @CurrentUser() user: AuthUser,
     @Ip() ip: string,
   ) {
-    return this.treasury.transfer(dto, { user, ip });
+    return this.gate.run('transfer', dto, { user, ip });
   }
 
   @Post('deposits')
@@ -52,7 +60,7 @@ export class TreasuryController {
     @CurrentUser() user: AuthUser,
     @Ip() ip: string,
   ) {
-    return this.treasury.deposit(dto, { user, ip });
+    return this.gate.run('deposit', dto, { user, ip });
   }
 
   @Post('withdrawals')
@@ -61,7 +69,7 @@ export class TreasuryController {
     @CurrentUser() user: AuthUser,
     @Ip() ip: string,
   ) {
-    return this.treasury.withdrawal(dto, { user, ip });
+    return this.gate.run('withdrawal', dto, { user, ip });
   }
 
   @Post('handovers')
@@ -70,7 +78,7 @@ export class TreasuryController {
     @CurrentUser() user: AuthUser,
     @Ip() ip: string,
   ) {
-    return this.treasury.handover(dto, { user, ip });
+    return this.gate.run('handover', dto, { user, ip });
   }
 
   @Post('reimbursements')
@@ -79,7 +87,7 @@ export class TreasuryController {
     @CurrentUser() user: AuthUser,
     @Ip() ip: string,
   ) {
-    return this.treasury.reimbursement(dto, { user, ip });
+    return this.gate.run('reimbursement', dto, { user, ip });
   }
 
   @Post('advances')
@@ -88,7 +96,7 @@ export class TreasuryController {
     @CurrentUser() user: AuthUser,
     @Ip() ip: string,
   ) {
-    return this.treasury.advance(dto, { user, ip });
+    return this.gate.run('advance', dto, { user, ip });
   }
 
   @Post('advance-returns')
@@ -97,7 +105,7 @@ export class TreasuryController {
     @CurrentUser() user: AuthUser,
     @Ip() ip: string,
   ) {
-    return this.treasury.advanceReturn(dto, { user, ip });
+    return this.gate.run('advanceReturn', dto, { user, ip });
   }
 
   @Post('opening-balances')
@@ -118,7 +126,13 @@ export class TreasuryController {
     @CurrentUser() user: AuthUser,
     @Ip() ip: string,
   ) {
-    return this.treasury.reverseMovement(id, dto.reason, { user, ip });
+    return this.gate.reverse(id, dto.reason, { user, ip });
+  }
+
+  /** V14: the treasury activity log (every operation, newest first). */
+  @Get('movements')
+  activity(@Query() query: CursorQueryDto) {
+    return this.treasury.activity(query);
   }
 
   @Get('movements/:id')

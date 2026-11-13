@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
+import '../widgets/board.dart';
 import 'tokens/colors.dart';
 import 'tokens/dimens.dart';
 import 'tokens/typography.dart';
@@ -38,6 +39,14 @@ abstract final class AppTheme {
     final rounded = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(Radii.md),
     );
+    // Lucky7: filled buttons are printed game pieces with an ink outline.
+    final inked = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(Radii.md),
+      side: BorderSide(
+        color: c.tileBorder,
+        width: brightness == Brightness.light ? 1.5 : 1,
+      ),
+    );
     const minButton = Size(Sizes.touchTarget, Sizes.touchTarget);
     const buttonPadding = EdgeInsets.symmetric(
       horizontal: Space.lg,
@@ -63,26 +72,22 @@ abstract final class AppTheme {
         titleTextStyle: text.titleLarge,
         centerTitle: false,
       ),
-      // Light: white card, hairline border and a very soft shadow.
-      // Dark: no shadow; the card is one step lighter than the background.
+      // Lucky7 board tile: ink outline, no soft shadow (AppCard adds the hard one).
       cardTheme: CardThemeData(
         color: c.card,
         surfaceTintColor: Colors.transparent,
-        shadowColor: c.shadow,
-        elevation: brightness == Brightness.light
-            ? Elevations.raised
-            : Elevations.flat,
+        elevation: Elevations.flat,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.lg),
-          side: BorderSide(color: c.outlineVariant),
+          side: BorderSide(color: c.tileBorder),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: minButton,
           padding: buttonPadding,
-          shape: rounded,
+          shape: inked,
           textStyle: text.labelLarge,
         ),
       ),
@@ -93,7 +98,11 @@ abstract final class AppTheme {
           shape: rounded,
           textStyle: text.labelLarge,
           foregroundColor: c.primary,
-          side: BorderSide(color: c.outline),
+          backgroundColor: c.card,
+          side: BorderSide(
+            color: c.tileBorder,
+            width: brightness == Brightness.light ? 1.5 : 1,
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -156,11 +165,14 @@ abstract final class AppTheme {
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: c.card,
         surfaceTintColor: Colors.transparent,
-        dragHandleColor: c.outlineVariant,
-        dragHandleSize: const Size(36, 4),
+        dragHandleColor: c.brand,
+        dragHandleSize: const Size(40, 5),
         showDragHandle: true,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.xl)),
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(Radii.xl),
+          ),
+          side: BorderSide(color: c.tileBorder, width: 1.5),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -172,8 +184,10 @@ abstract final class AppTheme {
           Space.md,
           Space.md,
         ),
+        backgroundColor: c.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.md),
+          side: BorderSide(color: c.tileBorder, width: 1.5),
         ),
       ),
       chipTheme: ChipThemeData(
@@ -184,7 +198,7 @@ abstract final class AppTheme {
       dividerTheme: DividerThemeData(color: c.outlineVariant, space: Space.md),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.android: BoardPageTransitionsBuilder(),
           TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
         },
       ),

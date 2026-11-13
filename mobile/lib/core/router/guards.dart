@@ -26,8 +26,9 @@ String? redirectFor(
         (r) => location == r || location.startsWith('$r/'),
       );
       if (vpOnly && !user.isVp) return Routes.dashboard;
-      if (location.startsWith(Routes.designSystem) && !debugMode) {
-        return Routes.profile;
+      // V15: a Viewer never opens a form that changes data.
+      if (!user.canEdit && Routes.isWriteForm(location)) {
+        return Routes.dashboard;
       }
       return null;
   }

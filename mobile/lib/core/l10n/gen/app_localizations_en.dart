@@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appName => 'FinBardo';
+  String get appName => 'Lucky7';
 
   @override
   String get tabDashboard => 'Home';
@@ -34,7 +34,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginSubtitle => 'Sign in to manage your LC finances';
 
   @override
-  String get loginTagline => 'Clear, honest money for your LC.';
+  String get loginTagline => 'Count it before you play it.';
 
   @override
   String get emailLabel => 'Email';
@@ -75,15 +75,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorPasswordRequired => 'Enter your password';
 
   @override
-  String signedInAs(String name) {
-    return 'Signed in as $name';
-  }
-
-  @override
   String get roleVpFinance => 'VP Finance';
 
   @override
   String get roleFinanceManager => 'Finance Manager';
+
+  @override
+  String get roleViewer => 'Viewer';
 
   @override
   String get errNetwork =>
@@ -146,10 +144,159 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorTitle => 'Couldn\'t load this';
 
   @override
-  String get moreUsers => 'Users (VP only)';
+  String get moreUsers => 'Users';
 
   @override
-  String get moreDesignSystem => 'Design system';
+  String get apprTitle => 'Approvals';
+
+  @override
+  String get apprMine => 'My approval requests';
+
+  @override
+  String get apprWaiting => 'Waiting';
+
+  @override
+  String get apprDecided => 'Decided';
+
+  @override
+  String get apprNoneWaiting => 'Nothing waits for approval';
+
+  @override
+  String get apprNoneDecided => 'No decision yet';
+
+  @override
+  String get apprStatusWaiting => 'Waiting for VP Finance';
+
+  @override
+  String get apprStatusApproved => 'Approved';
+
+  @override
+  String get apprStatusRejected => 'Rejected';
+
+  @override
+  String get apprStatusCancelled => 'Cancelled';
+
+  @override
+  String apprAskedBy(String name, String when) {
+    return 'Asked by $name · $when';
+  }
+
+  @override
+  String apprNote(String note) {
+    return 'VP Finance: $note';
+  }
+
+  @override
+  String get apprApprove => 'Approve';
+
+  @override
+  String get apprReject => 'Reject';
+
+  @override
+  String get apprRejectTitle => 'Reject this change?';
+
+  @override
+  String get apprRejectBody =>
+      'Nothing is applied. The Finance Manager sees your note.';
+
+  @override
+  String get apprRejectNote => 'Why? The Finance Manager will see it';
+
+  @override
+  String get apprCancel => 'Cancel my request';
+
+  @override
+  String get apprDoneApproved => 'Approved and applied';
+
+  @override
+  String get apprDoneRejected => 'Rejected';
+
+  @override
+  String get apprDoneCancelled => 'Request cancelled';
+
+  @override
+  String get apprWaitingBanner => 'Waiting for VP Finance';
+
+  @override
+  String get apprSent =>
+      'Sent to VP Finance for approval. Nothing changes until it is approved.';
+
+  @override
+  String apprHomeCard(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes wait for your approval',
+      one: '1 change waits for your approval',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get usersIntro =>
+      'Who can use Lucky7 and what they may do. Accounts are never deleted: turn access off instead.';
+
+  @override
+  String get usersAdd => 'Add user';
+
+  @override
+  String get usersEdit => 'Edit user';
+
+  @override
+  String get usersSaved => 'User saved';
+
+  @override
+  String get usersEmail => 'Sign-in email';
+
+  @override
+  String get usersEmailInvalid => 'Enter a valid email';
+
+  @override
+  String get usersPassword => 'First password';
+
+  @override
+  String get usersPasswordHelp =>
+      'At least 12 characters. Give it to the person privately.';
+
+  @override
+  String get usersPasswordShort => 'At least 12 characters';
+
+  @override
+  String get usersRole => 'Role';
+
+  @override
+  String get usersRoleVpShort => 'VP';
+
+  @override
+  String get usersRoleFmShort => 'Manager';
+
+  @override
+  String get usersRoleViewerShort => 'Viewer';
+
+  @override
+  String get usersRoleVpHelp =>
+      'VP Finance: sees and does everything, manages users and approves the managers\' changes.';
+
+  @override
+  String get usersRoleFmHelp =>
+      'Finance Manager: records everything; what moves money waits for VP Finance\'s approval.';
+
+  @override
+  String get usersRoleViewerHelp => 'Viewer: sees everything, changes nothing.';
+
+  @override
+  String get usersSelfNote =>
+      'This is your own account: your role and access can\'t be changed here.';
+
+  @override
+  String get usersActive => 'Can sign in';
+
+  @override
+  String get usersActiveHelp =>
+      'Turn off to block this account. Its history stays.';
+
+  @override
+  String get usersInactive => 'No access';
 
   @override
   String moreVersion(String version) {
@@ -166,9 +313,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String detailPlaceholder(String id) {
     return 'Details for $id';
   }
-
-  @override
-  String get pressBackAgainToExit => 'Press back again to exit';
 
   @override
   String get statusDraft => 'Draft';
@@ -213,9 +357,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorAmountPositive => 'The amount must be more than 0';
-
-  @override
-  String get savedSuccess => 'Saved';
 
   @override
   String get personTypeMember => 'LC member';
@@ -302,9 +443,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get srcCollectedByMember => 'Collected by a member';
 
   @override
-  String get srcRefundFromMemberHeld => 'From money a member holds';
-
-  @override
   String get srcPersonalFunds => 'Paid personally by a member';
 
   @override
@@ -335,9 +473,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txPersonRequired => 'Choose a person';
 
   @override
-  String get txMemberRequired => 'Choose the member';
-
-  @override
   String get txSourceRequired => 'Choose a payment source';
 
   @override
@@ -354,7 +489,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txResponsibleLocked => 'Only VP Finance can change this';
 
   @override
-  String get txDescription => 'Description (optional)';
+  String get txDescription => 'Description';
 
   @override
   String get txProof => 'Receipt / proof';
@@ -450,29 +585,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get search => 'Search by person or description';
 
   @override
-  String get sortBy => 'Sort';
+  String get sortDateNewest => 'Newest first';
 
   @override
-  String get sortDateNewest => 'Date (newest first)';
+  String get sortDateOldest => 'Oldest first';
 
   @override
-  String get sortDateOldest => 'Date (oldest first)';
+  String get sortAmountHigh => 'Highest amount first';
 
   @override
-  String get sortAmountHigh => 'Amount (highest first)';
-
-  @override
-  String get sortAmountLow => 'Amount (lowest first)';
-
-  @override
-  String dayIncome(String amount) {
-    return 'In $amount';
-  }
-
-  @override
-  String dayExpense(String amount) {
-    return 'Out $amount';
-  }
+  String get sortAmountLow => 'Lowest amount first';
 
   @override
   String dayNet(String amount) {
@@ -504,10 +626,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txSummaryOut => 'Out';
 
   @override
-  String get txSummaryNet => 'Net';
+  String txSummaryPending(String income, String expense) {
+    return 'Pending, not counted yet: $income in, $expense out';
+  }
 
   @override
-  String get txSummaryDoneOnly => 'Done only';
+  String get txSummaryNet => 'Net';
 
   @override
   String get txEmptyBody =>
@@ -517,16 +641,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txDetails => 'Details';
 
   @override
-  String get txMoneyImpact => 'Money impact';
-
-  @override
   String get txMoneyImpactNone => 'No money moves until it is Done.';
 
   @override
   String get txHistory => 'History';
-
-  @override
-  String get txJournal => 'Journal entries';
 
   @override
   String get txMarkDone => 'Mark as Done';
@@ -602,11 +720,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String auditBy(String action, String name, String when) {
-    return '$action by $name · $when';
-  }
-
-  @override
   String txTitle(String type, String account) {
     return '$type · $account';
   }
@@ -637,11 +750,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flowRefundNote => 'Money going out of the LC';
-
-  @override
-  String flowPaidPersonally(String from, String to) {
-    return '$from paid $to';
-  }
 
   @override
   String semIncomeToLocation(String from, String amount, String to) {
@@ -702,7 +810,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txAccounting => 'Accounting details';
 
   @override
-  String get txAccountingHint => 'Journal entries, for advanced users';
+  String get txAccountingHint => 'Accounting detail';
 
   @override
   String get txDebit => 'Debit';
@@ -715,9 +823,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get txNote => 'Note';
-
-  @override
-  String get txProofAttached => 'Attached';
 
   @override
   String txBalanceEffect(String impact) {
@@ -810,6 +915,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get trActivity => 'Activity';
+
+  @override
+  String get trActivityEmpty => 'No treasury operation yet';
+
+  @override
+  String get trActivityEmptyBody =>
+      'Deposits, withdrawals, transfers, handovers and reimbursements appear here, newest first.';
+
+  @override
+  String trActivityBy(String date, String name) {
+    return '$date · by $name';
+  }
+
+  @override
   String get trActions => 'Operations';
 
   @override
@@ -817,7 +937,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trEmptyBody =>
-      'All three locations are at zero. VP Finance starts by setting each opening balance (open a location).';
+      'All three places are at zero. VP Finance starts by opening each one and setting its opening balance.';
 
   @override
   String get trPeopleTitle => 'Held by people — not in treasury';
@@ -851,7 +971,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trNobody => 'Nobody right now.';
 
   @override
-  String get trSuspenseTitle => 'Treasury corrections (suspense)';
+  String get trSuspenseTitle => 'Treasury corrections';
 
   @override
   String get trSuspenseBody =>
@@ -909,10 +1029,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mvLoanRepaid => 'Loan repaid';
 
   @override
-  String get mvCorrectionIn => 'Correction (in)';
+  String get mvCorrectionIn => 'Correction in';
 
   @override
-  String get mvCorrectionOut => 'Correction (out)';
+  String get mvCorrectionOut => 'Correction out';
 
   @override
   String get natureTransfer => 'Transfer between LC locations';
@@ -940,7 +1060,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get natureCorrectionHelp =>
-      'An unexplained difference. Needs a reason; kept in suspense until explained.';
+      'A difference nobody can explain yet. It needs a reason and stays apart until it is explained.';
 
   @override
   String get flowSuspense => 'Treasury corrections';
@@ -1133,6 +1253,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opCounterTo => 'Going to';
 
   @override
+  String get opCashDepositHelp =>
+      'Cash taken from Petty Cash and put into this bank account. No income, no P&L effect.';
+
+  @override
+  String get opCashWithdrawalHelp =>
+      'Cash taken out of this bank account into Petty Cash. No expense, no P&L effect.';
+
+  @override
+  String opMoreThanBalance(String location, String amount) {
+    return '$location only has $amount';
+  }
+
+  @override
   String get opNature => 'What is it?';
 
   @override
@@ -1161,12 +1294,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String opMoreThanHeld(String amount) {
-    return 'At most $amount (what the member holds)';
+    return 'At most $amount: what the member holds';
   }
 
   @override
   String opMoreThanAdvance(String amount) {
-    return 'At most $amount (the open advance)';
+    return 'At most $amount: the open advance';
   }
 
   @override
@@ -1239,7 +1372,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openingVpNote =>
-      'Enter the balance this location had when FinBardo started. It can be set once.';
+      'Enter the balance this location had when Lucky7 started. It can be set once.';
 
   @override
   String get openingSet => 'Set opening balance';
@@ -1311,8 +1444,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String reimbMoreThanOwed(String amount) {
-    return 'At most $amount (still owed)';
+    return 'At most $amount: what is still owed';
   }
+
+  @override
+  String get reimbPayNow => 'Amount you pay now';
+
+  @override
+  String get reimbPayNowHelp =>
+      'Pay part or all of it: the amount is split over the expenses below, oldest first. You can still change each line.';
 
   @override
   String get reimbTotal => 'Total';
@@ -1341,7 +1481,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recLocation => 'Location';
 
   @override
-  String get recExpected => 'Expected (book)';
+  String get recExpected => 'Expected in the books';
 
   @override
   String get recCounted => 'Counted / statement';
@@ -1380,7 +1520,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recShortageBankBody =>
-      'Saved as under investigation. Nothing is posted until VP Finance decides.';
+      'Saved as under investigation. Nothing changes until VP Finance decides.';
 
   @override
   String recShortageCashBody(String amount) {
@@ -1441,8 +1581,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recResolveTitle => 'Close with no loss?';
 
   @override
-  String get recResolveBody =>
-      'The difference was explained. Nothing is posted.';
+  String get recResolveBody => 'The difference was explained. Nothing changes.';
 
   @override
   String get recResolveAction => 'Resolve, no loss';
@@ -1535,13 +1674,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get personType => 'Type';
 
   @override
-  String get personEmail => 'Email (optional)';
+  String get personEmail => 'Email';
 
   @override
   String get personEmailInvalid => 'Enter a valid email';
 
   @override
-  String get personPhone => 'Phone (optional)';
+  String get personPhone => 'Phone';
 
   @override
   String get personSave => 'Save';
@@ -1624,13 +1763,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stmtReadOnly =>
-      'Balances are computed from posted records and can\'t be edited by hand.';
+      'Balances come from the recorded money and can’t be edited by hand.';
 
   @override
   String get pnlTitle => 'P&L report';
-
-  @override
-  String get pnlPeriod => 'Period';
 
   @override
   String get pnlPeriodMonth => 'Month';
@@ -1658,9 +1794,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pnlNoSemesters => 'No semesters set up yet';
-
-  @override
-  String get pnlPickRange => 'Pick dates';
 
   @override
   String get pnlGrossRevenue => 'Gross revenue';
@@ -1706,7 +1839,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pnlLosses => 'Losses';
 
   @override
-  String get pnlEmptyTitle => 'Nothing posted in this period';
+  String get pnlEmptyTitle => 'Nothing recorded in this period';
 
   @override
   String get pnlEmptyBody => 'Only Done income and expenses appear here.';
@@ -1716,13 +1849,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pnlExcludedBody =>
-      'Only money that really came in or went out (Done records) is counted. Drafts, Pending reminders, transfers between Bank 1, Bank 2 and Petty Cash, handovers, reimbursements, advances not yet spent and obligations that are not paid yet are left out. Bank and cash balances are on the Treasury tab.';
+      'Only money that really came in or went out is counted. Drafts, reminders, moves between Bank 1, Bank 2 and Petty Cash, handovers, reimbursements and amounts not paid yet are left out.';
 
   @override
   String get pnlAccountTotal => 'Total for the period';
 
   @override
-  String get pnlNoEntries => 'No posted entries in this period';
+  String get pnlNoEntries => 'Nothing recorded in this period';
 
   @override
   String get pnlReversal => 'Reversal';
@@ -1742,13 +1875,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get dashTreasury => 'Treasury';
-
-  @override
   String get dashTreasuryTotal => 'Total in bank and cash';
 
   @override
-  String get dashMembersTitle => 'With members (not in the total)';
+  String get dashMembersTitle => 'With members';
 
   @override
   String get dashHeldByMembers => 'Held by members';
@@ -1768,18 +1898,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashExpenses => 'Expenses';
 
   @override
-  String get dashNet => 'Net';
-
-  @override
   String get dashTrend => 'Net result, last 6 months';
 
   @override
   String dashTrendSemantics(String values) {
     return 'Net result by month: $values';
   }
-
-  @override
-  String get dashOpenPnl => 'Open P&L';
 
   @override
   String get dashAttention => 'Needs attention';
@@ -1855,24 +1979,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashReconcile => 'Reconcile';
 
   @override
-  String get dashComingSoonTitle => 'Coming soon';
-
-  @override
-  String get dashModNc => 'National Committee';
-
-  @override
-  String get dashModBudget => 'Semester budget';
-
-  @override
-  String get dashModScenarios => 'Event scenarios';
-
-  @override
-  String get dashModForecast => 'Cash-flow forecast';
-
-  @override
-  String get dashComingSoonBadge => 'Coming soon';
-
-  @override
   String get morePnl => 'P&L report';
 
   @override
@@ -1941,6 +2047,65 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsStatusPaid => 'Paid';
 
   @override
+  String get opsStatusReapproved => 'Re-approved';
+
+  @override
+  String get dashPayNc => 'Pay DM';
+
+  @override
+  String get dashAddTodo => 'Add To-Do';
+
+  @override
+  String get dashOperations => 'Operations';
+
+  @override
+  String get dashStatistics => 'Statistics';
+
+  @override
+  String get opsReapprovedMark => 'Re-approved exchange participant';
+
+  @override
+  String get opsReapprovedTitle => 'Re-approved';
+
+  @override
+  String get opsReapprovedConfirm =>
+      'This participant was re-approved. They owe nothing and this APD is not counted in the DM amount.';
+
+  @override
+  String get opsReapprovedBody => 'Owes nothing. Not counted in the DM amount.';
+
+  @override
+  String opsReapprovedBy(String name, String date) {
+    return 'Marked by $name on $date';
+  }
+
+  @override
+  String get opsReportedToNc => 'Reported to the DM?';
+
+  @override
+  String get opsNotReportedTitle => 'Not reported yet';
+
+  @override
+  String get opsNotReportedBody =>
+      'You will get a notification until you answer Yes.';
+
+  @override
+  String get opsReapprovedUndo => 'Undo re-approved';
+
+  @override
+  String get opsReapprovedUndoTitle => 'Undo re-approved?';
+
+  @override
+  String get opsReapprovedUndoConfirm =>
+      'The amount due goes back to what it was, and this APD counts again in the DM amount.';
+
+  @override
+  String get opsReapprovedSaved => 'Saved';
+
+  @override
+  String get opsRecordDisabledReapproved => 'Re-approved: nothing to collect.';
+
+  @override
   String get opsMethodBank1 => 'Bank 1';
 
   @override
@@ -1962,7 +2127,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get opsReviewStatusRegressed =>
-      'The GIS status went back (for example from approved to an earlier step).';
+      'The GIS status went back to an earlier step, for example from approved to accepted.';
 
   @override
   String get opsReviewFeeToBeSet =>
@@ -2003,6 +2168,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get opsFilterNeedsReview => 'Needs review only';
+
+  @override
+  String get opsFilterMonth => 'Month';
+
+  @override
+  String get opsThisMonth => 'This month';
+
+  @override
+  String get opsLastMonth => 'Last month';
+
+  @override
+  String get opsAllMonths => 'All months';
+
+  @override
+  String get opsPrevMonth => 'Previous month';
+
+  @override
+  String get opsNextMonth => 'Next month';
+
+  @override
+  String get opsProgrammeOther => 'Other';
+
+  @override
+  String opsMonthLoading(String month) {
+    return 'Loading $month from AIESEC GIS…';
+  }
+
+  @override
+  String opsMonthLoadFailed(String month) {
+    return '$month could not be loaded from AIESEC GIS. You see what was already loaded.';
+  }
+
+  @override
+  String get opsMonthNote =>
+      'Approved for OGX, realized for ICX, in this month';
 
   @override
   String get opsSyncNow => 'Sync now';
@@ -2069,7 +2269,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String opsAmountBelowPaid(String paid) {
-    return 'Cannot be less than what was already paid ($paid)';
+    return 'At least $paid: already paid';
   }
 
   @override
@@ -2088,7 +2288,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String opsAmountTooHigh(String amount) {
-    return 'More than what is still to pay ($amount)';
+    return 'At most $amount: still to pay';
   }
 
   @override
@@ -2106,7 +2306,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsMethod => 'Paid into';
 
   @override
-  String get opsCollectedBy => 'Collected by (optional)';
+  String get opsMethodHelp =>
+      'Bank 1 or Bank 2: a bank transfer, or virement. Cash: paid in cash.';
+
+  @override
+  String get opsPaymentDescription => 'Description';
+
+  @override
+  String get opsPaymentDescriptionHint =>
+      'Anything useful, e.g. first instalment';
+
+  @override
+  String get opsContractHolder => 'Contract kept by';
+
+  @override
+  String get opsContractHolderNone => 'Nobody chosen';
+
+  @override
+  String get opsContractHolderPick => 'Who keeps the contract?';
+
+  @override
+  String get opsContractHolderClear => 'Remove person';
+
+  @override
+  String get opsCollectedBy => 'Collected by';
 
   @override
   String get opsCollectedByHelp =>
@@ -2225,6 +2448,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsApplicationId => 'Application ID';
 
   @override
+  String get opsApplicantId => 'Applicant ID';
+
+  @override
+  String get opsOpportunityId => 'Opportunity ID';
+
+  @override
+  String get opsCreatedAt => 'Application created';
+
+  @override
+  String get opsSlotStart => 'Slot start';
+
+  @override
+  String get opsExperienceEnd => 'Experience ends';
+
+  @override
+  String get opsOpenPnl => 'See in the P&L';
+
+  @override
   String get opsOpenPerson => 'Open person profile';
 
   @override
@@ -2331,9 +2572,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attOpenFailed => 'Couldn\'t open the file. Try again.';
 
   @override
-  String get attPdf => 'PDF';
-
-  @override
   String attProofCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2349,7 +2587,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get attPaymentProofMessage =>
-      'Payments are posted, so proof can be added but never removed.';
+      'Payments are final, so proof can be added but never removed.';
 
   @override
   String get attClose => 'Close';
@@ -2364,7 +2602,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serverAddressHelp =>
-      'Test builds only. Enter the address of the computer running FinBardo, on the same Wi-Fi as this phone.';
+      'Test builds only. Enter the address of the computer running Lucky7, on the same Wi-Fi as this phone.';
 
   @override
   String get serverAddressLabel => 'Address';
@@ -2409,5 +2647,534 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serverAddressRequired =>
-      'Set the server address first (tap Change below).';
+      'Set the server address first: tap Change below.';
+
+  @override
+  String get ncTitle => 'DM';
+
+  @override
+  String get ncYearPrevious => 'Previous year';
+
+  @override
+  String get ncYearNext => 'Next year';
+
+  @override
+  String get ncHelp =>
+      'Each month the LC owes the DM 798.180 TND plus a fee for every outgoing APD and every incoming realization counted from GIS. Only a payment is an expense.';
+
+  @override
+  String ncNoMonths(String year) {
+    return 'No month to show for $year.';
+  }
+
+  @override
+  String ncOwedIn(String year) {
+    return 'Owed in $year';
+  }
+
+  @override
+  String get ncPaid => 'Paid';
+
+  @override
+  String get ncLeft => 'Left to pay';
+
+  @override
+  String get ncDue => 'Amount due';
+
+  @override
+  String ncPayBy(String date) {
+    return 'Pay by $date';
+  }
+
+  @override
+  String get ncPayByLabel => 'Pay by';
+
+  @override
+  String ncPaidOn(String dates) {
+    return 'Paid on $dates';
+  }
+
+  @override
+  String get ncLate => 'Late';
+
+  @override
+  String get ncStatusNotCalculated => 'Not calculated';
+
+  @override
+  String get ncStatusUnpaid => 'Not paid';
+
+  @override
+  String get ncStatusPartial => 'Paid in part';
+
+  @override
+  String get ncStatusPaid => 'Paid';
+
+  @override
+  String get ncLineFixed => 'Fixed payment';
+
+  @override
+  String get ncChangePayBy => 'Change the pay-by date';
+
+  @override
+  String get ncPayByChanged => 'Pay-by date changed';
+
+  @override
+  String get ncChanged =>
+      'GIS counts changed since this month was calculated. Recalculate to update the amount.';
+
+  @override
+  String ncUnpriced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count participants could not be counted (no programme or no duration). Check them in Operations.',
+      one: '1 participant could not be counted (no programme or no duration). Check it in Operations.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ncHowTitle => 'How it was calculated';
+
+  @override
+  String get ncHowTitleLive => 'Estimate from GIS';
+
+  @override
+  String ncCalculatedBy(String name) {
+    return 'Calculated by $name';
+  }
+
+  @override
+  String get ncCalculate => 'Calculate from GIS';
+
+  @override
+  String get ncRecalculate => 'Recalculate from GIS';
+
+  @override
+  String get ncCalculated => 'Month calculated';
+
+  @override
+  String get ncPaymentsTitle => 'Payments';
+
+  @override
+  String get ncNoPayments => 'No payment yet.';
+
+  @override
+  String get ncReverseTitle => 'Reverse this payment?';
+
+  @override
+  String get ncReverseBody =>
+      'The expense and the money leaving the bank are cancelled with a reversal. The payment stays in the history.';
+
+  @override
+  String get ncReverse => 'Reverse';
+
+  @override
+  String get ncReversed => 'Payment reversed';
+
+  @override
+  String ncReversedLabel(String reason) {
+    return 'Reversed: $reason';
+  }
+
+  @override
+  String get ncRecordPayment => 'Record payment';
+
+  @override
+  String get ncPaymentSaved => 'Payment recorded';
+
+  @override
+  String ncPayHelp(String amount) {
+    return '$amount left for this month. A part payment pays the fixed amount first.';
+  }
+
+  @override
+  String get ncPayFrom => 'Paid from';
+
+  @override
+  String get todoTitle => 'To-Do';
+
+  @override
+  String get todoAdd => 'New item';
+
+  @override
+  String get todoEdit => 'Edit item';
+
+  @override
+  String get todoMine => 'Mine';
+
+  @override
+  String get todoEveryone => 'Everyone';
+
+  @override
+  String get todoEmptyTitle => 'Nothing to do';
+
+  @override
+  String get todoEmptyBody =>
+      'Write down a purchase to make, money to collect or anything to remember.';
+
+  @override
+  String get todoLate => 'Late';
+
+  @override
+  String get todoToday => 'Today';
+
+  @override
+  String get todoUpcoming => 'Coming up';
+
+  @override
+  String get todoNoDate => 'No date';
+
+  @override
+  String todoShowDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count done items',
+      one: 'Show 1 done item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get todoHideDone => 'Hide done items';
+
+  @override
+  String todoDue(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String get todoPriorityLow => 'Low';
+
+  @override
+  String get todoPriorityMedium => 'Medium';
+
+  @override
+  String get todoPriorityHigh => 'High';
+
+  @override
+  String get todoStatusTodo => 'To do';
+
+  @override
+  String get todoStatusInProgress => 'In progress';
+
+  @override
+  String get todoStatusDone => 'Done';
+
+  @override
+  String get todoSaved => 'Saved';
+
+  @override
+  String get todoDeleted => 'Deleted';
+
+  @override
+  String get todoDelete => 'Delete';
+
+  @override
+  String get todoNoMoneyHelp =>
+      'A reminder only: no money is recorded. When it happens, record a transaction.';
+
+  @override
+  String get todoFieldTitle => 'What to do';
+
+  @override
+  String get todoFieldTitleHint => 'e.g. Collect 250 TND from Sami';
+
+  @override
+  String get todoTitleRequired => 'Write what to do';
+
+  @override
+  String get todoFieldDescription => 'Details';
+
+  @override
+  String get todoFieldDue => 'Due date';
+
+  @override
+  String get todoFieldPriority => 'Priority';
+
+  @override
+  String get todoFieldStatus => 'Status';
+
+  @override
+  String get todoFieldAmount => 'Expected amount';
+
+  @override
+  String get todoFieldAmountHelp =>
+      'An estimate to remember. It is not recorded anywhere.';
+
+  @override
+  String get todoFieldPerson => 'Person';
+
+  @override
+  String get todoFieldPersonHelp =>
+      'Who it is about, e.g. who to collect money from.';
+
+  @override
+  String get todoNoPerson => 'Nobody';
+
+  @override
+  String get todoFieldResponsible => 'Responsible';
+
+  @override
+  String get notifTitle => 'Notifications';
+
+  @override
+  String get notifEmptyTitle => 'All good';
+
+  @override
+  String get notifEmptyBody => 'Nothing needs your attention right now.';
+
+  @override
+  String get statsTitle => 'Statistics';
+
+  @override
+  String statsMonths(int count) {
+    return '$count months';
+  }
+
+  @override
+  String get statsIncomeVsExpenses => 'Income and expenses by month';
+
+  @override
+  String get statsIncome => 'Income';
+
+  @override
+  String get statsExpenses => 'Expenses';
+
+  @override
+  String get statsNet => 'Net result';
+
+  @override
+  String get statsAverages => 'Monthly average';
+
+  @override
+  String get statsBest => 'Best month';
+
+  @override
+  String get statsWorst => 'Weakest month';
+
+  @override
+  String get statsApdsTitle => 'APDs and realizations by month';
+
+  @override
+  String statsApdsRealizations(int apds, int realizations) {
+    return '$apds APD · $realizations realized';
+  }
+
+  @override
+  String get statsTopExpenses => 'Where the money goes';
+
+  @override
+  String get statsTopIncome => 'Where the money comes from';
+
+  @override
+  String get statsCollection => 'Exchange money collected';
+
+  @override
+  String statsCollected(String collected, String expected, String rate) {
+    return '$collected of $expected · $rate%';
+  }
+
+  @override
+  String get statsNothing => 'Nothing in this period.';
+
+  @override
+  String statsNc(String year) {
+    return 'DM $year';
+  }
+
+  @override
+  String statsChartSemantics(String months) {
+    return 'Income and expenses by month: $months';
+  }
+
+  @override
+  String get dashTodoNone => 'Nothing to do. Add a reminder.';
+
+  @override
+  String dashTodoOpen(int open, int overdue, int today) {
+    return '$open open · $overdue late · $today today';
+  }
+
+  @override
+  String get dashNcNothing => 'Nothing left to pay';
+
+  @override
+  String dashNcLeft(String amount) {
+    return '$amount left to pay';
+  }
+
+  @override
+  String get dashStatsHint => 'Trends, averages and where the money goes';
+
+  @override
+  String get exportTitle => 'Export data';
+
+  @override
+  String get exportMenuHint => 'An Excel file by email, for any period';
+
+  @override
+  String get exportIntro =>
+      'Pick a period, what to include and any filters. Lucky7 builds an Excel file and opens your mail app with the file attached.';
+
+  @override
+  String get exportPeriod => 'Period';
+
+  @override
+  String get exportThisMonth => 'This month';
+
+  @override
+  String get exportLastMonth => 'Last month';
+
+  @override
+  String get exportThisYear => 'This year';
+
+  @override
+  String get exportLastYear => 'Last year';
+
+  @override
+  String get exportCustom => 'Choose dates';
+
+  @override
+  String exportFrom(String date) {
+    return 'From $date';
+  }
+
+  @override
+  String exportTo(String date) {
+    return 'To $date';
+  }
+
+  @override
+  String get exportWhat => 'What to include';
+
+  @override
+  String get exportEverything => 'Everything';
+
+  @override
+  String get exportEverythingHelp =>
+      'Every section, one sheet each, with a summary first.';
+
+  @override
+  String get exportSecSummary => 'Summary';
+
+  @override
+  String get exportSecTransactions => 'Transactions';
+
+  @override
+  String get exportSecJournal => 'Journal lines';
+
+  @override
+  String get exportSecPnl => 'P&L';
+
+  @override
+  String get exportSecTreasury => 'Treasury operations';
+
+  @override
+  String get exportSecPeople => 'People and balances';
+
+  @override
+  String get exportSecExchange => 'Exchange and payments';
+
+  @override
+  String get exportSecDm => 'DM months and payments';
+
+  @override
+  String get exportSecTodos => 'To-Do';
+
+  @override
+  String get exportSecAccounts => 'Chart of Accounts';
+
+  @override
+  String get exportFilters => 'Filters';
+
+  @override
+  String exportFiltersOn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Filters · $count on',
+      one: 'Filters · 1 on',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get exportType => 'Type';
+
+  @override
+  String get exportIncome => 'Income';
+
+  @override
+  String get exportExpense => 'Expense';
+
+  @override
+  String get exportStatus => 'Status';
+
+  @override
+  String get exportDone => 'Done';
+
+  @override
+  String get exportPending => 'Pending';
+
+  @override
+  String get exportDraft => 'Draft';
+
+  @override
+  String get exportReversed => 'Reversed';
+
+  @override
+  String get exportPlace => 'Bank or cash';
+
+  @override
+  String get exportBank1 => 'Bank 1';
+
+  @override
+  String get exportBank2 => 'Bank 2';
+
+  @override
+  String get exportPettyCash => 'Petty Cash';
+
+  @override
+  String get exportDirection => 'Exchange';
+
+  @override
+  String get exportAll => 'All';
+
+  @override
+  String get exportAccount => 'Account';
+
+  @override
+  String get exportAllAccounts => 'All accounts';
+
+  @override
+  String get exportPerson => 'Person';
+
+  @override
+  String get exportAllPeople => 'Everyone';
+
+  @override
+  String get exportSend => 'Export and send by email';
+
+  @override
+  String get exportSendHelp =>
+      'Choose Gmail or any mail app, then the person to send it to.';
+
+  @override
+  String get exportReady => 'Excel file ready';
+
+  @override
+  String exportMailSubject(String from, String to) {
+    return 'Lucky7 export, $from to $to';
+  }
+
+  @override
+  String pnlCashTitle(String date) {
+    return 'Bank and cash on $date';
+  }
+
+  @override
+  String get pnlCashTotal => 'Total';
 }

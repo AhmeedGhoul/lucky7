@@ -265,6 +265,38 @@ void main() {
       expect(find.byKey(const Key('all-settled')), findsNothing);
     });
 
+    test(
+      'VP §10: an exchange payment in the history opens its participant',
+      () {
+        StatementRow row(Map<String, dynamic> j) => StatementRow.fromJson(j);
+        expect(
+          statementRowRoute(
+            row({
+              ...historyRow('pay-1', sourceType: 'EXCHANGE_PAYMENT'),
+              'participantId': 'x-1',
+            }),
+          ),
+          '/operations/x-1',
+        );
+        expect(
+          statementRowRoute(row(historyRow('tx-1'))),
+          '/transactions/tx-1',
+        );
+        expect(
+          statementRowRoute(
+            row(historyRow('mv-1', sourceType: 'PAYMENT_MOVEMENT')),
+          ),
+          '/treasury/movements/mv-1',
+        );
+        expect(
+          statementRowRoute(
+            row(historyRow('rec-1', sourceType: 'RECONCILIATION')),
+          ),
+          isNull,
+        );
+      },
+    );
+
     testWidgets('totals and history without the "LC |" prefix', (t) async {
       await pump(t, const PersonProfileScreen(id: 'p-hamza'));
       expect(find.text('Paid to the LC'), findsOneWidget);

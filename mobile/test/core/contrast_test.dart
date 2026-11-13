@@ -12,13 +12,16 @@ void main() {
       contrastRatio(const Color(0xFF000000), const Color(0xFFFFFFFF)),
       closeTo(21, 0.01),
     );
-    expect(contrastRatio(Brand.white, Brand.blue), closeTo(3.98, 0.01));
-    expect(contrastRatio(Brand.white, Brand.darkBlue), closeTo(8.65, 0.01));
+    expect(contrastRatio(Brand.white, Brand.white), closeTo(1, 0.01));
   });
 
-  test('white text on brand blue is NOT allowed for small text (why buttons use dark blue)', () {
-    expect(contrastRatio(Brand.white, Brand.blue), lessThan(4.5));
-    expect(contrastRatio(Brand.white, Brand.blue), greaterThanOrEqualTo(3));
+  test('Lucky7: buttons use the deeper red; the game red is for icons and large text', () {
+    expect(
+      contrastRatio(Brand.white, Brand.deepRed),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(contrastRatio(Brand.red, Brand.paper), greaterThanOrEqualTo(3));
+    expect(contrastRatio(Brand.ink, Brand.mint), greaterThanOrEqualTo(4.5));
   });
 
   for (final (name, colors) in [

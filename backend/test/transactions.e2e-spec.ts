@@ -39,12 +39,12 @@ describe('Transaction book (e2e)', () => {
   const fixed = (d: Prisma.Decimal) => d.toFixed(3);
 
   /** POST /transactions as `user` (defaults to the Finance Manager). */
-  const create = (body: Body, user: TestUser = fm) =>
+  const create = (body: Body, user: TestUser = vp) =>
     http().post('/transactions').set(user.auth).send(body);
-  const patch = (id: string, body: Body, user: TestUser = fm) =>
+  const patch = (id: string, body: Body, user: TestUser = vp) =>
     http().patch(`/transactions/${id}`).set(user.auth).send(body);
 
-  const createOk = async (body: Body, user: TestUser = fm): Promise<Body> =>
+  const createOk = async (body: Body, user: TestUser = vp): Promise<Body> =>
     (await create(body, user).expect(201)).body as Body;
 
   /** A complete Done income into `paymentSource` (default Bank 1). */
@@ -140,7 +140,7 @@ describe('Transaction book (e2e)', () => {
     fm = await data.user(Role.FINANCE_MANAGER);
     // Spending is refused when a location would go negative, so give each one money first.
     for (const location of ['BANK_1', 'BANK_2', 'PETTY_CASH'] as const) {
-      await data.fund(fm, location);
+      await data.fund(vp, location);
     }
   });
 
@@ -152,11 +152,14 @@ describe('Transaction book (e2e)', () => {
 
   describe('§18 acceptance', () => {
     it('Create new transaction → defaults to Draft, today’s date and the logged-in responsible user', async () => {
-      const tx = await createOk({
-        type: 'EXPENSE',
-        amount: '12.5',
-        accountId: acc[OFFICE],
-      });
+      const tx = await createOk(
+        {
+          type: 'EXPENSE',
+          amount: '12.5',
+          accountId: acc[OFFICE],
+        },
+        fm,
+      );
       expect(tx).toMatchObject({
         status: 'DRAFT',
         date: TODAY,
@@ -167,11 +170,14 @@ describe('Transaction book (e2e)', () => {
     });
 
     it('VP changes responsible user → allowed; change is audited', async () => {
-      const tx = await createOk({
-        type: 'EXPENSE',
-        amount: '5',
-        accountId: acc[OFFICE],
-      });
+      const tx = await createOk(
+        {
+          type: 'EXPENSE',
+          amount: '5',
+          accountId: acc[OFFICE],
+        },
+        fm,
+      );
       const res = await patch(
         tx.id as string,
         { responsibleUserId: vp.id },
@@ -203,12 +209,17 @@ describe('Transaction book (e2e)', () => {
     });
 
     it('Finance Manager changes responsible user → rejected (403); stays the logged-in user; attempt audited', async () => {
-      const tx = await createOk({
-        type: 'EXPENSE',
-        amount: '5',
-        accountId: acc[OFFICE],
-      });
-      await patch(tx.id as string, { responsibleUserId: vp.id }).expect(403);
+      const tx = await createOk(
+        {
+          type: 'EXPENSE',
+          amount: '5',
+          accountId: acc[OFFICE],
+        },
+        fm,
+      );
+      await patch(tx.id as string, { responsibleUserId: vp.id }, fm).expect(
+        403,
+      );
 
       const unchanged = await prisma.financialEvent.findUniqueOrThrow({
         where: { id: tx.id as string },
@@ -226,21 +237,27 @@ describe('Transaction book (e2e)', () => {
 
       // Also on create: nothing is created.
       const before = await prisma.financialEvent.count();
-      await create({
-        type: 'EXPENSE',
-        amount: '5',
-        accountId: acc[OFFICE],
-        responsibleUserId: vp.id,
-      }).expect(403);
+      await create(
+        {
+          type: 'EXPENSE',
+          amount: '5',
+          accountId: acc[OFFICE],
+          responsibleUserId: vp.id,
+        },
+        fm,
+      ).expect(403);
       expect(await prisma.financialEvent.count()).toBe(before);
 
       // Naming yourself is fine.
-      await create({
-        type: 'EXPENSE',
-        amount: '5',
-        accountId: acc[OFFICE],
-        responsibleUserId: fm.id,
-      }).expect(201);
+      await create(
+        {
+          type: 'EXPENSE',
+          amount: '5',
+          accountId: acc[OFFICE],
+          responsibleUserId: fm.id,
+        },
+        fm,
+      ).expect(201);
     });
 
     it('Income transaction → shows payer and optional member receiver/holder; no expense payee field', async () => {
@@ -550,12 +567,12 @@ describe('Transaction book (e2e)', () => {
 
       await http()
         .post(`/transactions/${tx.id as string}/reverse`)
-        .set(fm.auth)
+        .set(vp.auth)
         .send({ reason: '  ' })
         .expect(400);
       const res = await http()
         .post(`/transactions/${tx.id as string}/reverse`)
-        .set(fm.auth)
+        .set(vp.auth)
         .send({ reason: 'Entered twice by mistake' })
         .expect(200);
       expect((res.body as Body).status).toBe('VOIDED');
@@ -563,7 +580,7 @@ describe('Transaction book (e2e)', () => {
 
       await http()
         .post(`/transactions/${tx.id as string}/reverse`)
-        .set(fm.auth)
+        .set(vp.auth)
         .send({ reason: 'again' })
         .expect(409);
       await patch(tx.id as string, { status: 'DRAFT' }).expect(409);
@@ -595,7 +612,7 @@ describe('Transaction book (e2e)', () => {
       });
       await http()
         .post(`/transactions/${draft.id as string}/reverse`)
-        .set(fm.auth)
+        .set(vp.auth)
         .send({ reason: 'x' })
         .expect(409);
     });
@@ -674,7 +691,7 @@ describe('Transaction book (e2e)', () => {
       const m = await data.member();
       await http()
         .post('/treasury/advances')
-        .set(fm.auth)
+        .set(vp.auth)
         .send({ memberId: m.id, fromLocation: 'BANK_1', amount: '100' })
         .expect(201);
       const before = await snapshot(m.id);
@@ -760,6 +777,7 @@ describe('Transaction book (e2e)', () => {
           net: string;
         }[];
         totals: { income: string; expense: string; net: string };
+        pending: { income: string; expense: string; net: string };
       };
 
     it('filters by person, date range, type, status, source and proof', async () => {
@@ -787,7 +805,7 @@ describe('Transaction book (e2e)', () => {
       ).toEqual([ids.b]);
       expect((await list({ ...p, hasProof: 'true' })).total).toBe(0);
       expect((await list({ ...p, hasProof: 'false' })).total).toBe(4);
-      expect((await list({ ...p, responsibleUserId: vp.id })).total).toBe(0);
+      expect((await list({ ...p, responsibleUserId: fm.id })).total).toBe(0);
       expect((await list({ ...p, accountId: acc[IGTA_FEE] })).total).toBe(1);
       expect(
         (await list({ personId: member.id })).items.map((i) => i.id),
@@ -850,6 +868,12 @@ describe('Transaction book (e2e)', () => {
         income: '100.000',
         expense: '40.000',
         net: '60.000',
+      });
+      // V12: the Pending 20 is reported on its own, never added to the totals.
+      expect(res.pending).toEqual({
+        income: '0.000',
+        expense: '20.000',
+        net: '-20.000',
       });
     });
 
@@ -1014,7 +1038,7 @@ describe('Transaction book (e2e)', () => {
       });
       await http()
         .post('/treasury/advances')
-        .set(fm.auth)
+        .set(vp.auth)
         .send({ memberId: member.id, fromLocation: 'BANK_1', amount: '30' })
         .expect(201);
       const before = await snapshot(member.id);
@@ -1031,7 +1055,7 @@ describe('Transaction book (e2e)', () => {
         expect(tx.paymentMethod).toBe('CASH');
         await http()
           .post(`/transactions/${tx.id as string}/reverse`)
-          .set(fm.auth)
+          .set(vp.auth)
           .send({ reason: 'Old record corrected' })
           .expect(200);
         expect(await entriesFor(tx.id as string)).toBe(2);

@@ -1,5 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/refresh/refresh_all.dart';
+
+import '../../../core/config/features.dart';
+
 import '../../../core/api/page.dart';
 import '../../../core/api/paginated.dart';
 import '../data/transactions_api.dart';
@@ -47,19 +51,31 @@ final periodTotalsProvider =
       PeriodTotalsController.new,
     );
 
+/// V12: Pending totals of the same filter, shown apart from the Done totals.
+final pendingTotalsProvider =
+    NotifierProvider<PeriodTotalsController, DayTotals?>(
+      PeriodTotalsController.new,
+    );
+
 /// The list for the current filters. The screen invalidates it when the filters change.
 final transactionListProvider = paginatedProvider<Transaction>((
   ref,
   next,
 ) async {
   final page = (next as int?) ?? 1;
+  final f = ref.read(transactionFiltersProvider);
   final result = await ref
       .read(transactionsApiProvider)
-      .list(ref.read(transactionFiltersProvider), page: page);
+      .list(
+        f,
+        page: page,
+        includeExchange: showsExchangeRows(ref.read(featuresProvider), f),
+      );
   // Totals cover the whole range, so the first page is enough.
   if (page == 1) {
     ref.read(dailyTotalsProvider.notifier).set(result.dailyTotals);
     ref.read(periodTotalsProvider.notifier).set(result.totals);
+    ref.read(pendingTotalsProvider.notifier).set(result.pending);
   }
   return PageResult(items: result.page.items, next: result.page.next);
 });
@@ -70,7 +86,9 @@ final transactionDetailProvider = FutureProvider.autoDispose
     );
 
 /// Call after any write so the list and the detail show fresh data.
-void refreshTransactions(WidgetRef ref, [String? id]) {
-  ref.invalidate(transactionListProvider);
-  if (id != null) ref.invalidate(transactionDetailProvider(id));
+void refreshTransactions(WidgetRef ref, [String? id]) => refreshAll(ref);
+
+void invalidateTransactions(Invalidate invalidate) {
+  invalidate(transactionListProvider);
+  invalidate(transactionDetailProvider);
 }

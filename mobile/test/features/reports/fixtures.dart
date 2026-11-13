@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
 import 'package:finbardo/core/api/page.dart';
 import 'package:finbardo/features/dashboard/domain/dashboard.dart';
@@ -48,6 +49,15 @@ Map<String, dynamic> pnlJson({
   final expenses = deficit ? '7000.000' : '2824.750';
   return {
     'range': {'from': '2026-11-01', 'to': '2026-11-30', 'label': label},
+    'cash': {
+      'asOf': '2026-11-30',
+      'locations': {
+        'BANK_1': '12500.000',
+        'BANK_2': '830.250',
+        'PETTY_CASH': '45.500',
+      },
+      'total': '13375.750',
+    },
     'revenue': _section([
       _group('g-direct', 'LC | Direct Revenue', '6505.000', [
         ('a-igv', 'LC | Direct Revenue: iGV Partner Fee', '4505.000'),
@@ -119,6 +129,7 @@ List<Map<String, dynamic>> entriesJson() => [
     'sourceType': 'FINANCIAL_EVENT',
     'sourceId': 'tx-1',
     'isReversal': false,
+    'account': {'id': 'a-office', 'name': 'LC | Overhead Costs: (Office)'},
     'debit': '2800.000',
     'credit': '0.000',
     'amount': '2800.000',
@@ -144,6 +155,18 @@ List<Map<String, dynamic>> entriesJson() => [
     'debit': '10.000',
     'credit': '0.000',
     'amount': '10.000',
+  },
+  {
+    'date': '2026-11-05',
+    'entryId': 'e-ex',
+    'description': 'Exchange payment: Test Participant One (IGTA)',
+    'sourceType': 'EXCHANGE_PAYMENT',
+    'sourceId': 'pay-1',
+    'participantId': 'x-1',
+    'isReversal': false,
+    'debit': '0.000',
+    'credit': '250.000',
+    'amount': '250.000',
   },
 ];
 
@@ -257,6 +280,14 @@ class FakeReportsApi extends ReportsApi {
       items: entriesJson().map(PnlEntry.fromJson).toList(),
       next: null,
     );
+  }
+
+  final totalCalls = <(String, PnlPeriod)>[];
+
+  @override
+  Future<Decimal> accountTotal(String accountId, PnlPeriod period) async {
+    totalCalls.add((accountId, period));
+    return Decimal.parse('3050.500');
   }
 
   @override

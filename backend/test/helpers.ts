@@ -14,6 +14,7 @@ export interface TestUser {
   email: string;
   role: Role;
   token: string;
+  refreshToken: string;
   auth: { Authorization: string };
 }
 
@@ -44,12 +45,16 @@ export class TestData {
       .post('/auth/login')
       .send({ email, password: TEST_PASSWORD })
       .expect(200);
-    const token = (res.body as { accessToken: string }).accessToken;
+    const { accessToken: token, refreshToken } = res.body as {
+      accessToken: string;
+      refreshToken: string;
+    };
     return {
       id: user.id,
       email,
       role,
       token,
+      refreshToken,
       auth: { Authorization: `Bearer ${token}` },
     };
   }

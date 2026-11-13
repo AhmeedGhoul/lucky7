@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,6 +21,7 @@ const appVersion = '0.1.0';
 String roleLabel(AppLocalizations l10n, Role role) => switch (role) {
   Role.vpFinance => l10n.roleVpFinance,
   Role.financeManager => l10n.roleFinanceManager,
+  Role.viewer => l10n.roleViewer,
 };
 
 /// Account, P&L, Users (VP), GIS sync status (VP), design system (debug) and sign out.
@@ -70,7 +70,9 @@ class ProfileScreen extends ConsumerWidget {
               title: l10n.morePnl,
               leading: const Icon(Icons.query_stats_outlined),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push(Routes.pnl),
+              // go, not push: the P&L lives in the Home tab's stack. Pushing it over the
+              // Profile page (root navigator) put the Home page in twice and crashed.
+              onTap: () => context.go(Routes.pnl),
             ),
             if (isVp)
               AppListTile(
@@ -79,15 +81,24 @@ class ProfileScreen extends ConsumerWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push(Routes.users),
               ),
+            AppListTile(
+              key: const Key('profile-approvals'),
+              title: ref.watch(currentUserProvider)?.role == Role.financeManager
+                  ? l10n.apprMine
+                  : l10n.apprTitle,
+              leading: const Icon(Icons.fact_check_outlined),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(Routes.approvals),
+            ),
+            AppListTile(
+              key: const Key('profile-export'),
+              title: l10n.exportTitle,
+              subtitle: l10n.exportMenuHint,
+              leading: const Icon(Icons.ios_share),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(Routes.export),
+            ),
             if (isVp) const _SyncTile(),
-            if (kDebugMode)
-              AppListTile(
-                key: const Key('profile-design-system'),
-                title: l10n.moreDesignSystem,
-                leading: const Icon(Icons.palette_outlined),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push(Routes.designSystem),
-              ),
             const SizedBox(height: Space.lg),
             AppButton.secondary(
               label: l10n.signOut,
@@ -105,18 +116,12 @@ class ProfileScreen extends ConsumerWidget {
               },
             ),
             const SizedBox(height: Space.lg),
-            // Hidden entry to the design system screen: long-press the version (debug builds only).
-            GestureDetector(
-              onLongPress: kDebugMode
-                  ? () => context.push(Routes.designSystem)
-                  : null,
-              child: Padding(
-                padding: const EdgeInsets.all(Space.sm),
-                child: Text(
-                  l10n.moreVersion(appVersion),
-                  textAlign: TextAlign.center,
-                  style: context.text.bodySmall,
-                ),
+            Padding(
+              padding: const EdgeInsets.all(Space.sm),
+              child: Text(
+                l10n.moreVersion(appVersion),
+                textAlign: TextAlign.center,
+                style: context.text.bodySmall,
               ),
             ),
           ],

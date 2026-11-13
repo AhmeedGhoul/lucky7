@@ -7,6 +7,7 @@ import 'package:finbardo/core/widgets/money_text.dart';
 import 'package:finbardo/core/widgets/states.dart';
 import 'package:finbardo/core/widgets/status_chip.dart';
 import 'package:finbardo/core/widgets/app_card.dart';
+import 'package:finbardo/core/widgets/board.dart';
 import 'package:finbardo/core/widgets/feedback.dart';
 import 'package:finbardo/core/widgets/surfaces.dart';
 import 'package:finbardo/core/widgets/stagger_in.dart';
@@ -181,24 +182,33 @@ void main() {
   );
 
   group('design system (phase A)', () {
-    testWidgets('a tappable card scales down while pressed, back on release', (
-      tester,
-    ) async {
-      var taps = 0;
-      await tester.pumpWidget(
-        wrap(AppCard(onTap: () => taps++, child: const Text('Card'))),
-      );
-      double scale() =>
-          tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale;
-      expect(scale(), 1);
-      final g = await tester.startGesture(tester.getCenter(find.text('Card')));
-      await tester.pump();
-      expect(scale(), lessThan(1));
-      await g.up();
-      await tester.pumpAndSettle();
-      expect(scale(), 1);
-      expect(taps, 1);
-    });
+    testWidgets(
+      'a tappable card presses down onto its shadow, back on release',
+      (tester) async {
+        var taps = 0;
+        await tester.pumpWidget(
+          wrap(AppCard(onTap: () => taps++, child: const Text('Card'))),
+        );
+        Matrix4? transform() => tester
+            .widget<AnimatedContainer>(
+              find.descendant(
+                of: find.byType(BoardTile),
+                matching: find.byType(AnimatedContainer),
+              ),
+            )
+            .transform;
+        expect(transform(), Matrix4.identity());
+        final g = await tester.startGesture(
+          tester.getCenter(find.text('Card')),
+        );
+        await tester.pump();
+        expect(transform(), isNot(Matrix4.identity()));
+        await g.up();
+        await tester.pumpAndSettle();
+        expect(transform(), Matrix4.identity());
+        expect(taps, 1);
+      },
+    );
 
     testWidgets('no press scale with reduce motion or without onTap', (
       tester,

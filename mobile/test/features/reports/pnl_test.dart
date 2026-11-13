@@ -109,8 +109,17 @@ void main() {
       await pumpRouted(t, const PnlScreen());
       expect(find.byKey(const Key('pnl-section-DIRECT_COST')), findsNothing);
       expect(find.byKey(const Key('pnl-section-LOSS')), findsNothing);
+      // Never as P&L lines: the banks only appear in their own card beside the P&L.
       for (final s in ['Bank 1', 'Bank 2', 'Petty Cash']) {
-        expect(find.text(s), findsNothing);
+        for (final section in [
+          'revenue',
+          'contraRevenue',
+          'EXPENSE',
+          'OVERHEAD',
+        ]) {
+          expect(inKey('pnl-section-$section', find.text(s)), findsNothing);
+        }
+        expect(inKey('pnl-cash', find.text(s)), findsOneWidget);
       }
     });
 
@@ -119,7 +128,7 @@ void main() {
       final note = inKey('pnl-excluded', find.textContaining('Drafts'));
       expect(note, findsOneWidget);
       final text = (t.widget<Text>(note)).data!;
-      for (final w in ['Pending', 'transfers', 'not paid yet']) {
+      for (final w in ['reminders', 'moves between', 'not paid yet']) {
         expect(text, contains(w));
       }
     });
@@ -207,6 +216,59 @@ void main() {
     });
   });
 
+  group('Bank and cash, whole-section drill-down (VP request 2026-11-13)', () {
+    testWidgets('the P&L shows each bank and Petty Cash on the last day', (
+      t,
+    ) async {
+      await pumpRouted(t, const PnlScreen());
+      expect(find.text('Bank and cash on 30 Nov 2026'), findsOneWidget);
+      expect(inKey('pnl-cash-bank1', find.text(tnd('12500'))), findsOneWidget);
+      expect(inKey('pnl-cash-bank2', find.text(tnd('830.25'))), findsOneWidget);
+      expect(inKey('pnl-cash-petty', find.text(tnd('45.5'))), findsOneWidget);
+      expect(
+        inKey('pnl-cash-total', find.text(tnd('13375.75'))),
+        findsOneWidget,
+      );
+    });
+
+    for (final (key, api) in [
+      ('revenue', 'REVENUE'),
+      ('OVERHEAD', 'OVERHEAD'),
+    ]) {
+      testWidgets('tapping $key lists every account of it for the month', (
+        t,
+      ) async {
+        await pumpRouted(t, const PnlScreen());
+        await tapKey(t, 'pnl-section-open-$key');
+        expect(
+          routeText('/dashboard/pnl/accounts/section-$api'),
+          findsOneWidget,
+        );
+      });
+    }
+
+    testWidgets('a section list names the account on each line', (t) async {
+      final api = FakeReportsApi();
+      await pumpRouted(
+        t,
+        PnlAccountScreen(
+          accountId: 'section-OVERHEAD',
+          args: PnlAccountArgs(
+            name: 'Overhead',
+            total: Decimal.parse('2800'),
+            period: PnlPeriod.month(DateTime(2026, 11)),
+          ),
+        ),
+        api: api,
+      );
+      expect(api.entryCalls.single.$1, 'section-OVERHEAD');
+      expect(
+        find.textContaining('Overhead Costs: (Office) · 3 Nov 2026'),
+        findsOneWidget,
+      );
+    });
+  });
+
   group('Drill-down', () {
     testWidgets(
       'tapping an account opens its journal lines for the same period',
@@ -244,6 +306,8 @@ void main() {
       ('e-tx', '/transactions/tx-1'),
       ('e-mv', '/treasury/movements/mv-1'),
       ('e-rec', '/treasury/reconciliations/rec-1'),
+      // VP §10: an exchange payment opens its participant in Operations.
+      ('e-ex', '/operations/x-1'),
     ]) {
       testWidgets('line $entry opens its source $route', (t) async {
         await pumpRouted(
@@ -254,5 +318,36 @@ void main() {
         expect(routeText(route), findsOneWidget);
       });
     }
+
+    testWidgets('an exchange payment line is labelled "Operations"', (t) async {
+      await pumpRouted(t, PnlAccountScreen(accountId: 'a-office', args: args));
+      expect(
+        inKey('pnl-entry-e-ex', find.textContaining('Operations')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+      'opened without a total (from a participant): the total is loaded',
+      (t) async {
+        final api = FakeReportsApi();
+        await pumpRouted(
+          t,
+          PnlAccountScreen(
+            accountId: 'a-igta',
+            args: PnlAccountArgs(
+              name: 'iGTa Partner Fee',
+              period: PnlPeriod.month(DateTime(2026, 11)),
+            ),
+          ),
+          api: api,
+        );
+        expect(api.totalCalls.single.$1, 'a-igta');
+        expect(
+          inKey('pnl-account-total', find.text(tnd('3050.500'))),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

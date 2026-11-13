@@ -211,6 +211,7 @@ class PnlReport {
     required this.totalExpenses,
     required this.net,
     required this.result,
+    this.cash,
   });
   factory PnlReport.fromJson(Map<String, dynamic> j) {
     final costs = j['costs'] as Map<String, dynamic>;
@@ -233,6 +234,9 @@ class PnlReport {
       totalExpenses: Money.parse(j['totalExpenses']),
       net: Money.parse(j['net']),
       result: PnlResult.fromApi(j['result'] as String),
+      cash: j['cash'] == null
+          ? null
+          : PnlCash.fromJson(j['cash'] as Map<String, dynamic>),
     );
   }
   final PnlRange range;
@@ -244,21 +248,64 @@ class PnlReport {
   final Decimal net;
   final PnlResult result;
 
+  /// Bank 1, Bank 2 and Petty Cash at the end of the period (beside the P&L, never in it).
+  final PnlCash? cash;
+
   bool get isEmpty =>
       revenue.isEmpty && contraRevenue.isEmpty && costs.every((s) => s.isEmpty);
 }
+
+/// Money in each treasury place at the end of the P&L period.
+class PnlCash {
+  const PnlCash({
+    required this.asOf,
+    required this.bank1,
+    required this.bank2,
+    required this.pettyCash,
+    required this.total,
+  });
+  factory PnlCash.fromJson(Map<String, dynamic> j) {
+    final l = j['locations'] as Map<String, dynamic>;
+    return PnlCash(
+      asOf: DateTime.parse(j['asOf'] as String),
+      bank1: Money.parse(l['BANK_1']),
+      bank2: Money.parse(l['BANK_2']),
+      pettyCash: Money.parse(l['PETTY_CASH']),
+      total: Money.parse(j['total']),
+    );
+  }
+  final DateTime asOf;
+  final Decimal bank1;
+  final Decimal bank2;
+  final Decimal pettyCash;
+  final Decimal total;
+}
+
+/// The API name of a P&L section (`revenue` → `REVENUE`), for the section drill-down.
+String pnlSectionApi(String key) => switch (key) {
+  'revenue' => 'REVENUE',
+  'contraRevenue' => 'CONTRA_REVENUE',
+  _ => key,
+};
+
+/// Drill-down ids: an account id, or "section-REVENUE" for a whole section.
+const pnlSectionPrefix = 'section-';
 
 /// Where a journal line came from, so the drill-down can open it.
 enum PnlSource {
   transaction,
   movement,
   reconciliation,
+
+  /// An exchange participant's payment (Operations tab).
+  exchange,
   other;
 
   static PnlSource fromApi(String v) => switch (v) {
     'FINANCIAL_EVENT' => transaction,
     'PAYMENT_MOVEMENT' || 'OPENING_BALANCE' => movement,
     'RECONCILIATION' => reconciliation,
+    'EXCHANGE_PAYMENT' => exchange,
     _ => other,
   };
 }
@@ -273,6 +320,8 @@ class PnlEntry {
     required this.sourceId,
     required this.isReversal,
     required this.amount,
+    this.participantId,
+    this.accountName,
   });
   factory PnlEntry.fromJson(Map<String, dynamic> j) => PnlEntry(
     entryId: j['entryId'] as String,
@@ -282,13 +331,21 @@ class PnlEntry {
     sourceId: j['sourceId'] as String,
     isReversal: j['isReversal'] as bool? ?? false,
     amount: Money.parse(j['amount']),
+    participantId: j['participantId'] as String?,
+    accountName: (j['account'] as Map<String, dynamic>?)?['name'] as String?,
   );
+
+  /// The line's account, in a whole-section drill-down (null for one account).
+  final String? accountName;
   final String entryId;
   final DateTime date;
   final String description;
   final PnlSource source;
   final String sourceId;
   final bool isReversal;
+
+  /// For an exchange payment: the participant to open (VP §10).
+  final String? participantId;
 
   /// In the account's natural sign (a reversal is negative).
   final Decimal amount;

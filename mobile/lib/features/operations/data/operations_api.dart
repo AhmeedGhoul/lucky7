@@ -15,6 +15,7 @@ class PaymentInput {
     required this.date,
     required this.method,
     this.collectedByMemberId,
+    this.description,
   });
   final String amount;
   final DateTime date;
@@ -23,12 +24,17 @@ class PaymentInput {
   /// Only with cash; the backend refuses it for banks.
   final String? collectedByMemberId;
 
+  /// Optional free text (V9).
+  final String? description;
+
   Map<String, dynamic> toJson() => {
     'amount': amount,
     'date': toApiDate(date),
     'method': method.apiValue,
     if (method == ExchangePaymentMethod.cash && collectedByMemberId != null)
       'collectedByMemberId': collectedByMemberId,
+    if (description != null && description!.trim().isNotEmpty)
+      'description': description!.trim(),
   };
 }
 
@@ -85,12 +91,14 @@ class OperationsApi {
         return ParticipantDetail.fromJson(res.data!);
       });
 
-  Future<void> reversePayment(String paymentId, String reason) =>
+  /// True when applied now; false when (Finance Manager, V17) it waits for VP Finance.
+  Future<bool> reversePayment(String paymentId, String reason) =>
       guardApi(() async {
-        await _dio.post<dynamic>(
+        final res = await _dio.post<Map<String, dynamic>>(
           '/exchange/payments/$paymentId/reverse',
           data: {'reason': reason},
         );
+        return res.data?['approval'] == null;
       });
 
   /// VP Finance only (the backend checks it): a new amount due, with a reason.
@@ -103,12 +111,39 @@ class OperationsApi {
       });
 
   /// Both roles. Null clears it.
-  Future<void> setContractSigned(String id, bool? signed) => guardApi(() async {
-    await _dio.patch<dynamic>(
+  /// True when applied now; false when (Finance Manager, V17) it waits for VP Finance.
+  Future<bool> setContractSigned(String id, bool? signed) => guardApi(() async {
+    final res = await _dio.patch<Map<String, dynamic>>(
       '/exchange/participants/$id/collection',
       data: {'contractSigned': signed},
     );
+    return res.data?['approval'] == null;
   });
+
+  /// V22, OGX only. [reapproved] true: amount due 0 and not counted by the National Committee;
+  /// false: undo. [reportedToNc]: the National Committee was told.
+  /// True when applied now; false when (Finance Manager, V17) it waits for VP Finance.
+  Future<bool> setReapproval(
+    String id, {
+    bool? reapproved,
+    bool? reportedToNc,
+  }) => guardApi(() async {
+    final res = await _dio.patch<Map<String, dynamic>>(
+      '/exchange/participants/$id/reapproval',
+      data: {'reapproved': ?reapproved, 'reportedToNc': ?reportedToNc},
+    );
+    return res.data?['approval'] == null;
+  });
+
+  /// Both roles. Who keeps the signed contract (V10); null removes the person.
+  Future<bool> setContractHolder(String id, String? personId) =>
+      guardApi(() async {
+        final res = await _dio.patch<Map<String, dynamic>>(
+          '/exchange/participants/$id/collection',
+          data: {'contractSigned': true, 'contractHolderId': personId},
+        );
+        return res.data?['approval'] == null;
+      });
 
   Future<SyncStatus> syncStatus() => guardApi(() async {
     final res = await _dio.get<Map<String, dynamic>>(
@@ -121,6 +156,15 @@ class OperationsApi {
   /// VP Finance only. 409 when the sync is turned off on the server.
   Future<void> syncNow() => guardApi(() async {
     await _dio.post<dynamic>('/exchange/sync');
+  });
+
+  /// V13: asks the server to load one month from GIS (both roles). The server skips GIS when
+  /// that month was loaded in the last 10 minutes. 409 when the sync is turned off.
+  Future<void> loadMonth(DateTime month) => guardApi(() async {
+    await _dio.post<dynamic>(
+      '/exchange/sync',
+      data: {'month': monthKey(month)},
+    );
   });
 
   /// Payments in a date range, for read-only rows in the Transactions list.

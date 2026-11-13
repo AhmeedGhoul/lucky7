@@ -7,6 +7,7 @@ import '../l10n/l10n.dart';
 import '../theme/theme_context.dart';
 import '../theme/tokens/dimens.dart';
 import 'app_button.dart';
+import 'board.dart';
 import 'error_text.dart';
 import 'surfaces.dart';
 
@@ -25,7 +26,11 @@ abstract final class AppSnackbar {
       SnackKind.error => (Icons.error, c.error, l10n.snackError),
       SnackKind.info => (Icons.info, c.info, l10n.snackInfo),
     };
-    if (kind == SnackKind.success) unawaited(HapticFeedback.lightImpact());
+    if (kind == SnackKind.success) {
+      unawaited(HapticFeedback.lightImpact());
+      // Lucky7: a little burst of coins for good news.
+      CoinBurst.show(context);
+    }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(

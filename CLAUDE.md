@@ -30,7 +30,8 @@ never delete their backend code or tests.
 - Never count money twice: transfers, handovers and reimbursements have no P&L effect.
 
 ## Roles and audit
-- Exactly two roles: `VP_FINANCE` and `FINANCE_MANAGER`.
+- Exactly three roles (VP decision V15): `VP_FINANCE`, `FINANCE_MANAGER` and `VIEWER` (read-only: every write
+  is refused by `RolesGuard`, the app hides the buttons).
 - A new record's responsible user defaults to the logged-in user. Only `VP_FINANCE` can change a transaction's responsible user.
 - Enforce permissions on the backend; the mobile app only hides UI.
 - Every write (create, update, status change, reversal) is recorded in the audit log: actor, action, timestamp, before/after, source.

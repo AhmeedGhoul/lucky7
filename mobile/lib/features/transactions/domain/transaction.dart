@@ -1,5 +1,7 @@
 import 'package:decimal/decimal.dart';
 
+import '../../approvals/data/approvals_api.dart';
+
 import '../../../core/money/money.dart';
 import '../../../core/widgets/status_chip.dart';
 import 'dates.dart';
@@ -226,7 +228,11 @@ class AuditItem {
 /// People use the spec's words: income = payer + receivedBy, expense = payee + paidBy.
 /// [counterparty] is the payer (income) or payee (expense); [member] is receivedBy / paidBy.
 class Transaction {
+  /// V17: requests waiting for VP Finance on this record (just sent, or already waiting).
+  final List<Approval> approvals;
+
   const Transaction({
+    this.approvals = const [],
     required this.id,
     required this.type,
     required this.amount,
@@ -250,6 +256,7 @@ class Transaction {
         ? null
         : PersonRef.fromJson(j[key] as Map<String, dynamic>);
     return Transaction(
+      approvals: approvalsIn(j),
       id: j['id'] as String,
       type: type,
       amount: Money.parse(j['amount']),

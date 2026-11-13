@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Lato type scale (bundled in assets/fonts, works offline).
+/// Lato type scale (bundled in assets/fonts, works offline). Lucky7: headings in Lato Black,
+/// like the bold printed titles of a board game.
 abstract final class AppTypography {
   static const family = 'Lato';
 
@@ -29,9 +30,9 @@ abstract final class AppTypography {
       displaySmall: s(36, 44, b),
       headlineLarge: s(32, 40, b),
       headlineMedium: s(28, 36, b),
-      headlineSmall: s(24, 32, b),
-      titleLarge: s(22, 28, b),
-      titleMedium: s(16, 24, b, spacing: 0.15),
+      headlineSmall: s(24, 32, k),
+      titleLarge: s(22, 28, k, spacing: -0.2),
+      titleMedium: s(16, 24, k, spacing: 0.1),
       titleSmall: s(14, 20, b, spacing: 0.1),
       bodyLarge: s(16, 24, r, spacing: 0.15),
       bodyMedium: s(14, 20, r, spacing: 0.25),

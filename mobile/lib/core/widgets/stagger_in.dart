@@ -58,11 +58,12 @@ class _StaggerInState extends State<StaggerIn>
     return AnimatedBuilder(
       animation: t,
       child: widget.child,
+      // Lucky7: rows are "dealt" like cards: they rise, settle from a tiny tilt and fade in.
       builder: (context, child) => Opacity(
         opacity: t.value,
         child: Transform.translate(
-          offset: Offset(0, Space.sm * (1 - t.value)),
-          child: child,
+          offset: Offset(0, Space.md * (1 - t.value)),
+          child: Transform.rotate(angle: -0.025 * (1 - t.value), child: child),
         ),
       ),
     );

@@ -1,5 +1,7 @@
 import 'package:decimal/decimal.dart';
 
+import '../../approvals/data/approvals_api.dart';
+
 import '../../../core/money/money.dart';
 import '../../transactions/domain/dates.dart';
 import '../../transactions/domain/transaction.dart';
@@ -31,8 +33,22 @@ enum ExchangeCategory {
   final String label;
 
   bool get isOutgoing => apiValue.startsWith('O');
+
+  /// GV (oGV, iGV) or GT (oGTa, oGTe, iGTa, iGTe): the tab it is listed under (V11).
+  ProgrammeGroup get group =>
+      apiValue.endsWith('GV') ? ProgrammeGroup.gv : ProgrammeGroup.gt;
   static ExchangeCategory? tryApi(Object? v) =>
       values.where((c) => c.apiValue == v).firstOrNull;
+}
+
+/// The Operations tabs inside OGX / ICX (V11). [unknown]: GIS sent no known programme.
+enum ProgrammeGroup {
+  gv('GV'),
+  gt('GT'),
+  unknown('UNKNOWN');
+
+  const ProgrammeGroup(this.apiValue);
+  final String apiValue;
 }
 
 enum ExchangeDuration {
@@ -51,7 +67,10 @@ enum PaymentStatus {
   toBeSet('TO_BE_SET'),
   unpaid('UNPAID'),
   partial('PARTIAL'),
-  paid('PAID');
+  paid('PAID'),
+
+  /// V22: a re-approved OGX participant owes nothing.
+  reapproved('REAPPROVED');
 
   const PaymentStatus(this.apiValue);
   final String apiValue;
@@ -107,6 +126,8 @@ class ParticipantListItem {
     required this.reviewReasons,
     required this.personId,
     required this.amounts,
+    this.reapproved = false,
+    this.reportedToNc = false,
   });
   factory ParticipantListItem.fromJson(Map<String, dynamic> j) =>
       ParticipantListItem(
@@ -124,6 +145,8 @@ class ParticipantListItem {
         ],
         personId: j['personId'] as String?,
         amounts: CollectionAmounts.fromJson(j),
+        reapproved: j['reapproved'] as bool? ?? false,
+        reportedToNc: j['reportedToNc'] as bool? ?? false,
       );
   final String id;
   final String applicationId;
@@ -136,6 +159,15 @@ class ParticipantListItem {
   final List<String> reviewReasons;
   final String? personId;
   final CollectionAmounts amounts;
+
+  /// V22: re-approved (owes nothing, not counted by the National Committee).
+  final bool reapproved;
+
+  /// V22: Finance told the National Committee about the re-approval.
+  final bool reportedToNc;
+
+  /// Only an outgoing participant can be marked re-approved.
+  bool get canBeReapproved => direction == ExchangeDirection.ogx;
 }
 
 class ExchangePayment {
@@ -194,9 +226,19 @@ class ParticipantDetail {
     required this.slotEnd,
     required this.contractSigned,
     required this.payments,
+    this.gisPersonId,
+    this.opportunityId,
+    this.gisCreatedAt,
+    this.experienceEnd,
+    this.revenueAccount,
+    this.contractHolder,
+    this.approvals = const [],
+    this.reapprovedAt,
+    this.reapprovedBy,
   });
   factory ParticipantDetail.fromJson(Map<String, dynamic> j) {
     final c = j['collection'] as Map<String, dynamic>?;
+    final account = c?['revenueAccount'] as Map<String, dynamic>?;
     DateTime? date(Object? v) => v == null ? null : parseApiDate(v as String);
     DateTime? instant(Object? v) =>
         v == null ? null : DateTime.parse(v as String).toLocal();
@@ -216,6 +258,18 @@ class ParticipantDetail {
         for (final p in c?['payments'] as List<dynamic>? ?? const [])
           ExchangePayment.fromJson(p as Map<String, dynamic>),
       ],
+      gisPersonId: j['gisPersonId'] as String?,
+      opportunityId: j['opportunityId'] as String?,
+      gisCreatedAt: instant(j['gisCreatedAt']),
+      experienceEnd: date(j['experienceEnd']),
+      revenueAccount: account == null ? null : AccountRef.fromJson(account),
+      approvals: approvalsIn(j),
+      reapprovedAt: instant(c?['reapprovedAt']),
+      reapprovedBy:
+          (c?['reapprovedBy'] as Map<String, dynamic>?)?['fullName'] as String?,
+      contractHolder: c?['contractHolder'] == null
+          ? null
+          : PersonRef.fromJson(c!['contractHolder'] as Map<String, dynamic>),
     );
   }
   final ParticipantListItem item;
@@ -231,7 +285,30 @@ class ParticipantDetail {
   final bool? contractSigned;
   final List<ExchangePayment> payments;
 
+  /// GIS "Applicant ID" (VP §4.3, §5.3).
+  final String? gisPersonId;
+  final String? opportunityId;
+
+  /// When the application was created in GIS.
+  final DateTime? gisCreatedAt;
+
+  /// ICX only (VP §5.3).
+  final DateTime? experienceEnd;
+
+  /// The P&L account its payments are counted on (A2). Null while the category is unknown.
+  final AccountRef? revenueAccount;
+
+  /// Who keeps the signed contract (V10). Only when [contractSigned] is true.
+  final PersonRef? contractHolder;
+
+  /// V17: a Finance Manager's payments / contract answers waiting for VP Finance.
+  final List<Approval> approvals;
+
   CollectionAmounts get amounts => item.amounts;
+
+  /// V22: when it was marked re-approved, and by whom.
+  final DateTime? reapprovedAt;
+  final String? reapprovedBy;
 
   /// A payment can only be recorded once the amount due is known.
   bool get canRecordPayment =>
@@ -246,10 +323,12 @@ class ParticipantsSummary {
     required this.paid,
     required this.outstanding,
     required this.counts,
+    this.programmeCounts = const {},
   });
   factory ParticipantsSummary.fromJson(Map<String, dynamic> j) {
     final s = j['summary'] as Map<String, dynamic>;
     final c = j['counts'] as Map<String, dynamic>;
+    final pc = j['programmeCounts'] as Map<String, dynamic>? ?? const {};
     return ParticipantsSummary(
       expected: Money.parse(s['expected']),
       paid: Money.parse(s['paid']),
@@ -257,12 +336,18 @@ class ParticipantsSummary {
       counts: {
         for (final d in ExchangeDirection.values) d: c[d.apiValue] as int,
       },
+      programmeCounts: {
+        for (final g in ProgrammeGroup.values) g: pc[g.apiValue] as int? ?? 0,
+      },
     );
   }
   final Decimal expected;
   final Decimal paid;
   final Decimal outstanding;
   final Map<ExchangeDirection, int> counts;
+
+  /// GV / GT / unknown counts inside the selected segment and month (V11).
+  final Map<ProgrammeGroup, int> programmeCounts;
 }
 
 /// One run of the GIS sync log.

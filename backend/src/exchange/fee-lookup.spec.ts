@@ -16,17 +16,29 @@ const rate = (
 });
 
 describe('fee table (A3)', () => {
-  it('seeds iGTa/iGTe Short 250, Mid 320, Long 350 and nothing else', () => {
+  it('V8: seeds the VP defaults, and nothing for iGV', () => {
     expect(
       SEED_FEE_RATES.map((r) => `${r.category} ${r.duration} ${r.amount}`),
     ).toEqual([
+      'OGV SHORT 200.000',
+      'OGV MID 200.000',
+      'OGV LONG 200.000',
+      'OGTA SHORT 230.000',
+      'OGTA MID 250.000',
+      'OGTA LONG 280.000',
+      'OGTE SHORT 230.000',
+      'OGTE MID 250.000',
+      'OGTE LONG 280.000',
       'IGTA SHORT 250.000',
-      'IGTA MID 320.000',
-      'IGTA LONG 350.000',
+      'IGTA MID 280.000',
+      'IGTA LONG 320.000',
       'IGTE SHORT 250.000',
-      'IGTE MID 320.000',
-      'IGTE LONG 350.000',
+      'IGTE MID 280.000',
+      'IGTE LONG 320.000',
     ]);
+    expect(SEED_FEE_RATES.every((r) => r.effectiveFrom === '2026-01-01')).toBe(
+      true,
+    );
   });
 
   it('picks the latest rate in force on the reference date', () => {
@@ -35,10 +47,21 @@ describe('fee table (A3)', () => {
       rate('new', '300', '2027-01-01'),
     ];
     expect(
-      pickFeeRate(rates, 'IGTA', 'SHORT', new Date('2026-12-31T23:00:00Z'))?.id,
+      pickFeeRate(rates, 'IGTA', 'SHORT', new Date('2026-12-31T22:59:00Z'))?.id,
     ).toBe('old');
     expect(
-      pickFeeRate(rates, 'IGTA', 'SHORT', new Date('2027-01-01T00:00:00Z'))?.id,
+      pickFeeRate(rates, 'IGTA', 'SHORT', new Date('2027-01-01T12:00:00Z'))?.id,
+    ).toBe('new');
+  });
+
+  it('A31: uses the Tunis calendar day of the GIS timestamp, not the UTC day', () => {
+    const rates = [
+      rate('old', '250', '2026-01-01'),
+      rate('new', '300', '2027-01-01'),
+    ];
+    // 23:30 UTC on 31 Dec is already 00:30 on 1 Jan in Tunis (UTC+1).
+    expect(
+      pickFeeRate(rates, 'IGTA', 'SHORT', new Date('2026-12-31T23:30:00Z'))?.id,
     ).toBe('new');
   });
 

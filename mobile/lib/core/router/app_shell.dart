@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../l10n/l10n.dart';
 import '../layout/breakpoints.dart';
+import '../refresh/refresh_all.dart';
 import '../widgets/app_navigation_bar.dart';
 
 /// Navigation with 5 tabs (Home, Transactions, Operations, Treasury, People): a bottom bar on phones, a side rail on wide screens (≥ 600 dp).
@@ -14,9 +16,13 @@ class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
 
-  void _select(int index) {
+  void _select(BuildContext context, int index) {
     // A light tick when the tab actually changes.
-    if (index != shell.currentIndex) HapticFeedback.selectionClick();
+    if (index != shell.currentIndex) {
+      HapticFeedback.selectionClick();
+      // Fresh numbers on every tab, without pulling to refresh.
+      refreshAllWith(ProviderScope.containerOf(context).invalidate);
+    }
     shell.goBranch(index, initialLocation: index == shell.currentIndex);
   }
 
@@ -65,7 +71,7 @@ class AppShell extends StatelessWidget {
                   children: [
                     NavigationRail(
                       selectedIndex: shell.currentIndex,
-                      onDestinationSelected: _select,
+                      onDestinationSelected: (i) => _select(context, i),
                       labelType: NavigationRailLabelType.all,
                       destinations: [
                         for (final d in items)
@@ -87,7 +93,7 @@ class AppShell extends StatelessWidget {
             : AppNavigationBar(
                 destinations: items,
                 selectedIndex: shell.currentIndex,
-                onSelected: _select,
+                onSelected: (i) => _select(context, i),
               ),
       ),
     );

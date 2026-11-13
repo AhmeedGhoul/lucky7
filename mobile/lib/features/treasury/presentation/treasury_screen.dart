@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../auth/presentation/session_controller.dart';
+
 import '../../../core/config/features.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/breakpoints.dart';
@@ -42,6 +44,12 @@ class TreasuryScreen extends ConsumerWidget {
       appBar: AppBar(
         title: AppBarTitle(l10n.tabTreasury),
         actions: [
+          IconButton(
+            key: const Key('open-activity'),
+            tooltip: l10n.trActivity,
+            icon: const Icon(Icons.history),
+            onPressed: () => context.push(Routes.treasuryActivity),
+          ),
           if (ref.watch(featuresProvider).reconciliation)
             IconButton(
               key: const Key('open-reconciliations'),
@@ -249,6 +257,7 @@ class _QuickActions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(canEditProvider)) return const SizedBox.shrink();
     final l10n = context.l10n;
     final features = ref.watch(featuresProvider);
     // VP decision V3: no new advances, but open ones can still be returned.

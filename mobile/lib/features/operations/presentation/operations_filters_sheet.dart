@@ -12,17 +12,26 @@ import 'operations_widgets.dart';
 /// Category, duration, payment status and "needs review". Returns the new filters, or null.
 Future<OperationsFilters?> showOperationsFiltersSheet(
   BuildContext context,
-  OperationsFilters current,
-) => showModalBottomSheet<OperationsFilters>(
+  OperationsFilters current, {
+  required DateTime today,
+}) => showModalBottomSheet<OperationsFilters>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  builder: (_) => OperationsFiltersSheet(initial: current),
+  builder: (_) => OperationsFiltersSheet(initial: current, today: today),
 );
 
+/// The month choices of the sheet (V11).
+enum _MonthChoice { thisMonth, lastMonth, all }
+
 class OperationsFiltersSheet extends StatefulWidget {
-  const OperationsFiltersSheet({super.key, required this.initial});
+  const OperationsFiltersSheet({
+    super.key,
+    required this.initial,
+    required this.today,
+  });
   final OperationsFilters initial;
+  final DateTime today;
 
   @override
   State<OperationsFiltersSheet> createState() => _OperationsFiltersSheetState();
@@ -33,6 +42,25 @@ class _OperationsFiltersSheetState extends State<OperationsFiltersSheet> {
   late ExchangeDuration? _duration = widget.initial.duration;
   late PaymentStatus? _status = widget.initial.status;
   late bool _review = widget.initial.needsReview;
+
+  DateTime get _thisMonth => monthOf(widget.today);
+  DateTime get _lastMonth =>
+      DateTime(widget.today.year, widget.today.month - 1);
+
+  /// Null when another month was picked with the arrows (no chip is then selected).
+  late _MonthChoice? _month = switch (widget.initial.month) {
+    null => _MonthChoice.all,
+    final m when m == _thisMonth => _MonthChoice.thisMonth,
+    final m when m == _lastMonth => _MonthChoice.lastMonth,
+    _ => null,
+  };
+
+  OperationsFilters _apply(OperationsFilters f) => switch (_month) {
+    _MonthChoice.thisMonth => f.withMonth(_thisMonth),
+    _MonthChoice.lastMonth => f.withMonth(_lastMonth),
+    _MonthChoice.all => f.withMonth(null),
+    null => f,
+  };
 
   /// Only the categories of the selected segment (OGX: oGx, ICX: iGx).
   List<ExchangeCategory> get _categories => [
@@ -77,6 +105,18 @@ class _OperationsFiltersSheetState extends State<OperationsFiltersSheet> {
       key: const Key('ops-filters-sheet'),
       title: l10n.filters,
       body: [
+        _group<_MonthChoice>(
+          l10n.opsFilterMonth,
+          _MonthChoice.values,
+          _month,
+          (m) => switch (m) {
+            _MonthChoice.thisMonth => l10n.opsThisMonth,
+            _MonthChoice.lastMonth => l10n.opsLastMonth,
+            _MonthChoice.all => l10n.opsAllMonths,
+          },
+          (v) => setState(() => _month = v ?? _month),
+          'f-month',
+        ),
         _group<ExchangeCategory>(
           l10n.opsFilterCategory,
           _categories,
@@ -116,11 +156,13 @@ class _OperationsFiltersSheetState extends State<OperationsFiltersSheet> {
           expand: true,
           onPressed: () => Navigator.pop(
             context,
-            widget.initial.withSheet(
-              category: _category,
-              duration: _duration,
-              status: _status,
-              needsReview: _review,
+            _apply(
+              widget.initial.withSheet(
+                category: _category,
+                duration: _duration,
+                status: _status,
+                needsReview: _review,
+              ),
             ),
           ),
         ),

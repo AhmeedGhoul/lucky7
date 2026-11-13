@@ -3,13 +3,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/approvals/presentation/approvals_screen.dart';
+import '../../features/export/presentation/export_screen.dart';
+
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/session_controller.dart';
 import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
-import '../../features/design_system/presentation/design_system_screen.dart';
 import '../../features/operations/presentation/operations_screen.dart';
 import '../../features/operations/presentation/participant_screen.dart';
+import '../../features/national_committee/presentation/nc_screen.dart';
+import '../../features/notifications/notifications.dart';
+import '../../features/statistics/statistics_screen.dart';
+import '../../features/todos/presentation/todos_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/profile/presentation/users_screen.dart';
 import '../../features/people/presentation/people_screen.dart';
@@ -20,6 +26,7 @@ import '../../features/reports/presentation/pnl_screen.dart';
 import '../../features/transactions/presentation/transaction_detail_screen.dart';
 import '../../features/transactions/presentation/transaction_form_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
+import '../../features/treasury/presentation/treasury_activity_screen.dart';
 import '../../features/treasury/presentation/treasury_screen.dart';
 import '../../features/treasury/domain/operation.dart';
 import '../../features/treasury/domain/treasury.dart';
@@ -74,10 +81,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             pageBuilder: (_, s) => fadeThroughPage(s, const UsersScreen()),
           ),
           GoRoute(
-            path: 'design-system',
+            path: 'approvals',
             parentNavigatorKey: _rootKey,
-            pageBuilder: (_, s) =>
-                fadeThroughPage(s, const DesignSystemScreen()),
+            pageBuilder: (_, s) => fadeThroughPage(s, const ApprovalsScreen()),
+          ),
+          GoRoute(
+            path: 'export',
+            parentNavigatorKey: _rootKey,
+            pageBuilder: (_, s) => fadeThroughPage(s, const ExportScreen()),
           ),
         ],
       ),
@@ -101,6 +112,23 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: Routes.dashboard,
                 pageBuilder: (_, s) => tabPage(s, const DashboardScreen()),
                 routes: [
+                  GoRoute(
+                    path: 'todos',
+                    pageBuilder: (_, s) => fadeThroughPage(
+                      s,
+                      TodosScreen(openId: s.uri.queryParameters['open']),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'notifications',
+                    pageBuilder: (_, s) =>
+                        fadeThroughPage(s, const NotificationsScreen()),
+                  ),
+                  GoRoute(
+                    path: 'statistics',
+                    pageBuilder: (_, s) =>
+                        fadeThroughPage(s, const StatisticsScreen()),
+                  ),
                   GoRoute(
                     path: 'pnl',
                     pageBuilder: (_, s) => fadeThroughPage(
@@ -178,6 +206,21 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: Routes.operations,
                 pageBuilder: (_, s) => tabPage(s, const OperationsScreen()),
                 routes: [
+                  // Before ':id', which would match "national-committee" too.
+                  GoRoute(
+                    path: 'national-committee',
+                    pageBuilder: (_, s) =>
+                        fadeThroughPage(s, const NationalCommitteeScreen()),
+                    routes: [
+                      GoRoute(
+                        path: ':month',
+                        pageBuilder: (_, s) => fadeThroughPage(
+                          s,
+                          NcMonthScreen(month: s.pathParameters['month']!),
+                        ),
+                      ),
+                    ],
+                  ),
                   GoRoute(
                     path: ':id',
                     pageBuilder: (_, s) => fadeThroughPage(
@@ -234,6 +277,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                               ),
                       );
                     },
+                  ),
+                  GoRoute(
+                    path: 'activity',
+                    pageBuilder: (_, s) =>
+                        fadeThroughPage(s, const TreasuryActivityScreen()),
                   ),
                   GoRoute(
                     path: 'movements/:id',

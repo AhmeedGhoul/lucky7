@@ -25,6 +25,9 @@ class DayTotals {
   final Decimal income;
   final Decimal expense;
   final Decimal net;
+
+  bool get isZero =>
+      income == Decimal.zero && expense == Decimal.zero && net == Decimal.zero;
 }
 
 /// `dailyTotals` of GET /transactions -> day -> totals.

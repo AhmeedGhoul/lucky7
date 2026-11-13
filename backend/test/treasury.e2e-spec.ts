@@ -36,12 +36,12 @@ describe('Treasury (e2e)', () => {
   let fm: TestUser;
 
   const http = () => request(app.getHttpServer());
-  const post = (path: string, body: Body, user: TestUser = fm) =>
+  const post = (path: string, body: Body, user: TestUser = vp) =>
     http().post(path).set(user.auth).send(body);
   const postOk = async (
     path: string,
     body: Body,
-    user: TestUser = fm,
+    user: TestUser = vp,
     status = 201,
   ) => (await post(path, body, user).expect(status)).body as Body;
   const message = (r: { body: unknown }) => {
@@ -130,7 +130,7 @@ describe('Treasury (e2e)', () => {
     const current = await balance(location);
     const diff = new Prisma.Decimal(target).minus(current);
     if (diff.greaterThan(0)) {
-      await data.fund(fm, location, diff.toFixed(3));
+      await data.fund(vp, location, diff.toFixed(3));
     } else if (diff.lessThan(0)) {
       const other: Location = location === 'BANK_1' ? 'BANK_2' : 'BANK_1';
       await postOk('/treasury/transfers', {
@@ -159,7 +159,7 @@ describe('Treasury (e2e)', () => {
     vp = await data.user(Role.VP_FINANCE);
     fm = await data.user(Role.FINANCE_MANAGER);
     for (const location of ['BANK_1', 'BANK_2', 'PETTY_CASH'] as const)
-      await data.fund(fm, location);
+      await data.fund(vp, location);
   });
 
   afterAll(async () => {
@@ -472,6 +472,81 @@ describe('Treasury (e2e)', () => {
     });
   });
 
+  // ─────────────── V14: cash deposit / withdrawal and the activity log ───────────────
+
+  describe('V14: cash deposit and withdrawal (Petty Cash <-> bank), activity log', () => {
+    it('deposit = cash into a bank, withdrawal = cash out of a bank; no P&L; refused when short; listed in the activity', async () => {
+      await setBalance('PETTY_CASH', '100');
+      const before = await snapshot();
+      const dep = await postOk('/treasury/deposits', {
+        location: 'BANK_2',
+        amount: '60',
+        nature: 'TRANSFER',
+        counterLocation: 'PETTY_CASH',
+        description: 'Cash from the info session',
+      });
+      expect(dep).toMatchObject({ activity: 'CASH_DEPOSIT' });
+      const wd = await postOk('/treasury/withdrawals', {
+        location: 'BANK_1',
+        amount: '25',
+        nature: 'TRANSFER',
+        counterLocation: 'PETTY_CASH',
+      });
+      expect(wd).toMatchObject({ activity: 'CASH_WITHDRAWAL' });
+      expect(delta(before, await snapshot())).toEqual({
+        ...NO_CHANGE,
+        bank1: '-25.000',
+        bank2: '60.000',
+        petty: '-35.000', // −60 deposited, +25 withdrawn
+      });
+
+      // Petty Cash now holds 65: depositing 66 would make it negative.
+      const short = await post('/treasury/deposits', {
+        location: 'BANK_1',
+        amount: '66',
+        nature: 'TRANSFER',
+        counterLocation: 'PETTY_CASH',
+      }).expect(400);
+      expect(message(short)).toMatch(/Insufficient balance in Petty Cash/);
+
+      const activity = (
+        await http().get('/treasury/movements?limit=5').set(fm.auth).expect(200)
+      ).body as {
+        items: { id: string; activity: string; createdBy: { id: string } }[];
+        nextCursor: string | null;
+      };
+      expect(activity.items.slice(0, 2).map((i) => i.id)).toEqual([
+        wd.id,
+        dep.id,
+      ]);
+      expect(activity.items[0]).toMatchObject({
+        activity: 'CASH_WITHDRAWAL',
+        createdBy: { id: vp.id },
+      });
+      const transfer = await postOk('/treasury/transfers', {
+        fromLocation: 'BANK_1',
+        toLocation: 'BANK_2',
+        amount: '1',
+      });
+      expect(transfer).toMatchObject({ activity: 'BANK_TRANSFER' });
+
+      // The next page continues where the first stopped.
+      const page1 = (
+        await http().get('/treasury/movements?limit=1').set(fm.auth).expect(200)
+      ).body as { items: { id: string }[]; nextCursor: string };
+      const page2 = (
+        await http()
+          .get(
+            `/treasury/movements?limit=1&cursor=${encodeURIComponent(page1.nextCursor)}`,
+          )
+          .set(fm.auth)
+          .expect(200)
+      ).body as { items: { id: string }[] };
+      expect(page1.items[0].id).toBe(transfer.id);
+      expect(page2.items[0].id).toBe(wd.id);
+    });
+  });
+
   // ─────────────── Overdraft rule: the same on both paths ───────────────
 
   describe('no location or member balance may go negative', () => {
@@ -546,7 +621,7 @@ describe('Treasury (e2e)', () => {
       const draft = await postOk('/transactions', { ...expense, amount: '75' });
       await http()
         .patch(`/transactions/${draft.id as string}`)
-        .set(fm.auth)
+        .set(vp.auth)
         .send({ status: 'DONE' })
         .expect(400);
       const stillDraft = await prisma.financialEvent.findUniqueOrThrow({
@@ -561,7 +636,7 @@ describe('Treasury (e2e)', () => {
         status: 'DONE',
       });
       expect((await balance('PETTY_CASH')).toFixed(3)).toBe('0.000');
-      await data.fund(fm, 'PETTY_CASH');
+      await data.fund(vp, 'PETTY_CASH');
     });
 
     it('transaction-book path: a refund above the location balance is refused', async () => {
@@ -575,7 +650,7 @@ describe('Treasury (e2e)', () => {
         payerId: participant.id,
         status: 'DONE',
       }).expect(400);
-      await data.fund(fm, 'PETTY_CASH');
+      await data.fund(vp, 'PETTY_CASH');
     });
 
     it('transaction-book path: member-held and advance expenses cannot exceed the member balance', async () => {
@@ -753,7 +828,7 @@ describe('Treasury (e2e)', () => {
       await postOk(
         `/treasury/movements/${reimbursement.id as string}/reverse`,
         { reason: 'Paid twice' },
-        fm,
+        vp,
         200,
       );
       expect(delta(before, await snapshot(m.id))).toEqual({
@@ -765,7 +840,7 @@ describe('Treasury (e2e)', () => {
       await postOk(
         `/transactions/${expenseId}/reverse`,
         { reason: 'wrong' },
-        fm,
+        vp,
         200,
       );
       expect((await balance('OWED_TO_MEMBERS', m.id)).toFixed(3)).toBe('0.000');
@@ -776,10 +851,11 @@ describe('Treasury (e2e)', () => {
 
   describe('opening balances (VP only, once per location)', () => {
     it('enforces role, uniqueness, and correction by reversal', async () => {
-      await post('/treasury/opening-balances', {
-        location: 'BANK_1',
-        amount: '10',
-      }).expect(403);
+      await post(
+        '/treasury/opening-balances',
+        { location: 'BANK_1', amount: '10' },
+        fm,
+      ).expect(403);
 
       const before = await snapshot();
       const first = await postOk(
@@ -803,9 +879,11 @@ describe('Treasury (e2e)', () => {
           'This location already has an opening balance; reverse it first to enter a new one',
       });
 
-      await post(`/treasury/movements/${first.id as string}/reverse`, {
-        reason: 'typo',
-      }).expect(403);
+      await post(
+        `/treasury/movements/${first.id as string}/reverse`,
+        { reason: 'typo' },
+        fm,
+      ).expect(403);
       await postOk(
         `/treasury/movements/${first.id as string}/reverse`,
         { reason: 'Typo: should be 12' },
@@ -841,7 +919,7 @@ describe('Treasury (e2e)', () => {
       const reversed = await postOk(
         `/treasury/movements/${t.id as string}/reverse`,
         { reason: 'Wrong location' },
-        fm,
+        vp,
         200,
       );
       expect(reversed.reversed).toBe(true);
@@ -867,7 +945,7 @@ describe('Treasury (e2e)', () => {
         'treasury.transfer',
         'treasury.movement_reversed',
       ]);
-      expect(detail.auditHistory[0].actor.id).toBe(fm.id);
+      expect(detail.auditHistory[0].actor.id).toBe(vp.id);
     });
 
     it('is refused if it would overdraw a location', async () => {
@@ -891,7 +969,7 @@ describe('Treasury (e2e)', () => {
       expect(message(r)).toBe(
         'Insufficient balance in Bank Account 2 (book 0.000, requested 30.000)',
       );
-      await data.fund(fm, 'BANK_2');
+      await data.fund(vp, 'BANK_2');
     });
   });
 
@@ -1073,6 +1151,7 @@ describe('Treasury (e2e)', () => {
       await post(
         `/treasury/reconciliations/${shortage.id as string}/confirm-shortage`,
         { resolution: 'x' },
+        fm,
       ).expect(403);
 
       const before = await snapshot();

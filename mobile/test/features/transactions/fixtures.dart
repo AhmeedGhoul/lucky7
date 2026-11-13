@@ -144,15 +144,24 @@ class FakeTransactionsApi extends TransactionsApi {
   final DayTotals? listPeriodTotals;
   final writes = <Map<String, dynamic>>[];
 
+  /// The last includeExchange the screen asked for.
+  bool? lastIncludeExchange;
+  DayTotals? listPendingTotals;
+
   @override
   Future<TransactionPage> list(
     TransactionFilters f, {
     required int page,
-  }) async => TransactionPage(
-    PageResult(items: listItems, next: null),
-    listTotals,
-    listPeriodTotals,
-  );
+    bool includeExchange = false,
+  }) async {
+    lastIncludeExchange = includeExchange;
+    return TransactionPage(
+      PageResult(items: listItems, next: null),
+      listTotals,
+      listPeriodTotals,
+      listPendingTotals,
+    );
+  }
 
   @override
   Future<List<AccountNode>> accounts(TxType? type) async => [

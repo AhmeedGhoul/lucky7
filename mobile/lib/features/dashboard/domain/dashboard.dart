@@ -1,5 +1,7 @@
 import 'package:decimal/decimal.dart';
 
+import '../../national_committee/data/nc_api.dart';
+
 import '../../../core/money/money.dart';
 import '../../reports/domain/pnl.dart';
 import '../../treasury/domain/treasury.dart';
@@ -33,7 +35,23 @@ class TrendPoint {
 /// GET /dashboard (spec §14.1, actuals). Treasury and member balances are separate fields
 /// on purpose: they are never added together.
 class Dashboard {
+  /// V17: Finance Manager changes waiting for VP Finance.
+  final int approvalsPending;
+
+  /// Spec §14.1: National Committee months not fully paid (oldest first).
+  final List<NcMonth> nationalCommittee;
+
+  /// Spec §12: the logged-in user's open To-Do items.
+  final int todoOpen;
+  final int todoOverdue;
+  final int todoDueToday;
+
   const Dashboard({
+    this.approvalsPending = 0,
+    this.nationalCommittee = const [],
+    this.todoOpen = 0,
+    this.todoOverdue = 0,
+    this.todoDueToday = 0,
     required this.locations,
     required this.treasuryTotal,
     required this.memberHeldFunds,
@@ -66,6 +84,16 @@ class Dashboard {
     AttentionPositions pos(String k) =>
         AttentionPositions.fromJson(a[k] as Map<String, dynamic>);
     return Dashboard(
+      approvalsPending: j['approvalsPending'] as int? ?? 0,
+      nationalCommittee: [
+        for (final m in j['nationalCommittee'] as List<dynamic>? ?? const [])
+          NcMonth.fromJson(m as Map<String, dynamic>),
+      ],
+      todoOpen: (j['todos'] as Map<String, dynamic>?)?['open'] as int? ?? 0,
+      todoOverdue:
+          (j['todos'] as Map<String, dynamic>?)?['overdue'] as int? ?? 0,
+      todoDueToday:
+          (j['todos'] as Map<String, dynamic>?)?['dueToday'] as int? ?? 0,
       locations: {
         for (final l in Location.values) l: Money.parse(locs[l.apiValue]),
       },

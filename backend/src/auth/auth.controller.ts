@@ -1,3 +1,4 @@
+import { ViewerCanWrite } from './decorators/roles.decorator';
 import {
   Body,
   Controller,
@@ -53,6 +54,7 @@ export class AuthController {
     return this.auth.refresh(dto.refreshToken, ip);
   }
 
+  @ViewerCanWrite()
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
   logout(

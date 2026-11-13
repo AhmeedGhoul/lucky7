@@ -26,20 +26,32 @@ async function main(): Promise<void> {
 
   console.log(`Chart of Accounts seeded: ${rows.length} rows`);
 
-  // Exchange fee table (A3): only iGTa/iGTe are known. Other categories stay "to be set".
+  // Exchange fee table (V8). A rate already used to price a participant is never rewritten
+  // (A22: an amount due is never re-priced); an unused one is corrected to the V8 value.
   for (const rate of SEED_FEE_RATES) {
     const effectiveFrom = new Date(`${rate.effectiveFrom}T00:00:00.000Z`);
-    await prisma.exchangeFeeRate.upsert({
-      where: {
-        category_duration_effectiveFrom: {
-          category: rate.category,
-          duration: rate.duration,
-          effectiveFrom,
-        },
-      },
-      create: { ...rate, effectiveFrom },
-      update: {}, // never rewrite a rate that already exists
+    const key = {
+      category: rate.category,
+      duration: rate.duration,
+      effectiveFrom,
+    };
+    const existing = await prisma.exchangeFeeRate.findUnique({
+      where: { category_duration_effectiveFrom: key },
+      include: { _count: { select: { collections: true } } },
     });
+    if (!existing) {
+      await prisma.exchangeFeeRate.create({ data: { ...rate, effectiveFrom } });
+    } else if (existing.amount.toFixed(3) !== rate.amount) {
+      if (existing._count.collections === 0)
+        await prisma.exchangeFeeRate.update({
+          where: { id: existing.id },
+          data: { amount: rate.amount },
+        });
+      else
+        console.warn(
+          `Fee ${rate.category} ${rate.duration} kept at ${existing.amount.toFixed(3)}: already used by ${existing._count.collections} participant(s)`,
+        );
+    }
   }
   console.log(`Exchange fee rates seeded: ${SEED_FEE_RATES.length} rows`);
 }

@@ -5,8 +5,10 @@
          are chosen with the system pickers, which need no storage permission. -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- Lucky7 phone notifications: asked once after sign-in (Android 13+). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
-        android:label="FinBardo"
+        android:label="Lucky7"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

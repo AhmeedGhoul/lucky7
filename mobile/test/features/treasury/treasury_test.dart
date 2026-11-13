@@ -14,6 +14,8 @@ import 'package:finbardo/features/treasury/presentation/location_screen.dart';
 import 'package:finbardo/features/treasury/presentation/movement_form_screen.dart';
 import 'package:finbardo/features/treasury/presentation/reconciliation_screens.dart';
 import 'package:finbardo/features/treasury/presentation/treasury_screen.dart';
+import 'package:finbardo/features/treasury/presentation/treasury_activity_screen.dart';
+import 'package:finbardo/features/treasury/presentation/reimbursement_form_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,6 +51,12 @@ Future<FakeTreasuryApi> pump(
   await tester.pumpAndSettle();
   return fake;
 }
+
+/// The spec §6.2 forms: deposit / withdrawal natures and Petty Cash in transfers (V14 off).
+const specForms = Features(
+  cashDepositWithdrawal: false,
+  pettyCashTransfers: true,
+);
 
 Future<void> tapKey(WidgetTester t, String key) async {
   await t.ensureVisible(find.byKey(Key(key)));
@@ -151,6 +159,7 @@ void main() {
       final api = await pump(
         t,
         const MovementFormScreen(kind: OperationKind.transfer),
+        features: specForms,
       );
       await tapKey(t, 'op-from');
       await tapKey(t, 'pick-BANK_1');
@@ -172,7 +181,7 @@ void main() {
 
     for (final kind in [OperationKind.deposit, OperationKind.withdrawal]) {
       testWidgets('${kind.name}: never offers income or expense', (t) async {
-        await pump(t, MovementFormScreen(kind: kind));
+        await pump(t, MovementFormScreen(kind: kind), features: specForms);
         final natures = find.descendant(
           of: find.byKey(const Key('op-nature')),
           matching: find.byWidgetPredicate(
@@ -207,6 +216,7 @@ void main() {
       final api = await pump(
         t,
         const MovementFormScreen(kind: OperationKind.deposit),
+        features: specForms,
       );
       await tapKey(t, 'op-location');
       await tapKey(t, 'pick-BANK_1');
@@ -235,7 +245,7 @@ void main() {
       await t.enterText(find.byKey(const Key('op-amount')), '200.001');
       await tapKey(t, 'op-continue');
       expect(
-        find.text('At most 200.000 TND (what the member holds)'),
+        find.text('At most 200.000 TND: what the member holds'),
         findsOneWidget,
       );
       expect(find.byKey(const Key('movement-confirm')), findsNothing);
@@ -261,6 +271,7 @@ void main() {
         final api = await pump(
           t,
           const MovementFormScreen(kind: OperationKind.transfer),
+          features: specForms,
           api: FakeTreasuryApi(submitError: d3),
         );
         await tapKey(t, 'op-from');
@@ -362,7 +373,7 @@ void main() {
 
     for (final kind in [OperationKind.deposit, OperationKind.withdrawal]) {
       testWidgets('${kind.name}: only Bank 1 / Bank 2 (V4)', (t) async {
-        await pump(t, MovementFormScreen(kind: kind));
+        await pump(t, MovementFormScreen(kind: kind), features: specForms);
         await tapKey(t, 'op-location');
         expect(find.byKey(const Key('pick-BANK_1')), findsOneWidget);
         expect(find.byKey(const Key('pick-BANK_2')), findsOneWidget);
@@ -384,11 +395,116 @@ void main() {
       });
     }
 
-    testWidgets('transfers still offer Petty Cash (row 16 holds)', (t) async {
+    testWidgets(
+      'with the spec forms, transfers offer Petty Cash (row 16 holds)',
+      (t) async {
+        await pump(
+          t,
+          const MovementFormScreen(kind: OperationKind.transfer),
+          features: specForms,
+        );
+        await tapKey(t, 'op-from');
+        expect(find.byKey(const Key('pick-PETTY_CASH')), findsOneWidget);
+      },
+    );
+  });
+
+  group('V14: simple treasury operations', () {
+    testWidgets('transfer: Bank 1 <-> Bank 2 only', (t) async {
       await pump(t, const MovementFormScreen(kind: OperationKind.transfer));
       await tapKey(t, 'op-from');
-      expect(find.byKey(const Key('pick-PETTY_CASH')), findsOneWidget);
+      expect(find.byKey(const Key('pick-PETTY_CASH')), findsNothing);
+      await tapKey(t, 'pick-BANK_1');
+      await tapKey(t, 'op-to');
+      expect(find.byKey(const Key('pick-PETTY_CASH')), findsNothing);
+      expect(find.byKey(const Key('pick-BANK_2')), findsOneWidget);
     });
+
+    for (final (kind, label) in [
+      (OperationKind.deposit, 'from Petty Cash'),
+      (OperationKind.withdrawal, 'into Petty Cash'),
+    ]) {
+      testWidgets(
+        '${kind.name}: just bank, amount, date, description; cash $label',
+        (t) async {
+          final api = await pump(t, MovementFormScreen(kind: kind));
+          expect(find.byKey(const Key('op-cash-help')), findsOneWidget);
+          expect(find.byKey(const Key('nature-transfer')), findsNothing);
+          expect(find.byKey(const Key('nature-loan')), findsNothing);
+          await tapKey(t, 'op-location');
+          expect(find.byKey(const Key('pick-PETTY_CASH')), findsNothing);
+          await tapKey(t, 'pick-BANK_1');
+          await t.enterText(find.byKey(const Key('op-amount')), '40');
+          await tapKey(t, 'op-continue');
+          await tapKey(t, 'op-confirm');
+          expect(api.submitted.single.toBody(), {
+            'date': '2026-11-05',
+            'amount': '40.000',
+            'location': 'BANK_1',
+            'nature': 'TRANSFER',
+            'counterLocation': 'PETTY_CASH',
+          });
+        },
+      );
+    }
+
+    testWidgets('deposit: more than Petty Cash holds is refused in the form', (
+      t,
+    ) async {
+      final api = await pump(
+        t,
+        const MovementFormScreen(kind: OperationKind.deposit),
+      );
+      await tapKey(t, 'op-location');
+      await tapKey(t, 'pick-BANK_2');
+      await t.enterText(find.byKey(const Key('op-amount')), '600');
+      await tapKey(t, 'op-continue');
+      expect(find.textContaining('Petty Cash only has'), findsOneWidget);
+      expect(api.submitted, isEmpty);
+    });
+
+    testWidgets('reimburse: one amount paid now, split over the expenses', (
+      t,
+    ) async {
+      await pump(
+        t,
+        const ReimbursementFormScreen(
+          member: PersonRef(id: 'p-amira', fullName: 'Amira Ben Salah'),
+        ),
+      );
+      await t.enterText(find.byKey(const Key('reimb-pay')), '50');
+      await t.pumpAndSettle();
+      expect(
+        t
+            .widget<TextField>(
+              find.descendant(
+                of: find.byKey(const Key('reimb-amount-tx-paper')),
+                matching: find.byType(TextField),
+              ),
+            )
+            .controller!
+            .text,
+        '50.000',
+      );
+      // More than what is owed (120) is refused.
+      await t.enterText(find.byKey(const Key('reimb-pay')), '200');
+      await tapKey(t, 'op-continue');
+      expect(find.textContaining('120.000'), findsWidgets);
+    });
+
+    testWidgets(
+      'activity: every operation with who did it; opened from Treasury',
+      (t) async {
+        await pump(t, const TreasuryActivityScreen());
+        expect(
+          find.text('Deposit · Petty Cash → Bank Account 1'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('by Vera VP'), findsWidgets);
+        await pump(t, const TreasuryScreen());
+        expect(find.byKey(const Key('open-activity')), findsOneWidget);
+      },
+    );
   });
 
   group('opening balance', () {
@@ -422,6 +538,39 @@ void main() {
       await pump(t, const LocationScreen(location: Location.bank1), user: vp);
       expect(find.byKey(const Key('set-opening-balance')), findsNothing);
       expect(find.byKey(const Key('opening-set')), findsOneWidget);
+    });
+
+    test('VP §10: an exchange payment line opens its participant', () {
+      LedgerLine line(String type, {String? participantId}) =>
+          LedgerLine.fromJson({
+            'date': '2026-11-05',
+            'description': 'Exchange payment: Test Participant One (IGTA)',
+            'sourceType': type,
+            'sourceId': 'pay-1',
+            'participantId': participantId,
+            'isReversal': false,
+            'change': '250.000',
+            'balance': '650.000',
+          });
+      expect(
+        ledgerLineRoute(
+          line('EXCHANGE_PAYMENT', participantId: 'x-1'),
+          reconciliation: false,
+        ),
+        '/operations/x-1',
+      );
+      expect(
+        ledgerLineRoute(line('EXCHANGE_PAYMENT'), reconciliation: false),
+        isNull,
+      );
+      expect(
+        ledgerLineRoute(line('RECONCILIATION'), reconciliation: false),
+        isNull,
+      );
+      expect(
+        ledgerLineRoute(line('FINANCIAL_EVENT'), reconciliation: false),
+        '/transactions/pay-1',
+      );
     });
 
     testWidgets('history lists movements with signed amounts', (t) async {

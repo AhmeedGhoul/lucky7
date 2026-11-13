@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ExchangeSyncRun, Prisma } from '@prisma/client';
+import { ApprovalsService } from '../approvals/approvals.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { parseDateOnly } from '../common/dates';
 import {
@@ -7,6 +8,12 @@ import {
   ListPaymentsByDateQueryDto,
   ListSyncRunsQueryDto,
 } from './dto/exchange.dto';
+import {
+  compareParticipants,
+  inMonth,
+  programmeCounts,
+  programmeGroupOf,
+} from './list-filters';
 import { collectionAmounts } from './payment-status';
 
 const include = {
@@ -21,6 +28,8 @@ const include = {
       },
       revenueAccount: true,
       feeRate: true,
+      contractHolder: { select: { id: true, fullName: true, type: true } },
+      reapprovedBy: { select: { id: true, fullName: true } },
     },
   },
 } satisfies Prisma.ExchangeParticipantInclude;
@@ -32,6 +41,7 @@ function amountsOf(r: Row) {
   return collectionAmounts(
     r.collection?.expectedAmount ?? null,
     r.collection?.payments ?? [],
+    !!r.collection?.reapprovedAt,
   );
 }
 
@@ -49,6 +59,8 @@ function toListItem(r: Row) {
     needsReview: r.needsReview,
     reviewReasons: r.reviewReasons,
     personId: r.personId,
+    reapproved: !!r.collection?.reapprovedAt,
+    reportedToNc: r.collection?.reportedToNc ?? false,
     ...amountsOf(r),
   };
 }
@@ -72,9 +84,15 @@ function toDetail(r: Row, entryByPayment: Map<string, string> = new Map()) {
     collection: r.collection && {
       id: r.collection.id,
       contractSigned: r.collection.contractSigned,
+      contractHolder: r.collection.contractHolder,
+      // V22
+      reapprovedAt: r.collection.reapprovedAt,
+      reapprovedBy: r.collection.reapprovedBy,
+      reportedToNcAt: r.collection.reportedToNcAt,
       revenueAccount: r.collection.revenueAccount && {
         id: r.collection.revenueAccount.id,
         name: r.collection.revenueAccount.name,
+        classification: r.collection.revenueAccount.classification,
       },
       feeRateId: r.collection.feeRateId,
       payments: r.collection.payments.map((p) => ({
@@ -118,7 +136,10 @@ export function toRunView(r: ExchangeSyncRun) {
 /** Read side of the exchange module. `raw` GIS payloads are never returned. */
 @Injectable()
 export class ExchangeService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly approvals: ApprovalsService,
+  ) {}
 
   async list(q: ListParticipantsQueryDto) {
     const search = q.search?.trim();
@@ -154,14 +175,19 @@ export class ExchangeService {
       })
     )
       .map(toListItem)
-      .filter((r) => !q.paymentStatus || r.status === q.paymentStatus);
+      .filter((r) => !q.paymentStatus || r.status === q.paymentStatus)
+      .filter((r) => !q.month || inMonth(r, q.month))
+      .sort(compareParticipants);
     const counts = {
       OGX: rows.filter((r) => r.direction === 'OGX').length,
       ICX: rows.filter((r) => r.direction === 'ICX').length,
     };
-    const all = q.direction
+    const directional = q.direction
       ? rows.filter((r) => r.direction === q.direction)
       : rows;
+    const all = q.programme
+      ? directional.filter((r) => programmeGroupOf(r.category) === q.programme)
+      : directional;
     return {
       items: all.slice(skip, skip + q.pageSize),
       page: q.page,
@@ -169,6 +195,8 @@ export class ExchangeService {
       total: all.length,
       summary: summarize(all),
       counts,
+      // GV / GT tab counts of the chosen direction (V11).
+      programmeCounts: programmeCounts(directional),
     };
   }
 
@@ -227,7 +255,11 @@ export class ExchangeService {
       },
       select: { id: true, sourceId: true },
     });
-    return toDetail(r, new Map(entries.map((e) => [e.sourceId, e.id])));
+    return {
+      ...toDetail(r, new Map(entries.map((e) => [e.sourceId, e.id]))),
+      // V17: a Finance Manager's payments / contract answers waiting for VP Finance.
+      pendingApprovals: await this.approvals.pendingForParticipant(id),
+    };
   }
 
   async syncRuns(q: ListSyncRunsQueryDto) {

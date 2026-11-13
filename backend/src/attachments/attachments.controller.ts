@@ -12,11 +12,9 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { Role } from '@prisma/client';
 import { AuditedInService } from '../audit/audit.decorator';
 import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import { Roles } from '../auth/decorators/roles.decorator';
 import {
   AttachmentsService,
   type UploadedFileLike,
@@ -32,8 +30,8 @@ const upload = FileInterceptor('file', {
  * Receipts / proof (R3). Both roles; the explicit @Roles makes the role check run
  * before any signed URL is created. The service writes the audit rows.
  */
+// Reads for every role (viewers see receipts); writes are refused to viewers by RolesGuard (V15).
 @Controller()
-@Roles(Role.VP_FINANCE, Role.FINANCE_MANAGER)
 @AuditedInService()
 export class AttachmentsController {
   constructor(private readonly attachments: AttachmentsService) {}

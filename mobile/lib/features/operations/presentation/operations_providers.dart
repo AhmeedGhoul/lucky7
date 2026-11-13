@@ -1,16 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/refresh/refresh_all.dart';
+
 import '../../../core/api/paginated.dart';
-import '../../dashboard/presentation/dashboard_screen.dart';
-import '../../people/presentation/people_providers.dart';
-import '../../treasury/presentation/treasury_providers.dart';
+import '../../transactions/presentation/transaction_providers.dart';
 import '../data/operations_api.dart';
 import '../domain/operations_filters.dart';
 import '../domain/participant.dart';
 
 class OperationsFiltersController extends Notifier<OperationsFilters> {
+  /// Starts on this month (V11: the team works month by month).
   @override
-  OperationsFilters build() => const OperationsFilters();
+  OperationsFilters build() =>
+      OperationsFilters.thisMonth(ref.read(clockProvider)());
   void set(OperationsFilters f) => state = f;
 }
 
@@ -39,6 +41,11 @@ final participantProvider = FutureProvider.autoDispose
       (ref, id) => ref.watch(operationsApiProvider).get(id),
     );
 
+/// V13: one month loaded from GIS for the month bar (a past month only).
+final gisMonthProvider = FutureProvider.autoDispose.family<void, DateTime>(
+  (ref, month) => ref.watch(operationsApiProvider).loadMonth(month),
+);
+
 final syncStatusProvider = FutureProvider.autoDispose<SyncStatus>(
   (ref) => ref.watch(operationsApiProvider).syncStatus(),
 );
@@ -50,15 +57,15 @@ final personParticipantsProvider = FutureProvider.autoDispose
     );
 
 /// After a write (payment, reversal, amount due, sync): every view of the money is fresh.
-void refreshOperations(WidgetRef ref, [String? id]) {
-  ref.invalidate(participantListProvider);
-  ref.invalidate(participantsSummaryProvider);
-  ref.invalidate(personParticipantsProvider);
-  ref.invalidate(dashboardProvider);
-  ref.invalidate(exchangeTxRowsProvider);
-  refreshTreasury(ref);
-  refreshPeople(ref);
-  if (id != null) ref.invalidate(participantProvider(id));
+void refreshOperations(WidgetRef ref, [String? id]) => refreshAll(ref);
+
+void invalidateOperations(Invalidate invalidate) {
+  invalidate(participantListProvider);
+  invalidate(participantsSummaryProvider);
+  invalidate(personParticipantsProvider);
+  invalidate(exchangeTxRowsProvider);
+  invalidate(participantProvider);
+  invalidate(syncStatusProvider);
 }
 
 /// Exchange payments for the Transactions list range (read-only rows, decision V5).

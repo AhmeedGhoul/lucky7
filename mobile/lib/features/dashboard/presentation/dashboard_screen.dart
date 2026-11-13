@@ -10,10 +10,12 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/money/money.dart';
 import '../../../core/router/routes.dart';
+import '../../todos/presentation/todos_screen.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/dimens.dart';
 import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/lucky7_logo.dart';
 import '../../../core/widgets/count_up_money.dart';
 import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/states.dart';
@@ -33,6 +35,7 @@ import '../../treasury/domain/treasury.dart';
 import '../../treasury/presentation/member_positions_sheet.dart';
 import '../../treasury/presentation/treasury_labels.dart';
 import '../../treasury/presentation/treasury_widgets.dart';
+import '../../notifications/notifications.dart';
 import '../domain/dashboard.dart';
 
 final dashboardProvider = FutureProvider.autoDispose<Dashboard>(
@@ -50,8 +53,16 @@ class DashboardScreen extends ConsumerWidget {
     final async = ref.watch(dashboardProvider);
     return Scaffold(
       appBar: AppBar(
-        title: AppBarTitle(l10n.tabDashboard),
+        // Lucky7: the badge leads the Home title.
+        title: Row(
+          children: [
+            const Lucky7Logo(size: 36),
+            const SizedBox(width: Space.sm),
+            Flexible(child: AppBarTitle(l10n.tabDashboard)),
+          ],
+        ),
         actions: const [
+          NotificationsButton(),
           _ProfileButton(),
           SizedBox(width: Space.xs),
         ],
@@ -90,8 +101,6 @@ class DashboardScreen extends ConsumerWidget {
               ),
               const SizedBox(height: Space.lg),
               const _QuickActions(),
-              const SizedBox(height: Space.lg),
-              const _ComingSoon(),
             ],
           ),
         ),
@@ -100,6 +109,12 @@ class DashboardScreen extends ConsumerWidget {
   }
 
   List<Widget> _sections(BuildContext context, Dashboard d) => [
+    if (d.approvalsPending > 0) ...[
+      _ApprovalsCard(d.approvalsPending),
+      const SizedBox(height: Space.sm),
+    ],
+    _PlannerCard(d),
+    const SizedBox(height: Space.sm),
     _TreasuryCard(d),
     const SizedBox(height: Space.sm),
     _MembersCard(d),
@@ -623,27 +638,169 @@ class _Attention extends ConsumerWidget {
   }
 }
 
+/// V17: VP Finance sees what waits for approval first.
+class _ApprovalsCard extends ConsumerWidget {
+  const _ApprovalsCard(this.count);
+  final int count;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(isVpProvider)) return const SizedBox.shrink();
+    return AppCard(
+      key: const Key('dash-approvals'),
+      onTap: () => context.push(Routes.approvals),
+      child: Row(
+        children: [
+          Icon(Icons.fact_check_outlined, color: context.colors.warning),
+          const SizedBox(width: Space.sm),
+          Expanded(
+            child: Text(
+              context.l10n.apprHomeCard(count),
+              style: context.text.titleMedium,
+            ),
+          ),
+          const Icon(Icons.chevron_right),
+        ],
+      ),
+    );
+  }
+}
+
+/// To-Do, National Committee and statistics in one card: what to do next, at a glance.
+class _PlannerCard extends ConsumerWidget {
+  const _PlannerCard(this.d);
+  final Dashboard d;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final c = context.colors;
+    final nc = d.nationalCommittee.where((m) => m.outstanding > Decimal.zero);
+    final ncLeft = nc.fold(Decimal.zero, (s, m) => s + m.outstanding);
+    final ncLate = nc.any((m) => m.overdue);
+    final todoLine = d.todoOpen == 0
+        ? l10n.dashTodoNone
+        : l10n.dashTodoOpen(d.todoOpen, d.todoOverdue, d.todoDueToday);
+    Widget row({
+      required Key key,
+      required IconData icon,
+      required Color color,
+      required String title,
+      required String subtitle,
+      required VoidCallback onTap,
+    }) => InkWell(
+      key: key,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(Radii.sm),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.xs),
+        child: Row(
+          children: [
+            Icon(icon, color: color),
+            const SizedBox(width: Space.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: context.text.titleSmall),
+                  Text(
+                    subtitle,
+                    style: context.text.bodySmall?.copyWith(
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right),
+          ],
+        ),
+      ),
+    );
+    return AppCard(
+      key: const Key('dash-planner'),
+      child: Column(
+        children: [
+          row(
+            key: const Key('dash-todos'),
+            icon: Icons.checklist,
+            color: d.todoOverdue > 0 ? c.error : c.brand,
+            title: l10n.todoTitle,
+            subtitle: todoLine,
+            onTap: () => context.go(Routes.todos),
+          ),
+          row(
+            key: const Key('dash-nc'),
+            icon: Icons.account_balance_outlined,
+            color: ncLate ? c.error : (nc.isEmpty ? c.success : c.warning),
+            title: l10n.ncTitle,
+            subtitle: nc.isEmpty
+                ? l10n.dashNcNothing
+                : l10n.dashNcLeft(Money.format(ncLeft)),
+            onTap: () => context.go(Routes.nationalCommittee),
+          ),
+          row(
+            key: const Key('dash-stats'),
+            icon: Icons.insights_outlined,
+            color: c.brand,
+            title: l10n.statsTitle,
+            subtitle: l10n.dashStatsHint,
+            onTap: () => context.go(Routes.statistics),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _QuickActions extends ConsumerWidget {
   const _QuickActions();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(canEditProvider)) return const SizedBox.shrink();
     final l10n = context.l10n;
     final features = ref.watch(featuresProvider);
-    final actions = <(String, IconData, String, String)>[
-      ('new', Icons.add, l10n.dashNewTransaction, Routes.transactionNew),
+    // (key, icon, label, open). Forms are pushed; other tabs are opened with go (no duplicate pages).
+    final actions = <(String, IconData, String, VoidCallback)>[
+      (
+        'new',
+        Icons.add,
+        l10n.dashNewTransaction,
+        () => context.push(Routes.transactionNew),
+      ),
       (
         'transfer',
         Icons.swap_horiz,
         l10n.dashTransfer,
-        Routes.treasuryOperation(OperationKind.transfer.name),
+        () =>
+            context.push(Routes.treasuryOperation(OperationKind.transfer.name)),
+      ),
+      (
+        'nc',
+        AppIcons.nationalCommittee,
+        l10n.dashPayNc,
+        () => context.go(Routes.nationalCommittee),
+      ),
+      ('todo', Icons.add_task, l10n.dashAddTodo, () => showTodoSheet(context)),
+      (
+        'operations',
+        Icons.flight_takeoff,
+        l10n.dashOperations,
+        () => context.go(Routes.operations),
+      ),
+      (
+        'stats',
+        Icons.insights_outlined,
+        l10n.dashStatistics,
+        () => context.push(Routes.statistics),
       ),
       if (features.reconciliation)
         (
           'reconcile',
           Icons.fact_check_outlined,
           l10n.dashReconcile,
-          Routes.reconciliationNew,
+          () => context.push(Routes.reconciliationNew),
         ),
     ];
     return Column(
@@ -660,7 +817,7 @@ class _QuickActions extends ConsumerWidget {
               spacing: Space.sm,
               runSpacing: Space.sm,
               children: [
-                for (final (key, icon, label, route) in actions)
+                for (final (key, icon, label, open) in actions)
                   SizedBox(
                     width: w,
                     child: AppCard(
@@ -669,7 +826,7 @@ class _QuickActions extends ConsumerWidget {
                         horizontal: Space.xs,
                         vertical: Space.md,
                       ),
-                      onTap: () => context.push(route),
+                      onTap: open,
                       child: Column(
                         children: [
                           IconBadge(icon),
@@ -767,66 +924,6 @@ class _ExchangeCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ComingSoon extends StatelessWidget {
-  const _ComingSoon();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final c = context.colors;
-    final modules = <(String, IconData, String)>[
-      ('nc', AppIcons.nationalCommittee, l10n.dashModNc),
-      ('budget', AppIcons.budget, l10n.dashModBudget),
-      ('scenarios', AppIcons.scenarios, l10n.dashModScenarios),
-      ('forecast', AppIcons.forecast, l10n.dashModForecast),
-    ];
-    return Column(
-      key: const Key('dash-coming-soon'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionHeader(l10n.dashComingSoonTitle),
-        // A compact, horizontally scrolling row. Title and badge only: never a number.
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          clipBehavior: Clip.none,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (i, (key, icon, title)) in modules.indexed) ...[
-                if (i > 0) const SizedBox(width: Space.xs),
-                Container(
-                  key: Key('soon-$key'),
-                  width: 120 * MediaQuery.textScalerOf(context).scale(1),
-                  padding: const EdgeInsets.all(Space.sm),
-                  decoration: BoxDecoration(
-                    color: c.card,
-                    borderRadius: BorderRadius.circular(Radii.lg),
-                    border: Border.all(color: c.outlineVariant),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      IconBadge(icon, color: c.textSecondary, size: 32),
-                      const SizedBox(height: Space.xs),
-                      Text(title, style: context.text.labelLarge),
-                      const SizedBox(height: Space.xxs),
-                      TonalChip(
-                        label: l10n.dashComingSoonBadge,
-                        color: c.textSecondary,
-                        compact: true,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

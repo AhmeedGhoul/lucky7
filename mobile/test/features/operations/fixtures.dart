@@ -43,7 +43,11 @@ Map<String, dynamic> participantJson({
   List<String> reviewReasons = const [],
   String? personId = 'p-dar',
   bool? contractSigned,
+  Map<String, dynamic>? contractHolder,
   List<Map<String, dynamic>> payments = const [],
+  Map<String, dynamic>? revenueAccount = igtaFeeAccount,
+  bool reapproved = false,
+  bool reportedToNc = false,
 }) {
   final outstanding = expected == null
       ? null
@@ -57,16 +61,20 @@ Map<String, dynamic> participantJson({
     'duration': duration,
     'gisStatus': 'approved',
     'dateApproved': '2026-11-02T09:00:00.000Z',
-    'dateRealized': null,
+    'dateRealized': direction == 'ICX' ? '2026-11-03T09:00:00.000Z' : null,
     'needsReview': needsReview,
     'reviewReasons': reviewReasons,
     'personId': personId,
-    'expected': expected,
+    'expected': reapproved ? '0.000' : expected,
     'paid': paid,
-    'outstanding': outstanding,
+    'outstanding': reapproved ? '0.000' : outstanding,
+    'reapproved': reapproved,
+    'reportedToNc': reportedToNc,
     'status':
         status ??
-        (expected == null
+        (reapproved
+            ? 'REAPPROVED'
+            : expected == null
             ? 'TO_BE_SET'
             : paid == '0.000'
             ? 'UNPAID'
@@ -79,10 +87,31 @@ Map<String, dynamic> participantJson({
     'hostLc': 'Our LC',
     'opportunityTitle': 'Teaching project in a long-named partner school',
     'slotStart': '2026-12-01',
-    'slotEnd': '2027-01-15',
-    'collection': {'contractSigned': contractSigned, 'payments': payments},
+    'slotEnd': direction == 'OGX' ? '2027-01-15' : null,
+    'experienceEnd': direction == 'ICX' ? '2027-02-28' : null,
+    'gisPersonId': '7${applicationId.substring(1)}',
+    'opportunityId': '1650${applicationId.substring(3)}',
+    'gisCreatedAt': '2026-09-14T08:00:00.000Z',
+    'collection': {
+      'contractSigned': contractSigned,
+      'contractHolder': contractHolder,
+      'payments': payments,
+      'revenueAccount': revenueAccount,
+      'reapprovedAt': reapproved ? '2026-11-04T09:00:00.000Z' : null,
+      'reapprovedBy': reapproved
+          ? {'id': 'u-vp', 'fullName': 'Test VP Finance'}
+          : null,
+      'reportedToNcAt': reportedToNc ? '2026-11-04T10:00:00.000Z' : null,
+    },
   };
 }
+
+/// The A2 revenue account of an iGTa participant (made-up id).
+const igtaFeeAccount = <String, dynamic>{
+  'id': 'acc-igta-fee',
+  'name': 'LC | Direct Revenue: iGTa Partner Fee',
+  'classification': 'REVENUE',
+};
 
 Map<String, dynamic> paymentJson({
   String id = 'pay-1',
@@ -152,6 +181,8 @@ class FakeOperationsApi extends OperationsApi {
   }) => participants.where(
     (p) =>
         (!dir || p['direction'] == f.direction.apiValue) &&
+        (!dir || _group(p) == f.programme) &&
+        (f.month == null || _month(p) == monthKey(f.month!)) &&
         (f.category == null || p['category'] == f.category!.apiValue) &&
         (f.duration == null || p['duration'] == f.duration!.apiValue) &&
         (f.status == null || p['status'] == f.status!.apiValue) &&
@@ -161,6 +192,14 @@ class FakeOperationsApi extends OperationsApi {
               f.q.toLowerCase(),
             )),
   );
+
+  static ProgrammeGroup _group(Map<String, dynamic> p) =>
+      ExchangeCategory.tryApi(p['category'])?.group ?? ProgrammeGroup.unknown;
+
+  /// "YYYY-MM" of the approval (OGX) or realization (ICX) date.
+  static String? _month(Map<String, dynamic> p) =>
+      (p[p['direction'] == 'OGX' ? 'dateApproved' : 'dateRealized'] as String?)
+          ?.substring(0, 7);
 
   @override
   Future<PageResult<ParticipantListItem>> list(
@@ -179,7 +218,12 @@ class FakeOperationsApi extends OperationsApi {
         .fold(Decimal.zero, (a, b) => a + b)
         .toStringAsFixed(3);
     final all = _match(f, dir: false);
+    final segment = all.where((p) => p['direction'] == f.direction.apiValue);
     return ParticipantsSummary.fromJson({
+      'programmeCounts': {
+        for (final g in ProgrammeGroup.values)
+          g.apiValue: segment.where((p) => _group(p) == g).length,
+      },
       'summary': {
         'expected': sum('expected'),
         'paid': sum('paid'),
@@ -209,9 +253,10 @@ class FakeOperationsApi extends OperationsApi {
   }
 
   @override
-  Future<void> reversePayment(String paymentId, String reason) async {
+  Future<bool> reversePayment(String paymentId, String reason) async {
     reversals.add((paymentId, reason));
     if (reverseError != null) throw reverseError!;
+    return true;
   }
 
   @override
@@ -219,8 +264,31 @@ class FakeOperationsApi extends OperationsApi {
       amountsDue.add((id, amount, reason));
 
   @override
-  Future<void> setContractSigned(String id, bool? signed) async =>
-      contracts.add((id, signed));
+  Future<bool> setContractSigned(String id, bool? signed) async {
+    contracts.add((id, signed));
+    return true;
+  }
+
+  final holders = <(String, String?)>[];
+
+  /// V22 calls: (id, reapproved, reportedToNc).
+  final reapprovals = <(String, bool?, bool?)>[];
+
+  @override
+  Future<bool> setReapproval(
+    String id, {
+    bool? reapproved,
+    bool? reportedToNc,
+  }) async {
+    reapprovals.add((id, reapproved, reportedToNc));
+    return true;
+  }
+
+  @override
+  Future<bool> setContractHolder(String id, String? personId) async {
+    holders.add((id, personId));
+    return true;
+  }
 
   @override
   Future<SyncStatus> syncStatus() async => SyncStatus.fromJson({
@@ -239,6 +307,16 @@ class FakeOperationsApi extends OperationsApi {
 
   @override
   Future<void> syncNow() async => syncs++;
+
+  /// Months the screen asked to load from GIS (V13).
+  final loadedMonths = <DateTime>[];
+  AppException? loadMonthError;
+
+  @override
+  Future<void> loadMonth(DateTime month) async {
+    loadedMonths.add(month);
+    if (loadMonthError != null) throw loadMonthError!;
+  }
 
   /// An exchange payment row for the Transactions list.
   static ExchangeTxRow row(String id, String date) => ExchangeTxRow.fromJson({

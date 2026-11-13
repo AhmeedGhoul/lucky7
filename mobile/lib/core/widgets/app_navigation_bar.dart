@@ -41,7 +41,7 @@ class AppNavigationBar extends StatelessWidget {
     final selectedOnly = context.textScale >= selectedOnlyTextScale;
     return Material(
       color: c.card,
-      shape: Border(top: BorderSide(color: c.outlineVariant)),
+      shape: Border(top: BorderSide(color: c.tileBorder, width: 1.5)),
       child: SafeArea(
         top: false,
         child: Row(
@@ -65,7 +65,7 @@ class AppNavigationBar extends StatelessWidget {
 }
 
 class _Item extends StatelessWidget {
-  static const _pop = Duration(milliseconds: 200);
+  static const _pop = Duration(milliseconds: 320);
 
   const _Item({
     super.key,
@@ -122,6 +122,7 @@ class _Item extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: c.primaryContainer,
                               borderRadius: BorderRadius.circular(Radii.pill),
+                              border: Border.all(color: c.tileBorder),
                             ),
                           ),
                         ),
@@ -129,11 +130,17 @@ class _Item extends StatelessWidget {
                       // Outlined → filled, with a small ease-out-back "pop".
                       TweenAnimationBuilder<double>(
                         key: ValueKey(selected),
-                        tween: Tween(begin: selected ? 0.8 : 1, end: 1),
+                        // Lucky7: the selected icon hops like a pawn and lands with a bounce.
+                        tween: Tween(begin: selected ? 0 : 1, end: 1),
                         duration: context.motion(_pop),
                         curve: Curves.easeOutBack,
-                        builder: (context, scale, child) =>
-                            Transform.scale(scale: scale, child: child),
+                        builder: (context, t, child) => Transform.translate(
+                          offset: Offset(0, selected ? -6 * (1 - t) : 0),
+                          child: Transform.scale(
+                            scale: 0.8 + 0.2 * t,
+                            child: child,
+                          ),
+                        ),
                         child: Icon(
                           selected ? d.selectedIcon : d.icon,
                           color: color,

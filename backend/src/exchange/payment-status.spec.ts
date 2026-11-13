@@ -39,4 +39,13 @@ describe('collectionAmounts (computed, never stored)', () => {
       status: 'TO_BE_SET',
     });
   });
+
+  it('V22: a re-approved participant owes nothing, whatever the stored amount', () => {
+    expect(collectionAmounts(d('0'), [], true)).toEqual({
+      expected: '0.000',
+      paid: '0.000',
+      outstanding: '0.000',
+      status: 'REAPPROVED',
+    });
+  });
 });

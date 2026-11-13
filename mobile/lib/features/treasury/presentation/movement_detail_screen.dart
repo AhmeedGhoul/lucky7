@@ -72,7 +72,8 @@ class _ActionBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    if (!canReverse(m, isVp: ref.watch(isVpProvider))) {
+    if (!ref.watch(canEditProvider) ||
+        !canReverse(m, isVp: ref.watch(isVpProvider))) {
       return const SizedBox.shrink();
     }
     return StickyActionBar(
@@ -92,10 +93,15 @@ class _ActionBar extends ConsumerWidget {
             );
             if (reason == null || !context.mounted) return;
             try {
-              await ref.read(treasuryApiProvider).reverseMovement(m.id, reason);
+              final now = await ref
+                  .read(treasuryApiProvider)
+                  .reverseMovement(m.id, reason);
               if (!context.mounted) return;
               refreshTreasury(ref);
-              AppSnackbar.success(context, l10n.mvReversed);
+              AppSnackbar.success(
+                context,
+                now ? l10n.mvReversed : l10n.apprSent,
+              );
             } catch (e) {
               if (context.mounted) AppSnackbar.error(context, e);
             }

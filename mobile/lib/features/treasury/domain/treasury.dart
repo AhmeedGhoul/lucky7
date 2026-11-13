@@ -147,8 +147,9 @@ class MemberBalances {
   final List<UnreimbursedExpense> unreimbursedExpenses;
 }
 
-/// Where a ledger line comes from: a transaction, a treasury movement or a reconciliation.
-enum LedgerSource { transaction, movement, reconciliation, other }
+/// Where a ledger line comes from: a transaction, a treasury movement, a reconciliation
+/// or an exchange participant's payment (Operations).
+enum LedgerSource { transaction, movement, reconciliation, exchange, other }
 
 /// One journal line on a location, with the running balance after it.
 class LedgerLine {
@@ -160,6 +161,7 @@ class LedgerLine {
     required this.isReversal,
     required this.change,
     required this.balance,
+    this.participantId,
   });
   factory LedgerLine.fromJson(Map<String, dynamic> j) => LedgerLine(
     date: DateTime.parse(j['date'] as String),
@@ -168,12 +170,14 @@ class LedgerLine {
       'FINANCIAL_EVENT' => LedgerSource.transaction,
       'PAYMENT_MOVEMENT' => LedgerSource.movement,
       'RECONCILIATION' => LedgerSource.reconciliation,
+      'EXCHANGE_PAYMENT' => LedgerSource.exchange,
       _ => LedgerSource.other,
     },
     sourceId: j['sourceId'] as String?,
     isReversal: j['isReversal'] == true,
     change: Money.parse(j['change']),
     balance: Money.parse(j['balance']),
+    participantId: j['participantId'] as String?,
   );
   final DateTime date;
   final String description;
@@ -184,6 +188,9 @@ class LedgerLine {
   /// Positive = money in, negative = money out.
   final Decimal change;
   final Decimal balance;
+
+  /// For an exchange payment: the participant to open (VP §10).
+  final String? participantId;
 }
 
 /// Movement types (backend `MovementType`).
@@ -237,9 +244,11 @@ class Movement {
     required this.createdBy,
     required this.createdAt,
     this.auditHistory = const [],
+    this.activity,
   });
 
   factory Movement.fromJson(Map<String, dynamic> j) => Movement(
+    activity: j['activity'] as String?,
     id: j['id'] as String,
     type: MovementType.fromApi(j['type'] as String),
     nature: switch (j['nature']) {
@@ -281,6 +290,9 @@ class Movement {
 
   final String id;
   final MovementType type;
+
+  /// V14: CASH_DEPOSIT, CASH_WITHDRAWAL, BANK_TRANSFER, or the movement type (from the API).
+  final String? activity;
   final MovementNature? nature;
   final Decimal amount;
   final DateTime date;

@@ -62,8 +62,6 @@ Demo logins: `vp.demo@finbardo.local` / `fm.demo@finbardo.local`, password `demo
 Plain HTTP is allowed **only in debug builds** (`android/app/src/debug/res/xml/network_security_config.xml`);
 release builds require HTTPS.
 
-Hidden design system screen (debug builds): **Home → avatar (Profile) → Design system**, or long-press the version text.
-
 ## Commands
 
 ```bash
@@ -80,11 +78,15 @@ lib/
     config/   API_BASE_URL (--dart-define)
     api/      dio client, auth/refresh interceptor, error mapping, pagination
     money/    Decimal parsing/formatting (TND, 3 decimals), input formatter
-    theme/    tokens (colors, typography, spacing, radius, elevation, motion) + Material 3 themes
+    theme/    Lucky7 tokens (colors, typography, spacing, radius, elevation, motion) + Material 3 themes
     router/   go_router, guards (pure redirect function), bottom-navigation shell
-    widgets/  reusable components (buttons, fields, money, states, sheets, lists)
+    widgets/  reusable components (buttons, fields, money, states, sheets, lists) and the
+              Lucky7 board kit (board.dart: tiles, dice loader, coin burst, no-stretch scrolling)
+    push/     phone notifications (local, plus the ~15-minute WorkManager background check)
+    refresh/  refreshAll(): reloads every provider after an action or on resume
     l10n/     app_en.arb: every user-facing string
   features/<feature>/{data,domain,presentation}
+assets/brand/ the Lucky7 badge (also the Android launcher and splash icon)
 ```
 
 ## Rules
@@ -131,9 +133,11 @@ portrait and landscape**.
   detail (Draft, Done, Reversed), transaction form, Treasury (data, empty), location detail (VP, FM),
   every operation form, reimbursement form, movement detail (normal, reversed), reconciliation list /
   form / detail (open, confirmed, FM), People, person profile (open balances, all settled), Dashboard (data, all clear), P&L report
-  (surplus, deficit, empty, groups opened), P&L account drill-down, Profile, Users, Design system, Operations list (VP, FM, sync off, empty), participant (unpaid; to be set + review, FM; partial with cash and reversed payments), and the P&L period (month, semester, custom), filters, sort,
+  (surplus, deficit, empty, groups opened), P&L account drill-down (total passed, total loaded), Profile, Users (list, add/edit sheet), Approvals (VP, Finance Manager), Home with approvals waiting, Operations list (VP, FM, sync off, empty), Operations GT tab with separators, participant (ICX unpaid; OGX slot dates; contract holder and payment description; to be set + review, FM; partial with cash and reversed payments; OGX re-approved not reported; OGX unpaid with the re-approve button), Export data, P&L section drill-down, P&L with the bank and cash card, contract-holder picker, and the P&L period (month, semester, custom), filters, sort,
   reverse, Mark-as-Done, account-picker, person-picker, member-positions, location-picker,
   member-picker, operation-confirm, movement-reverse, confirm-shortage, add-person, edit-person, operations-filters,
   record-payment (cash), payment-confirm, amount-due and reverse-payment sheets; receipts (R3):
   image viewer, receipt-picker, remove-receipt, payment-proof sheets, transaction form with a queued
-  receipt, and the upload in-progress / failed states.
+  receipt, and the upload in-progress / failed states; National Committee year table, month (VP, FM waiting,
+  viewer) and payment sheet; To-Do list (data, empty) and To-Do sheet; Notifications (data, empty); Statistics;
+  Home with the National Committee and To-Do card.

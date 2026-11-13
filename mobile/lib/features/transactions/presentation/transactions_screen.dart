@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../auth/presentation/session_controller.dart';
+
 import '../../../core/api/paginated.dart';
 import '../../../core/config/features.dart';
 import '../../../core/l10n/l10n.dart';
@@ -151,12 +153,14 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('tx-new'),
-        onPressed: () => context.push(Routes.transactionNew),
-        icon: const Icon(Icons.add),
-        label: Text(l10n.txNew),
-      ),
+      floatingActionButton: !ref.watch(canEditProvider)
+          ? null
+          : FloatingActionButton.extended(
+              key: const Key('tx-new'),
+              onPressed: () => context.push(Routes.transactionNew),
+              icon: const Icon(Icons.add),
+              label: Text(l10n.txNew),
+            ),
       body: SafeArea(
         child: Column(
           children: [
@@ -392,6 +396,7 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
       newestFirst: newestFirst,
     );
     final periodTotals = ref.watch(periodTotalsProvider);
+    final pendingTotals = ref.watch(pendingTotalsProvider);
 
     return PaginatedListView<Transaction>(
       provider: transactionListProvider,
@@ -399,7 +404,9 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
       padding: EdgeInsets.only(
         bottom: listBottomPadding + MediaQuery.paddingOf(context).bottom,
       ),
-      header: periodTotals == null ? null : PeriodSummary(periodTotals),
+      header: periodTotals == null
+          ? null
+          : PeriodSummary(periodTotals, pending: pendingTotals),
       // No transactions but exchange payments on those days: show them instead.
       empty: items.isEmpty && entries.isNotEmpty
           ? ListView(
@@ -473,8 +480,11 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
 
 /// In / Out / Net of the selected period, Done records only (backend totals).
 class PeriodSummary extends StatelessWidget {
-  const PeriodSummary(this.t, {super.key});
+  const PeriodSummary(this.t, {super.key, this.pending});
   final DayTotals t;
+
+  /// V12: Pending reminders of the period: shown under the totals, never added to them.
+  final DayTotals? pending;
 
   @override
   Widget build(BuildContext context) {
@@ -523,34 +533,50 @@ class PeriodSummary extends StatelessWidget {
           borderRadius: BorderRadius.circular(Radii.lg),
           border: Border.all(color: c.outlineVariant),
         ),
-        child: LayoutBuilder(
-          builder: (context, box) =>
-              shouldStack(context, box.maxWidth, minWidth: 330)
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (i, w) in cells.indexed) ...[
-                      if (i > 0) const SizedBox(height: Space.xs),
-                      w,
-                    ],
-                  ],
-                )
-              : Row(
-                  children: [
-                    for (final (i, w) in cells.indexed) ...[
-                      if (i > 0)
-                        Container(
-                          width: 1,
-                          height: Space.xl,
-                          margin: const EdgeInsets.symmetric(
-                            horizontal: Space.sm,
-                          ),
-                          color: c.outlineVariant,
-                        ),
-                      Expanded(child: w),
-                    ],
-                  ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LayoutBuilder(
+              builder: (context, box) =>
+                  shouldStack(context, box.maxWidth, minWidth: 330)
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (i, w) in cells.indexed) ...[
+                          if (i > 0) const SizedBox(height: Space.xs),
+                          w,
+                        ],
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        for (final (i, w) in cells.indexed) ...[
+                          if (i > 0)
+                            Container(
+                              width: 1,
+                              height: Space.xl,
+                              margin: const EdgeInsets.symmetric(
+                                horizontal: Space.sm,
+                              ),
+                              color: c.outlineVariant,
+                            ),
+                          Expanded(child: w),
+                        ],
+                      ],
+                    ),
+            ),
+            if (pending != null && !pending!.isZero) ...[
+              const SizedBox(height: Space.xs),
+              Text(
+                l10n.txSummaryPending(
+                  Money.format(pending!.income, signed: true),
+                  Money.format(-pending!.expense, signed: true),
                 ),
+                key: const Key('sum-pending'),
+                style: context.text.bodySmall?.copyWith(color: c.textSecondary),
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -745,14 +771,6 @@ class TransactionRow extends StatelessWidget {
     );
   }
 }
-
-/// Exchange rows only make sense for date-sorted lists that could contain income:
-/// no filter except "Income" (an exchange payment is never an expense, a draft, a member
-/// payment source…).
-bool showsExchangeRows(Features features, TransactionFilters f) =>
-    features.exchangeInTransactions &&
-    f.sort.byDate &&
-    (f.activeCount == 0 || (f.activeCount == 1 && f.type == TxType.income));
 
 /// The search box also searches participant names; order follows the list's sort.
 List<ExchangeTxRow> matchingExchangeRows(

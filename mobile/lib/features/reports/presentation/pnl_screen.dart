@@ -2,6 +2,7 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/breakpoints.dart';
@@ -9,6 +10,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/dimens.dart';
 import '../../../core/widgets/count_up_money.dart';
+import '../../../core/widgets/money_text.dart';
 import '../../../core/widgets/surfaces.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/one_line_label.dart';
@@ -165,6 +167,7 @@ class _Body extends StatelessWidget {
           ),
           gap,
         ],
+        if (report.cash != null) ...[_CashCard(report.cash!), gap],
         for (final s in sections) ...[
           _SectionCard(section: s, period: period),
           gap,
@@ -335,34 +338,52 @@ class _SectionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.md),
-            child: Semantics(
-              header: true,
-              child: Row(
-                children: [
-                  if (!context.largeText) ...[
-                    IconBadge(
-                      pnlSectionIcon(section.key),
-                      color: section.key == 'revenue' ? c.success : c.info,
-                      size: 36,
+          // Tap the section title: every record of every account in it, for the period.
+          InkWell(
+            key: Key('pnl-section-open-${section.key}'),
+            onTap: () => context.push(
+              Routes.pnlAccount(
+                '$pnlSectionPrefix${pnlSectionApi(section.key)}',
+              ),
+              extra: PnlAccountArgs(
+                name: l10n.pnlSectionTitle(section.key),
+                total: section.total,
+                period: period,
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.md,
+                vertical: Space.xxs,
+              ),
+              child: Semantics(
+                header: true,
+                child: Row(
+                  children: [
+                    if (!context.largeText) ...[
+                      IconBadge(
+                        pnlSectionIcon(section.key),
+                        color: section.key == 'revenue' ? c.success : c.info,
+                        size: 36,
+                      ),
+                      const SizedBox(width: Space.sm),
+                    ],
+                    Expanded(
+                      child: _LabelAmount(
+                        label: Text(
+                          l10n.pnlSectionTitle(section.key),
+                          style: context.text.titleMedium,
+                        ),
+                        amount: SlotAmount(
+                          section.total,
+                          key: Key('pnl-section-total-${section.key}'),
+                          style: context.amounts.row,
+                        ),
+                      ),
                     ),
-                    const SizedBox(width: Space.sm),
+                    const Icon(Icons.chevron_right),
                   ],
-                  Expanded(
-                    child: _LabelAmount(
-                      label: Text(
-                        l10n.pnlSectionTitle(section.key),
-                        style: context.text.titleMedium,
-                      ),
-                      amount: SlotAmount(
-                        section.total,
-                        key: Key('pnl-section-total-${section.key}'),
-                        style: context.amounts.row,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -533,6 +554,42 @@ class _AccountRow extends StatelessWidget {
             Icon(Icons.chevron_right, color: c.textSecondary),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Bank 1, Bank 2 and Petty Cash on the last day of the period: next to the P&L, never in it.
+class _CashCard extends StatelessWidget {
+  const _CashCard(this.cash);
+  final PnlCash cash;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    Widget row(
+      String key,
+      String label,
+      Decimal amount, {
+      bool strong = false,
+    }) => InfoRow(
+      key: Key('pnl-cash-$key'),
+      label: label,
+      value: MoneyText(amount, style: strong ? context.amounts.row : null),
+    );
+    return SectionCard(
+      key: const Key('pnl-cash'),
+      title: l10n.pnlCashTitle(DateFormat('d MMM yyyy').format(cash.asOf)),
+      icon: Icons.account_balance_outlined,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          row('bank1', l10n.exportBank1, cash.bank1),
+          row('bank2', l10n.exportBank2, cash.bank2),
+          row('petty', l10n.exportPettyCash, cash.pettyCash),
+          const Divider(),
+          row('total', l10n.pnlCashTotal, cash.total, strong: true),
+        ],
       ),
     );
   }

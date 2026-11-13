@@ -287,7 +287,10 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
           kind: SnackKind.error,
         );
       } else {
-        AppSnackbar.success(context, l10n.txSaved);
+        AppSnackbar.success(
+          context,
+          saved.approvals.isNotEmpty ? l10n.apprSent : l10n.txSaved,
+        );
       }
       if (_editing) {
         context.pop();

@@ -59,13 +59,27 @@ class _MovementFormState extends ConsumerState<MovementFormScreen> {
   final _description = TextEditingController();
 
   late DateTime _date = dayOf(ref.read(clockProvider)());
-  late Location? _from = widget.kind == OperationKind.transfer
+
+  /// V14: a deposit / withdrawal is cash moving between Petty Cash and a bank.
+  late final bool _cashMode =
+      _isDepositOrWithdrawal &&
+      ref.read(featuresProvider).cashDepositWithdrawal;
+
+  /// Locations the Transfer form offers (V14: banks only).
+  late final List<Location> _transferable =
+      ref.read(featuresProvider).pettyCashTransfers
+      ? Location.values
+      : const [Location.bank1, Location.bank2];
+
+  late Location? _from =
+      widget.kind == OperationKind.transfer &&
+          _transferable.contains(widget.location)
       ? widget.location
       : null;
   Location? _to;
   late Location? _location = widget.location;
-  Location? _counter;
-  OperationNature? _nature;
+  late Location? _counter = _cashMode ? Location.pettyCash : null;
+  late OperationNature? _nature = _cashMode ? OperationNature.transfer : null;
   late PersonRef? _person = widget.person;
 
   /// What the picked member holds / has open (handover, advance settlement).
@@ -153,6 +167,12 @@ class _MovementFormState extends ConsumerState<MovementFormScreen> {
       final m = await ref.read(treasuryApiProvider).submit(draft);
       if (!mounted) return;
       refreshTreasury(ref);
+      if (m == null) {
+        // V17: a Finance Manager's operation waits for VP Finance.
+        AppSnackbar.success(context, context.l10n.apprSent);
+        context.pop();
+        return;
+      }
       AppSnackbar.success(context, context.l10n.opDone);
       context.pushReplacement(Routes.movement(m.id));
     } catch (e) {
@@ -209,7 +229,23 @@ class _MovementFormState extends ConsumerState<MovementFormScreen> {
     }
   }
 
+  /// Where the money leaves from, when it is an LC location (to warn before sending).
+  Location? get _source => switch (kind) {
+    OperationKind.transfer => _from,
+    OperationKind.deposit when _cashMode => Location.pettyCash,
+    OperationKind.withdrawal when _cashMode => _location,
+    _ => null,
+  };
+
   String? _limitCheck(Decimal v) {
+    final source = _source;
+    final available = source == null ? null : _balances?[source];
+    if (available != null && v > available) {
+      return context.l10n.opMoreThanBalance(
+        context.l10n.locationName(source!),
+        Money.format(available),
+      );
+    }
     final limit = _limit;
     if (limit == null || v <= limit) return null;
     return kind == OperationKind.handover
@@ -234,6 +270,8 @@ class _MovementFormState extends ConsumerState<MovementFormScreen> {
     final c = context.colors;
     const gap = SizedBox(height: Space.md);
     final features = ref.watch(featuresProvider);
+    // Loaded here so the amount can be checked against the source balance before sending.
+    ref.watch(treasuryBalancesProvider);
     final title = kind == OperationKind.advanceReturn
         ? advanceReturnLabel(l10n, features)
         : l10n.operationTitle(kind);
@@ -340,7 +378,19 @@ class _MovementFormState extends ConsumerState<MovementFormScreen> {
                 ),
                 gap,
               ],
-              if (_isDepositOrWithdrawal) ...[
+              if (_cashMode) ...[
+                Text(
+                  kind == OperationKind.deposit
+                      ? l10n.opCashDepositHelp
+                      : l10n.opCashWithdrawalHelp,
+                  key: const Key('op-cash-help'),
+                  style: context.text.bodySmall?.copyWith(
+                    color: c.textSecondary,
+                  ),
+                ),
+                gap,
+              ],
+              if (_isDepositOrWithdrawal && !_cashMode) ...[
                 Text(l10n.opNature, style: context.text.labelLarge),
                 const SizedBox(height: Space.xs),
                 _NatureChoice(
@@ -405,6 +455,9 @@ class _MovementFormState extends ConsumerState<MovementFormScreen> {
                   key: const Key('op-from'),
                   label: l10n.opFrom,
                   value: _from,
+                  options: kind == OperationKind.transfer
+                      ? _transferable
+                      : Location.values,
                   error: _required(_from == null, l10n.opLocationRequired),
                   onPicked: (l) {
                     _from = l;
@@ -418,6 +471,9 @@ class _MovementFormState extends ConsumerState<MovementFormScreen> {
                   key: const Key('op-to'),
                   label: l10n.opTo,
                   value: _to,
+                  options: kind == OperationKind.transfer
+                      ? _transferable
+                      : Location.values,
                   disabled: kind == OperationKind.transfer ? _from : null,
                   error: _required(_to == null, l10n.opLocationRequired),
                   onPicked: (l) => _to = l,

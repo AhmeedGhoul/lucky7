@@ -9,6 +9,8 @@ import '../../../core/config/server_address.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/sections.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/board.dart';
+import '../../../core/widgets/lucky7_logo.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/dimens.dart';
@@ -159,7 +161,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ),
     );
 
-    // Light status-bar icons over the blue header.
+    // Light status-bar icons over the red header.
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -233,7 +235,8 @@ class _ServerAddressRow extends ConsumerWidget {
   }
 }
 
-/// Gradient header with the FinBardo wordmark, a green accent dot and the tagline.
+/// Lucky7 header: a red board banner with a halftone, the badge dropping in, the name and the
+/// tagline, and a dashed route along the bottom.
 class _BrandHeader extends StatelessWidget {
   const _BrandHeader();
 
@@ -242,6 +245,11 @@ class _BrandHeader extends StatelessWidget {
     final c = context.colors;
     final l10n = context.l10n;
     final top = MediaQuery.paddingOf(context).top;
+    // Short screens (small phones, landscape) get a compact header so the form stays in view.
+    final short = MediaQuery.sizeOf(context).height < 720;
+    final logo = short || MediaQuery.textScalerOf(context).scale(1) > 1.6
+        ? 56.0
+        : 88.0;
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -249,69 +257,79 @@ class _BrandHeader extends StatelessWidget {
           end: AlignmentDirectional.bottomEnd,
           colors: [c.heroStart, c.heroEnd],
         ),
+        border: Border(bottom: BorderSide(color: c.tileBorder, width: 2)),
       ),
       constraints: BoxConstraints(
-        minHeight: MediaQuery.sizeOf(context).height * 0.32,
+        minHeight: MediaQuery.sizeOf(context).height * (short ? 0.28 : 0.34),
       ),
-      padding: EdgeInsets.fromLTRB(
-        context.gutter + Space.xs,
-        top + Space.xl,
-        context.gutter + Space.xs,
-        Space.xl + Space.xl,
-      ),
-      alignment: AlignmentDirectional.bottomStart,
-      child: _Entrance(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Semantics(
-              header: true,
-              label: l10n.appName,
-              excludeSemantics: true,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        l10n.appName,
-                        style: context.text.displaySmall?.copyWith(
-                          color: c.onHero,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.5,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Halftone(color: c.onHero.withValues(alpha: 0.12)),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              context.gutter + Space.xs,
+              top + (short ? Space.md : Space.xl),
+              context.gutter + Space.xs,
+              Space.xl + (short ? Space.md : Space.xl),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LogoDrop(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(logo * 0.2),
+                      border: Border.all(color: c.tileBorder, width: 2),
+                      boxShadow: [
+                        BoxShadow(color: c.shadow, offset: const Offset(3, 4)),
+                      ],
+                    ),
+                    child: Lucky7Logo(size: logo),
+                  ),
+                ),
+                SizedBox(height: short ? Space.xs : Space.md),
+                _Entrance(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Semantics(
+                        header: true,
+                        label: l10n.appName,
+                        excludeSemantics: true,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            l10n.appName,
+                            style: context.text.displaySmall?.copyWith(
+                              color: c.onHero,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.5,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      const SizedBox(height: Space.xxs),
+                      DashedRoute(color: c.onHero, width: 64, height: 3),
+                      const SizedBox(height: Space.xs),
+                      Text(
+                        l10n.loginTagline,
+                        style: context.text.titleMedium?.copyWith(
+                          color: c.onHeroMuted,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ],
                   ),
-                  // Decorative AIESEC-green accent (no text on it).
-                  Container(
-                    width: Space.sm,
-                    height: Space.sm,
-                    margin: const EdgeInsets.only(
-                      left: Space.xxs,
-                      bottom: Space.sm,
-                    ),
-                    decoration: BoxDecoration(
-                      color: c.accent,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-            const SizedBox(height: Space.xs),
-            Text(
-              l10n.loginTagline,
-              style: context.text.titleMedium?.copyWith(
-                color: c.onHeroMuted,
-                fontWeight: FontWeight.w400,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

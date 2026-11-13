@@ -173,6 +173,8 @@ export async function runDemoSeed(
       role: fmPublic.role,
     },
     ip: null,
+    // The demo history is what the VP already approved (V17): it applies directly.
+    approvedById: vpUser.id,
   };
 
   // ── Semester

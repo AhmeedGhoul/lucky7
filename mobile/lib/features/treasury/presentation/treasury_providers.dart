@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/refresh/refresh_all.dart';
+
 import '../../../core/api/paginated.dart';
 import '../data/treasury_api.dart';
 import '../domain/treasury.dart';
@@ -60,20 +62,28 @@ ledgerProvider(LedgerKey key) => _ledgerProviders.putIfAbsent(
   ),
 );
 
+/// V14: the treasury activity log.
+final treasuryActivityProvider = paginatedProvider<Movement>(
+  (ref, next) => ref.read(treasuryApiProvider).activity(cursor: next),
+);
+
 final reconciliationListProvider = paginatedProvider<Reconciliation>(
   (ref, next) => ref.read(treasuryApiProvider).reconciliations(cursor: next),
 );
 
 /// After any write: every treasury number may have changed.
-void refreshTreasury(WidgetRef ref) {
-  ref.invalidate(treasuryBalancesProvider);
-  ref.invalidate(memberPositionsProvider);
-  ref.invalidate(memberBalancesProvider);
-  ref.invalidate(locationSummaryProvider);
-  ref.invalidate(movementProvider);
-  ref.invalidate(reconciliationProvider);
-  ref.invalidate(reconciliationListProvider);
+void refreshTreasury(WidgetRef ref) => refreshAll(ref);
+
+void invalidateTreasury(Invalidate invalidate) {
+  invalidate(treasuryBalancesProvider);
+  invalidate(memberPositionsProvider);
+  invalidate(memberBalancesProvider);
+  invalidate(locationSummaryProvider);
+  invalidate(movementProvider);
+  invalidate(reconciliationProvider);
+  invalidate(reconciliationListProvider);
+  invalidate(treasuryActivityProvider);
   for (final p in _ledgerProviders.values) {
-    ref.invalidate(p);
+    invalidate(p);
   }
 }

@@ -33,7 +33,7 @@ describe('Dashboard (e2e)', () => {
   let fm: TestUser;
 
   const http = () => request(app.getHttpServer());
-  const dashboard = async (user: TestUser = fm) =>
+  const dashboard = async (user: TestUser = vp) =>
     (await http().get('/dashboard').set(user.auth).expect(200))
       .body as Dashboard;
   const book = async (body: Body) => {
@@ -43,7 +43,7 @@ describe('Dashboard (e2e)', () => {
     return (
       await http()
         .post('/transactions')
-        .set(fm.auth)
+        .set(vp.auth)
         .send({ paymentSource: 'BANK_1', ...people, ...body })
         .expect(201)
     ).body as { id: string };
@@ -62,7 +62,7 @@ describe('Dashboard (e2e)', () => {
     vp = await data.user(Role.VP_FINANCE);
     fm = await data.user(Role.FINANCE_MANAGER);
     for (const l of ['BANK_1', 'BANK_2', 'PETTY_CASH'] as const)
-      await data.fund(fm, l);
+      await data.fund(vp, l);
   });
 
   afterAll(async () => {

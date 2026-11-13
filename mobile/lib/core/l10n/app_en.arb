@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appName": "FinBardo",
+  "appName": "Lucky7",
   "tabDashboard": "Home",
   "tabTransactions": "Transactions",
   "tabTreasury": "Treasury",
@@ -8,7 +8,7 @@
   "tabOperations": "Operations",
   "loginTitle": "Welcome back",
   "loginSubtitle": "Sign in to manage your LC finances",
-  "loginTagline": "Clear, honest money for your LC.",
+  "loginTagline": "Count it before you play it.",
   "emailLabel": "Email",
   "passwordLabel": "Password",
   "showPassword": "Show password",
@@ -21,16 +21,9 @@
   "errorEmailRequired": "Enter your email",
   "errorEmailInvalid": "Enter a valid email address",
   "errorPasswordRequired": "Enter your password",
-  "signedInAs": "Signed in as {name}",
-  "@signedInAs": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "roleVpFinance": "VP Finance",
   "roleFinanceManager": "Finance Manager",
+  "roleViewer": "Viewer",
   "errNetwork": "Can't reach the server. Check your connection and try again.",
   "errTimeout": "The server took too long to answer. Try again.",
   "errUnauthorized": "Invalid email or password.",
@@ -50,8 +43,75 @@
   "emptyListTitle": "Nothing here yet",
   "emptyListBody": "Items you add will appear here.",
   "errorTitle": "Couldn't load this",
-  "moreUsers": "Users (VP only)",
-  "moreDesignSystem": "Design system",
+  "moreUsers": "Users",
+  "apprTitle": "Approvals",
+  "apprMine": "My approval requests",
+  "apprWaiting": "Waiting",
+  "apprDecided": "Decided",
+  "apprNoneWaiting": "Nothing waits for approval",
+  "apprNoneDecided": "No decision yet",
+  "apprStatusWaiting": "Waiting for VP Finance",
+  "apprStatusApproved": "Approved",
+  "apprStatusRejected": "Rejected",
+  "apprStatusCancelled": "Cancelled",
+  "apprAskedBy": "Asked by {name} · {when}",
+  "@apprAskedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "apprNote": "VP Finance: {note}",
+  "@apprNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "apprApprove": "Approve",
+  "apprReject": "Reject",
+  "apprRejectTitle": "Reject this change?",
+  "apprRejectBody": "Nothing is applied. The Finance Manager sees your note.",
+  "apprRejectNote": "Why? The Finance Manager will see it",
+  "apprCancel": "Cancel my request",
+  "apprDoneApproved": "Approved and applied",
+  "apprDoneRejected": "Rejected",
+  "apprDoneCancelled": "Request cancelled",
+  "apprWaitingBanner": "Waiting for VP Finance",
+  "apprSent": "Sent to VP Finance for approval. Nothing changes until it is approved.",
+  "apprHomeCard": "{count, plural, =1{1 change waits for your approval} other{{count} changes wait for your approval}}",
+  "@apprHomeCard": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "usersIntro": "Who can use Lucky7 and what they may do. Accounts are never deleted: turn access off instead.",
+  "usersAdd": "Add user",
+  "usersEdit": "Edit user",
+  "usersSaved": "User saved",
+  "usersEmail": "Sign-in email",
+  "usersEmailInvalid": "Enter a valid email",
+  "usersPassword": "First password",
+  "usersPasswordHelp": "At least 12 characters. Give it to the person privately.",
+  "usersPasswordShort": "At least 12 characters",
+  "usersRole": "Role",
+  "usersRoleVpShort": "VP",
+  "usersRoleFmShort": "Manager",
+  "usersRoleViewerShort": "Viewer",
+  "usersRoleVpHelp": "VP Finance: sees and does everything, manages users and approves the managers' changes.",
+  "usersRoleFmHelp": "Finance Manager: records everything; what moves money waits for VP Finance's approval.",
+  "usersRoleViewerHelp": "Viewer: sees everything, changes nothing.",
+  "usersSelfNote": "This is your own account: your role and access can't be changed here.",
+  "usersActive": "Can sign in",
+  "usersActiveHelp": "Turn off to block this account. Its history stays.",
+  "usersInactive": "No access",
   "moreVersion": "Version {version}",
   "@moreVersion": {
     "placeholders": {
@@ -70,7 +130,6 @@
       }
     }
   },
-  "pressBackAgainToExit": "Press back again to exit",
   "statusDraft": "Draft",
   "statusPending": "Pending",
   "statusDone": "Done",
@@ -111,7 +170,6 @@
   "errorAmountRequired": "Enter an amount",
   "errorAmountInvalid": "Enter an amount with at most 3 decimals",
   "errorAmountPositive": "The amount must be more than 0",
-  "savedSuccess": "Saved",
   "personTypeMember": "LC member",
   "personTypeOther": "Other person",
   "snackSuccess": "Success",
@@ -140,7 +198,6 @@
   "srcCash": "Cash",
   "txOptional": "Optional",
   "srcCollectedByMember": "Collected by a member",
-  "srcRefundFromMemberHeld": "From money a member holds",
   "srcPersonalFunds": "Paid personally by a member",
   "srcMemberHeld": "From money a member holds",
   "srcMemberAdvance": "From a member's advance",
@@ -151,13 +208,12 @@
   "txPaidBy": "Paid by member",
   "txMemberRefundedFrom": "Member who paid the refund",
   "txPersonRequired": "Choose a person",
-  "txMemberRequired": "Choose the member",
   "txSourceRequired": "Choose a payment source",
   "txDoneNeeds": "A Done record needs every field below; save it as Draft or Pending to finish later.",
   "txStatus": "Status",
   "txResponsible": "Responsible user",
   "txResponsibleLocked": "Only VP Finance can change this",
-  "txDescription": "Description (optional)",
+  "txDescription": "Description",
   "txProof": "Receipt / proof",
   "txProofComingSoon": "Uploads are coming soon",
   "txNotEditable": "This record can't be edited",
@@ -195,27 +251,10 @@
   "filterProofNo": "Without proof",
   "filterResponsibleMe": "Me",
   "search": "Search by person or description",
-  "sortBy": "Sort",
-  "sortDateNewest": "Date (newest first)",
-  "sortDateOldest": "Date (oldest first)",
-  "sortAmountHigh": "Amount (highest first)",
-  "sortAmountLow": "Amount (lowest first)",
-  "dayIncome": "In {amount}",
-  "@dayIncome": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "dayExpense": "Out {amount}",
-  "@dayExpense": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
+  "sortDateNewest": "Newest first",
+  "sortDateOldest": "Oldest first",
+  "sortAmountHigh": "Highest amount first",
+  "sortAmountLow": "Lowest amount first",
   "dayNet": "Net {amount}",
   "@dayNet": {
     "placeholders": {
@@ -232,14 +271,22 @@
   "txEmptyHint": "Add one with the + button, or change the dates.",
   "txSummaryIn": "In",
   "txSummaryOut": "Out",
+  "txSummaryPending": "Pending, not counted yet: {income} in, {expense} out",
+  "@txSummaryPending": {
+    "placeholders": {
+      "income": {
+        "type": "String"
+      },
+      "expense": {
+        "type": "String"
+      }
+    }
+  },
   "txSummaryNet": "Net",
-  "txSummaryDoneOnly": "Done only",
   "txEmptyBody": "Nothing for these filters. Change the dates or add a transaction.",
   "txDetails": "Details",
-  "txMoneyImpact": "Money impact",
   "txMoneyImpactNone": "No money moves until it is Done.",
   "txHistory": "History",
-  "txJournal": "Journal entries",
   "txMarkDone": "Mark as Done",
   "txMarkDoneTitle": "Mark as Done?",
   "txMarkDoneBody": "This records the money movement and can't be edited afterwards:\n{impact}",
@@ -302,20 +349,6 @@
       }
     }
   },
-  "auditBy": "{action} by {name} · {when}",
-  "@auditBy": {
-    "placeholders": {
-      "action": {
-        "type": "String"
-      },
-      "name": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
   "txTitle": "{type} · {account}",
   "@txTitle": {
     "placeholders": {
@@ -355,17 +388,6 @@
     }
   },
   "flowRefundNote": "Money going out of the LC",
-  "flowPaidPersonally": "{from} paid {to}",
-  "@flowPaidPersonally": {
-    "placeholders": {
-      "from": {
-        "type": "String"
-      },
-      "to": {
-        "type": "String"
-      }
-    }
-  },
   "semIncomeToLocation": "{from} paid {amount} into {to}",
   "@semIncomeToLocation": {
     "placeholders": {
@@ -487,12 +509,11 @@
   "txReasonMissing": "No reason recorded",
   "txReversedHint": "Its money impact was cancelled by a reversal entry.",
   "txAccounting": "Accounting details",
-  "txAccountingHint": "Journal entries, for advanced users",
+  "txAccountingHint": "Accounting detail",
   "txDebit": "Debit",
   "txCredit": "Credit",
   "txReversalEntry": "Reversal entry",
   "txNote": "Note",
-  "txProofAttached": "Attached",
   "txBalanceEffect": "Effect on balances: {impact}",
   "@txBalanceEffect": {
     "placeholders": {
@@ -595,9 +616,23 @@
       }
     }
   },
+  "trActivity": "Activity",
+  "trActivityEmpty": "No treasury operation yet",
+  "trActivityEmptyBody": "Deposits, withdrawals, transfers, handovers and reimbursements appear here, newest first.",
+  "trActivityBy": "{date} · by {name}",
+  "@trActivityBy": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "trActions": "Operations",
   "trEmptyTitle": "Nothing recorded yet",
-  "trEmptyBody": "All three locations are at zero. VP Finance starts by setting each opening balance (open a location).",
+  "trEmptyBody": "All three places are at zero. VP Finance starts by opening each one and setting its opening balance.",
   "trPeopleTitle": "Held by people — not in treasury",
   "trPeopleExplain": "These balances are tracked per person and are never added to the treasury total.",
   "trHeldTitle": "Money held by members",
@@ -607,7 +642,7 @@
   "trOwedExplain": "Expenses members paid with their own money that the LC has not reimbursed yet.",
   "trAdvancesExplain": "LC money given to members before they spend it, not yet settled.",
   "trNobody": "Nobody right now.",
-  "trSuspenseTitle": "Treasury corrections (suspense)",
+  "trSuspenseTitle": "Treasury corrections",
   "trSuspenseBody": "Corrections recorded with a reason but not explained by a transaction yet. Find the cause, then record the real transaction and reverse the correction.",
   "trLoansTitle": "Loans payable",
   "trLoansBody": "Money borrowed by the LC and not repaid yet. It is not income.",
@@ -632,8 +667,8 @@
   "opReconcile": "Reconcile",
   "mvLoanReceived": "Loan received",
   "mvLoanRepaid": "Loan repaid",
-  "mvCorrectionIn": "Correction (in)",
-  "mvCorrectionOut": "Correction (out)",
+  "mvCorrectionIn": "Correction in",
+  "mvCorrectionOut": "Correction out",
   "natureTransfer": "Transfer between LC locations",
   "natureLoan": "Loan received",
   "natureLoanRepayment": "Loan repayment",
@@ -641,7 +676,7 @@
   "natureTransferHelp": "Moving LC money from one location to another.",
   "natureLoanHelp": "Someone lends money to the LC. It is not income.",
   "natureLoanRepaymentHelp": "The LC repays a loan. It is not an expense.",
-  "natureCorrectionHelp": "An unexplained difference. Needs a reason; kept in suspense until explained.",
+  "natureCorrectionHelp": "A difference nobody can explain yet. It needs a reason and stays apart until it is explained.",
   "flowSuspense": "Treasury corrections",
   "flowOpeningEquity": "Opening balance",
   "flowTransfer": "{amount} moves from {from} to {to}.",
@@ -891,6 +926,19 @@
   "opLocationRequired": "Choose a location",
   "opCounterFrom": "Coming from",
   "opCounterTo": "Going to",
+  "opCashDepositHelp": "Cash taken from Petty Cash and put into this bank account. No income, no P&L effect.",
+  "opCashWithdrawalHelp": "Cash taken out of this bank account into Petty Cash. No expense, no P&L effect.",
+  "opMoreThanBalance": "{location} only has {amount}",
+  "@opMoreThanBalance": {
+    "placeholders": {
+      "location": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "opNature": "What is it?",
   "opNatureRequired": "Choose what it is",
   "opReason": "Reason",
@@ -919,7 +967,7 @@
       }
     }
   },
-  "opMoreThanHeld": "At most {amount} (what the member holds)",
+  "opMoreThanHeld": "At most {amount}: what the member holds",
   "@opMoreThanHeld": {
     "placeholders": {
       "amount": {
@@ -927,7 +975,7 @@
       }
     }
   },
-  "opMoreThanAdvance": "At most {amount} (the open advance)",
+  "opMoreThanAdvance": "At most {amount}: the open advance",
   "@opMoreThanAdvance": {
     "placeholders": {
       "amount": {
@@ -964,7 +1012,7 @@
   "srcReversal": "Reversal",
   "openingIsSet": "Opening balance is set.",
   "openingNotSet": "No opening balance yet",
-  "openingVpNote": "Enter the balance this location had when FinBardo started. It can be set once.",
+  "openingVpNote": "Enter the balance this location had when Lucky7 started. It can be set once.",
   "openingSet": "Set opening balance",
   "openingFmNote": "Only VP Finance can set the opening balance. Ask them to set it before reconciling.",
   "mvTitle": "Movement",
@@ -1009,7 +1057,7 @@
     }
   },
   "reimbAmount": "Amount to reimburse",
-  "reimbMoreThanOwed": "At most {amount} (still owed)",
+  "reimbMoreThanOwed": "At most {amount}: what is still owed",
   "@reimbMoreThanOwed": {
     "placeholders": {
       "amount": {
@@ -1017,6 +1065,8 @@
       }
     }
   },
+  "reimbPayNow": "Amount you pay now",
+  "reimbPayNowHelp": "Pay part or all of it: the amount is split over the expenses below, oldest first. You can still change each line.",
   "reimbTotal": "Total",
   "recListTitle": "Reconciliations",
   "recNew": "New check",
@@ -1025,7 +1075,7 @@
   "recEmptyBody": "Compare a bank statement or a cash count with the book.",
   "recIntro": "Compare the book with a bank statement or a physical cash count. A difference is never written off silently: it stays under investigation until VP Finance decides.",
   "recLocation": "Location",
-  "recExpected": "Expected (book)",
+  "recExpected": "Expected in the books",
   "recCounted": "Counted / statement",
   "recCountedCash": "Counted cash",
   "recCountedStatement": "Statement balance",
@@ -1044,7 +1094,7 @@
       }
     }
   },
-  "recShortageBankBody": "Saved as under investigation. Nothing is posted until VP Finance decides.",
+  "recShortageBankBody": "Saved as under investigation. Nothing changes until VP Finance decides.",
   "recShortageCashBody": "Saved as under investigation. If VP Finance confirms it, a {amount} Cash Shortage / Theft loss is posted and Petty Cash goes down by {amount}.",
   "@recShortageCashBody": {
     "placeholders": {
@@ -1092,7 +1142,7 @@
   },
   "recConfirmAction": "Confirm shortage",
   "recResolveTitle": "Close with no loss?",
-  "recResolveBody": "The difference was explained. Nothing is posted.",
+  "recResolveBody": "The difference was explained. Nothing changes.",
   "recResolveAction": "Resolve, no loss",
   "recDecided": "Decision saved",
   "trPeopleCount": "{count, plural, =0{Nobody} =1{1 person} other{{count} people}}",
@@ -1150,9 +1200,9 @@
   "personName": "Full name",
   "personNameRequired": "Enter a name",
   "personType": "Type",
-  "personEmail": "Email (optional)",
+  "personEmail": "Email",
   "personEmailInvalid": "Enter a valid email",
-  "personPhone": "Phone (optional)",
+  "personPhone": "Phone",
   "personSave": "Save",
   "personSaved": "Person saved",
   "personContactNone": "No contact details",
@@ -1179,9 +1229,8 @@
   "stmtReversal": "Reversal",
   "stmtNewTransaction": "New transaction",
   "stmtActions": "Quick actions",
-  "stmtReadOnly": "Balances are computed from posted records and can't be edited by hand.",
+  "stmtReadOnly": "Balances come from the recorded money and can’t be edited by hand.",
   "pnlTitle": "P&L report",
-  "pnlPeriod": "Period",
   "pnlPeriodMonth": "Month",
   "pnlPeriodSemester": "Semester",
   "pnlPeriodYear": "Year",
@@ -1191,7 +1240,6 @@
   "pnlPrevious": "Previous",
   "pnlNext": "Next",
   "pnlNoSemesters": "No semesters set up yet",
-  "pnlPickRange": "Pick dates",
   "pnlGrossRevenue": "Gross revenue",
   "pnlContraRevenue": "Refunds & discounts",
   "pnlContraExplain": "Money given back to customers. It is subtracted from gross revenue.",
@@ -1206,29 +1254,26 @@
   "pnlOverhead": "Overhead",
   "pnlAffiliation": "Affiliation fees",
   "pnlLosses": "Losses",
-  "pnlEmptyTitle": "Nothing posted in this period",
+  "pnlEmptyTitle": "Nothing recorded in this period",
   "pnlEmptyBody": "Only Done income and expenses appear here.",
   "pnlExcludedTitle": "What is not counted",
-  "pnlExcludedBody": "Only money that really came in or went out (Done records) is counted. Drafts, Pending reminders, transfers between Bank 1, Bank 2 and Petty Cash, handovers, reimbursements, advances not yet spent and obligations that are not paid yet are left out. Bank and cash balances are on the Treasury tab.",
+  "pnlExcludedBody": "Only money that really came in or went out is counted. Drafts, reminders, moves between Bank 1, Bank 2 and Petty Cash, handovers, reimbursements and amounts not paid yet are left out.",
   "pnlAccountTotal": "Total for the period",
-  "pnlNoEntries": "No posted entries in this period",
+  "pnlNoEntries": "Nothing recorded in this period",
   "pnlReversal": "Reversal",
   "pnlSourceTransaction": "Transaction",
   "pnlSourceMovement": "Treasury movement",
   "pnlSourceReconciliation": "Reconciliation",
   "dashHello": "Hello, {name}",
-  "dashTreasury": "Treasury",
   "dashTreasuryTotal": "Total in bank and cash",
-  "dashMembersTitle": "With members (not in the total)",
+  "dashMembersTitle": "With members",
   "dashHeldByMembers": "Held by members",
   "dashOwedToMembers": "Owed to members",
   "dashThisMonth": "This month · {month}",
   "dashIncome": "Income",
   "dashExpenses": "Expenses",
-  "dashNet": "Net",
   "dashTrend": "Net result, last 6 months",
   "dashTrendSemantics": "Net result by month: {values}",
-  "dashOpenPnl": "Open P&L",
   "dashAttention": "Needs attention",
   "dashAllClear": "Nothing needs attention",
   "dashAttnHeld": "{count, plural, =1{1 member holds LC money} other{{count} members hold LC money}}",
@@ -1240,12 +1285,6 @@
   "dashNewTransaction": "New transaction",
   "dashTransfer": "Transfer",
   "dashReconcile": "Reconcile",
-  "dashComingSoonTitle": "Coming soon",
-  "dashModNc": "National Committee",
-  "dashModBudget": "Semester budget",
-  "dashModScenarios": "Event scenarios",
-  "dashModForecast": "Cash-flow forecast",
-  "dashComingSoonBadge": "Coming soon",
   "morePnl": "P&L report",
   "@dashHello": {
     "placeholders": {
@@ -1336,13 +1375,41 @@
   "opsStatusUnpaid": "Unpaid",
   "opsStatusPartial": "Partial",
   "opsStatusPaid": "Paid",
+  "opsStatusReapproved": "Re-approved",
+  "dashPayNc": "Pay DM",
+  "dashAddTodo": "Add To-Do",
+  "dashOperations": "Operations",
+  "dashStatistics": "Statistics",
+  "opsReapprovedMark": "Re-approved exchange participant",
+  "opsReapprovedTitle": "Re-approved",
+  "opsReapprovedConfirm": "This participant was re-approved. They owe nothing and this APD is not counted in the DM amount.",
+  "opsReapprovedBody": "Owes nothing. Not counted in the DM amount.",
+  "opsReapprovedBy": "Marked by {name} on {date}",
+  "@opsReapprovedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "opsReportedToNc": "Reported to the DM?",
+  "opsNotReportedTitle": "Not reported yet",
+  "opsNotReportedBody": "You will get a notification until you answer Yes.",
+  "opsReapprovedUndo": "Undo re-approved",
+  "opsReapprovedUndoTitle": "Undo re-approved?",
+  "opsReapprovedUndoConfirm": "The amount due goes back to what it was, and this APD counts again in the DM amount.",
+  "opsReapprovedSaved": "Saved",
+  "opsRecordDisabledReapproved": "Re-approved: nothing to collect.",
   "opsMethodBank1": "Bank 1",
   "opsMethodBank2": "Bank 2",
   "opsMethodCash": "Cash",
   "opsPettyCash": "Petty Cash",
   "opsReviewUnknownProgramme": "GIS sent a programme the app does not know.",
   "opsReviewUnknownDuration": "GIS sent a duration the app does not know.",
-  "opsReviewStatusRegressed": "The GIS status went back (for example from approved to an earlier step).",
+  "opsReviewStatusRegressed": "The GIS status went back to an earlier step, for example from approved to accepted.",
   "opsReviewFeeToBeSet": "There is no fee for this category yet: VP Finance sets the amount due.",
   "opsNeedsReview": "Needs review",
   "opsSearch": "Search by name",
@@ -1356,6 +1423,30 @@
   "opsFilterDuration": "Duration",
   "opsFilterStatus": "Payment status",
   "opsFilterNeedsReview": "Needs review only",
+  "opsFilterMonth": "Month",
+  "opsThisMonth": "This month",
+  "opsLastMonth": "Last month",
+  "opsAllMonths": "All months",
+  "opsPrevMonth": "Previous month",
+  "opsNextMonth": "Next month",
+  "opsProgrammeOther": "Other",
+  "opsMonthLoading": "Loading {month} from AIESEC GIS…",
+  "@opsMonthLoading": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "opsMonthLoadFailed": "{month} could not be loaded from AIESEC GIS. You see what was already loaded.",
+  "@opsMonthLoadFailed": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "opsMonthNote": "Approved for OGX, realized for ICX, in this month",
   "opsSyncNow": "Sync now",
   "opsSyncDone": "Sync finished",
   "opsSyncNever": "Never synced with AIESEC GIS yet",
@@ -1395,7 +1486,7 @@
   "opsSetAmountDue": "Set amount due",
   "opsCorrectAmountDue": "Correct amount due",
   "opsSetAmountDueBody": "Only VP Finance can change it. The reason is kept in the audit log.",
-  "opsAmountBelowPaid": "Cannot be less than what was already paid ({paid})",
+  "opsAmountBelowPaid": "At least {paid}: already paid",
   "@opsAmountBelowPaid": {
     "placeholders": {
       "paid": {
@@ -1414,7 +1505,7 @@
       }
     }
   },
-  "opsAmountTooHigh": "More than what is still to pay ({amount})",
+  "opsAmountTooHigh": "At most {amount}: still to pay",
   "@opsAmountTooHigh": {
     "placeholders": {
       "amount": {
@@ -1426,7 +1517,14 @@
   "opsRecordDisabledFm": "The amount due is not set yet. VP Finance has to set it before payments can be recorded.",
   "opsRecordDisabledPaid": "Fully paid: nothing left to collect.",
   "opsMethod": "Paid into",
-  "opsCollectedBy": "Collected by (optional)",
+  "opsMethodHelp": "Bank 1 or Bank 2: a bank transfer, or virement. Cash: paid in cash.",
+  "opsPaymentDescription": "Description",
+  "opsPaymentDescriptionHint": "Anything useful, e.g. first instalment",
+  "opsContractHolder": "Contract kept by",
+  "opsContractHolderNone": "Nobody chosen",
+  "opsContractHolderPick": "Who keeps the contract?",
+  "opsContractHolderClear": "Remove person",
+  "opsCollectedBy": "Collected by",
   "opsCollectedByHelp": "The LC member who holds this cash. Leave empty if it went straight into Petty Cash.",
   "opsCollectedByNone": "Nobody: straight into Petty Cash",
   "opsCollectedByClear": "Remove member",
@@ -1529,6 +1627,12 @@
   "opsRealized": "Realized",
   "opsSlot": "Dates",
   "opsApplicationId": "Application ID",
+  "opsApplicantId": "Applicant ID",
+  "opsOpportunityId": "Opportunity ID",
+  "opsCreatedAt": "Application created",
+  "opsSlotStart": "Slot start",
+  "opsExperienceEnd": "Experience ends",
+  "opsOpenPnl": "See in the P&L",
   "opsOpenPerson": "Open person profile",
   "opsBadge": "Operations",
   "opsTxRowTitle": "Exchange payment: {participant}",
@@ -1579,7 +1683,6 @@
     }
   },
   "attOpenFailed": "Couldn't open the file. Try again.",
-  "attPdf": "PDF",
   "attProofCount": "{count, plural, =0{Proof} other{Proof ({count})}}",
   "@attProofCount": {
     "placeholders": {
@@ -1589,7 +1692,7 @@
     }
   },
   "attPaymentProofTitle": "Payment proof",
-  "attPaymentProofMessage": "Payments are posted, so proof can be added but never removed.",
+  "attPaymentProofMessage": "Payments are final, so proof can be added but never removed.",
   "attClose": "Close",
   "attOpen": "Open {name}",
   "@attOpen": {
@@ -1600,7 +1703,7 @@
     }
   },
   "serverAddressTitle": "Server address",
-  "serverAddressHelp": "Test builds only. Enter the address of the computer running FinBardo, on the same Wi-Fi as this phone.",
+  "serverAddressHelp": "Test builds only. Enter the address of the computer running Lucky7, on the same Wi-Fi as this phone.",
   "serverAddressLabel": "Address",
   "serverAddressHint": "e.g. http://192.168.1.20:3000",
   "serverAddressInvalid": "Enter an address like http://192.168.1.20:3000",
@@ -1620,5 +1723,329 @@
   },
   "serverAddressNotSet": "Server: not set",
   "serverAddressChange": "Change",
-  "serverAddressRequired": "Set the server address first (tap Change below)."
+  "serverAddressRequired": "Set the server address first: tap Change below.",
+  "ncTitle": "DM",
+  "ncYearPrevious": "Previous year",
+  "ncYearNext": "Next year",
+  "ncHelp": "Each month the LC owes the DM 798.180 TND plus a fee for every outgoing APD and every incoming realization counted from GIS. Only a payment is an expense.",
+  "ncNoMonths": "No month to show for {year}.",
+  "@ncNoMonths": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "ncOwedIn": "Owed in {year}",
+  "@ncOwedIn": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "ncPaid": "Paid",
+  "ncLeft": "Left to pay",
+  "ncDue": "Amount due",
+  "ncPayBy": "Pay by {date}",
+  "@ncPayBy": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ncPayByLabel": "Pay by",
+  "ncPaidOn": "Paid on {dates}",
+  "@ncPaidOn": {
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "ncLate": "Late",
+  "ncStatusNotCalculated": "Not calculated",
+  "ncStatusUnpaid": "Not paid",
+  "ncStatusPartial": "Paid in part",
+  "ncStatusPaid": "Paid",
+  "ncLineFixed": "Fixed payment",
+  "ncChangePayBy": "Change the pay-by date",
+  "ncPayByChanged": "Pay-by date changed",
+  "ncChanged": "GIS counts changed since this month was calculated. Recalculate to update the amount.",
+  "ncUnpriced": "{count, plural, =1{1 participant could not be counted (no programme or no duration). Check it in Operations.} other{{count} participants could not be counted (no programme or no duration). Check them in Operations.}}",
+  "@ncUnpriced": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ncHowTitle": "How it was calculated",
+  "ncHowTitleLive": "Estimate from GIS",
+  "ncCalculatedBy": "Calculated by {name}",
+  "@ncCalculatedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ncCalculate": "Calculate from GIS",
+  "ncRecalculate": "Recalculate from GIS",
+  "ncCalculated": "Month calculated",
+  "ncPaymentsTitle": "Payments",
+  "ncNoPayments": "No payment yet.",
+  "ncReverseTitle": "Reverse this payment?",
+  "ncReverseBody": "The expense and the money leaving the bank are cancelled with a reversal. The payment stays in the history.",
+  "ncReverse": "Reverse",
+  "ncReversed": "Payment reversed",
+  "ncReversedLabel": "Reversed: {reason}",
+  "@ncReversedLabel": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "ncRecordPayment": "Record payment",
+  "ncPaymentSaved": "Payment recorded",
+  "ncPayHelp": "{amount} left for this month. A part payment pays the fixed amount first.",
+  "@ncPayHelp": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ncPayFrom": "Paid from",
+  "todoTitle": "To-Do",
+  "todoAdd": "New item",
+  "todoEdit": "Edit item",
+  "todoMine": "Mine",
+  "todoEveryone": "Everyone",
+  "todoEmptyTitle": "Nothing to do",
+  "todoEmptyBody": "Write down a purchase to make, money to collect or anything to remember.",
+  "todoLate": "Late",
+  "todoToday": "Today",
+  "todoUpcoming": "Coming up",
+  "todoNoDate": "No date",
+  "todoShowDone": "{count, plural, =1{Show 1 done item} other{Show {count} done items}}",
+  "@todoShowDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todoHideDone": "Hide done items",
+  "todoDue": "Due {date}",
+  "@todoDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "todoPriorityLow": "Low",
+  "todoPriorityMedium": "Medium",
+  "todoPriorityHigh": "High",
+  "todoStatusTodo": "To do",
+  "todoStatusInProgress": "In progress",
+  "todoStatusDone": "Done",
+  "todoSaved": "Saved",
+  "todoDeleted": "Deleted",
+  "todoDelete": "Delete",
+  "todoNoMoneyHelp": "A reminder only: no money is recorded. When it happens, record a transaction.",
+  "todoFieldTitle": "What to do",
+  "todoFieldTitleHint": "e.g. Collect 250 TND from Sami",
+  "todoTitleRequired": "Write what to do",
+  "todoFieldDescription": "Details",
+  "todoFieldDue": "Due date",
+  "todoFieldPriority": "Priority",
+  "todoFieldStatus": "Status",
+  "todoFieldAmount": "Expected amount",
+  "todoFieldAmountHelp": "An estimate to remember. It is not recorded anywhere.",
+  "todoFieldPerson": "Person",
+  "todoFieldPersonHelp": "Who it is about, e.g. who to collect money from.",
+  "todoNoPerson": "Nobody",
+  "todoFieldResponsible": "Responsible",
+  "notifTitle": "Notifications",
+  "notifEmptyTitle": "All good",
+  "notifEmptyBody": "Nothing needs your attention right now.",
+  "statsTitle": "Statistics",
+  "statsMonths": "{count} months",
+  "@statsMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statsIncomeVsExpenses": "Income and expenses by month",
+  "statsIncome": "Income",
+  "statsExpenses": "Expenses",
+  "statsNet": "Net result",
+  "statsAverages": "Monthly average",
+  "statsBest": "Best month",
+  "statsWorst": "Weakest month",
+  "statsApdsTitle": "APDs and realizations by month",
+  "statsApdsRealizations": "{apds} APD · {realizations} realized",
+  "@statsApdsRealizations": {
+    "placeholders": {
+      "apds": {
+        "type": "int"
+      },
+      "realizations": {
+        "type": "int"
+      }
+    }
+  },
+  "statsTopExpenses": "Where the money goes",
+  "statsTopIncome": "Where the money comes from",
+  "statsCollection": "Exchange money collected",
+  "statsCollected": "{collected} of {expected} · {rate}%",
+  "@statsCollected": {
+    "placeholders": {
+      "collected": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "statsNothing": "Nothing in this period.",
+  "statsNc": "DM {year}",
+  "@statsNc": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "statsChartSemantics": "Income and expenses by month: {months}",
+  "@statsChartSemantics": {
+    "placeholders": {
+      "months": {
+        "type": "String"
+      }
+    }
+  },
+  "dashTodoNone": "Nothing to do. Add a reminder.",
+  "dashTodoOpen": "{open} open · {overdue} late · {today} today",
+  "@dashTodoOpen": {
+    "placeholders": {
+      "open": {
+        "type": "int"
+      },
+      "overdue": {
+        "type": "int"
+      },
+      "today": {
+        "type": "int"
+      }
+    }
+  },
+  "dashNcNothing": "Nothing left to pay",
+  "dashNcLeft": "{amount} left to pay",
+  "@dashNcLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dashStatsHint": "Trends, averages and where the money goes",
+  "exportTitle": "Export data",
+  "exportMenuHint": "An Excel file by email, for any period",
+  "exportIntro": "Pick a period, what to include and any filters. Lucky7 builds an Excel file and opens your mail app with the file attached.",
+  "exportPeriod": "Period",
+  "exportThisMonth": "This month",
+  "exportLastMonth": "Last month",
+  "exportThisYear": "This year",
+  "exportLastYear": "Last year",
+  "exportCustom": "Choose dates",
+  "exportFrom": "From {date}",
+  "@exportFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "exportTo": "To {date}",
+  "@exportTo": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "exportWhat": "What to include",
+  "exportEverything": "Everything",
+  "exportEverythingHelp": "Every section, one sheet each, with a summary first.",
+  "exportSecSummary": "Summary",
+  "exportSecTransactions": "Transactions",
+  "exportSecJournal": "Journal lines",
+  "exportSecPnl": "P&L",
+  "exportSecTreasury": "Treasury operations",
+  "exportSecPeople": "People and balances",
+  "exportSecExchange": "Exchange and payments",
+  "exportSecDm": "DM months and payments",
+  "exportSecTodos": "To-Do",
+  "exportSecAccounts": "Chart of Accounts",
+  "exportFilters": "Filters",
+  "exportFiltersOn": "{count, plural, =1{Filters · 1 on} other{Filters · {count} on}}",
+  "@exportFiltersOn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportType": "Type",
+  "exportIncome": "Income",
+  "exportExpense": "Expense",
+  "exportStatus": "Status",
+  "exportDone": "Done",
+  "exportPending": "Pending",
+  "exportDraft": "Draft",
+  "exportReversed": "Reversed",
+  "exportPlace": "Bank or cash",
+  "exportBank1": "Bank 1",
+  "exportBank2": "Bank 2",
+  "exportPettyCash": "Petty Cash",
+  "exportDirection": "Exchange",
+  "exportAll": "All",
+  "exportAccount": "Account",
+  "exportAllAccounts": "All accounts",
+  "exportPerson": "Person",
+  "exportAllPeople": "Everyone",
+  "exportSend": "Export and send by email",
+  "exportSendHelp": "Choose Gmail or any mail app, then the person to send it to.",
+  "exportReady": "Excel file ready",
+  "exportMailSubject": "Lucky7 export, {from} to {to}",
+  "@exportMailSubject": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "pnlCashTitle": "Bank and cash on {date}",
+  "@pnlCashTitle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pnlCashTotal": "Total"
 }

@@ -11,6 +11,10 @@ const fm = SignedIn(
   User(id: '2', email: 'fm@x.org', fullName: 'FM', role: Role.financeManager),
 );
 
+const viewer = SignedIn(
+  User(id: '3', email: 'v@x.org', fullName: 'Viewer', role: Role.viewer),
+);
+
 String? r(SessionState s, String loc, {bool debug = true}) =>
     redirectFor(s, loc, debugMode: debug);
 
@@ -44,15 +48,10 @@ void main() {
     expect(r(fm, '${Routes.users}/123'), Routes.dashboard);
   });
 
-  test('design system only in debug builds', () {
-    expect(r(fm, Routes.designSystem), isNull);
-    expect(r(fm, Routes.designSystem, debug: false), Routes.profile);
-  });
-
   test('the old "More" tab redirects to the profile (analysis §6)', () {
     expect(r(fm, Routes.legacyMore), Routes.profile);
     expect(r(vp, '/more/users'), Routes.users);
-    expect(r(fm, '/more/design-system'), Routes.designSystem);
+    expect(r(fm, '/more/sync'), '${Routes.profile}/sync');
     expect(r(fm, Routes.profile), isNull);
     // The redirect target is then checked like any other route.
     expect(r(fm, Routes.users), Routes.dashboard);
@@ -63,4 +62,31 @@ void main() {
     expect(r(fm, Routes.participant('x')), isNull);
     expect(r(vp, Routes.operations), isNull);
   });
+
+  test(
+    'V15: a Viewer never opens a form that changes data, but reads everything',
+    () {
+      for (final form in [
+        Routes.transactionNew,
+        Routes.transactionEdit('t1'),
+        Routes.treasuryOperation('transfer'),
+        Routes.reconciliationNew,
+      ]) {
+        expect(r(viewer, form), Routes.dashboard, reason: form);
+        expect(r(fm, form), isNull, reason: form);
+      }
+      for (final read in [
+        Routes.transactions,
+        Routes.transaction('t1'),
+        Routes.treasury,
+        Routes.treasuryActivity,
+        Routes.operations,
+        Routes.people,
+        Routes.approvals,
+      ]) {
+        expect(r(viewer, read), isNull, reason: read);
+      }
+      expect(r(viewer, Routes.users), Routes.dashboard); // VP only
+    },
+  );
 }

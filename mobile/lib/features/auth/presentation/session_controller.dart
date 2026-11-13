@@ -20,6 +20,11 @@ final currentUserProvider = Provider<User?>((ref) {
   return s is SignedIn ? s.user : null;
 });
 
+/// V15: false for a Viewer. Every button that changes data checks it (the backend refuses too).
+final canEditProvider = Provider<bool>(
+  (ref) => ref.watch(currentUserProvider)?.canEdit ?? false,
+);
+
 final isVpProvider = Provider<bool>(
   (ref) => ref.watch(currentUserProvider)?.isVp ?? false,
 );

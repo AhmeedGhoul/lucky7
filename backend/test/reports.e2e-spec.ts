@@ -52,12 +52,12 @@ describe('P&L report (e2e)', () => {
   const postOk = async (
     path: string,
     body: Body,
-    user: TestUser = fm,
+    user: TestUser = vp,
     status = 201,
   ) =>
     (await http().post(path).set(user.auth).send(body).expect(status))
       .body as Body;
-  const pnl = async (query: string, user: TestUser = fm) =>
+  const pnl = async (query: string, user: TestUser = vp) =>
     (await http().get(`/reports/pnl?${query}`).set(user.auth).expect(200))
       .body as Report;
 
@@ -89,7 +89,7 @@ describe('P&L report (e2e)', () => {
     vp = await data.user(Role.VP_FINANCE);
     fm = await data.user(Role.FINANCE_MANAGER);
     for (const l of ['BANK_1', 'BANK_2', 'PETTY_CASH'] as const)
-      await data.fund(fm, l);
+      await data.fund(vp, l);
   });
 
   afterAll(async () => {
@@ -190,7 +190,7 @@ describe('P&L report (e2e)', () => {
       amount: '77',
       date: '2025-04-04',
     });
-    await data.fund(fm, 'BANK_2', '66'); // a loan, dated today: outside April anyway, and never P&L
+    await data.fund(vp, 'BANK_2', '66'); // a loan, dated today: outside April anyway, and never P&L
 
     const r = await pnl('period=month&month=2025-04');
     expect(r.totalExpenses).toBe('10.000');
@@ -244,7 +244,7 @@ describe('P&L report (e2e)', () => {
     await postOk(
       `/transactions/${e.id as string}/reverse`,
       { reason: 'Wrong month' },
-      fm,
+      vp,
       200,
     );
 
@@ -359,6 +359,89 @@ describe('P&L report (e2e)', () => {
     const list = (await http().get('/semesters').set(fm.auth).expect(200))
       .body as Body[];
     expect(list.map((x) => x.label)).toContain('Semester 2025 S2');
+  });
+
+  it('section drill-down: every revenue account of the month, with per-account totals', async () => {
+    const OGV_FEE = 'LC | Direct Revenue: oGV Program Fee';
+    await book({
+      type: 'INCOME',
+      amount: '300',
+      accountId: acc[IGV_FEE],
+      date: '2025-10-03',
+    });
+    await book({
+      type: 'INCOME',
+      amount: '100',
+      accountId: acc[OGV_FEE],
+      date: '2025-10-04',
+    });
+    await book({
+      type: 'EXPENSE',
+      amount: '50',
+      accountId: acc[OFFICE],
+      date: '2025-10-05',
+    });
+
+    const res = await http()
+      .get('/reports/pnl/sections/REVENUE/entries?period=month&month=2025-10')
+      .set(fm.auth)
+      .expect(200);
+    const body = res.body as {
+      total: string;
+      accounts: { name: string; amount: string }[];
+      items: { account: { name: string }; amount: string }[];
+    };
+    expect(body.total).toBe('400.000');
+    expect(body.accounts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: IGV_FEE, amount: '300.000' }),
+        expect.objectContaining({ name: OGV_FEE, amount: '100.000' }),
+      ]),
+    );
+    expect(body.items.map((i) => i.account.name).sort()).toEqual(
+      [IGV_FEE, OGV_FEE].sort(),
+    );
+    // Costs are their own section; cash and control accounts are not P&L sections.
+    const costs = await http()
+      .get('/reports/pnl/sections/OVERHEAD/entries?period=month&month=2025-10')
+      .set(vp.auth)
+      .expect(200);
+    expect((costs.body as { total: string }).total).toBe('50.000');
+    await http()
+      .get(
+        '/reports/pnl/sections/ASSET_CASH/entries?period=month&month=2025-10',
+      )
+      .set(vp.auth)
+      .expect(400);
+  });
+
+  it('the P&L shows the money in each bank and in Petty Cash at the end of the period', async () => {
+    const sep = await pnl('period=month&month=2025-09');
+    const oct = await pnl('period=month&month=2025-10');
+    const cash = (r: Report) =>
+      (
+        r as unknown as {
+          cash: {
+            asOf: string;
+            locations: Record<string, string>;
+            total: string;
+          };
+        }
+      ).cash;
+    expect(cash(oct).asOf).toBe('2025-10-31');
+    // October booked +300 +100 −50 on Bank 1 (previous test); nothing else moved.
+    expect(
+      new Prisma.Decimal(cash(oct).locations.BANK_1)
+        .minus(cash(sep).locations.BANK_1)
+        .toFixed(3),
+    ).toBe('350.000');
+    expect(cash(oct).locations.BANK_2).toBe(cash(sep).locations.BANK_2);
+    expect(
+      new Prisma.Decimal(cash(oct).locations.BANK_1)
+        .plus(cash(oct).locations.BANK_2)
+        .plus(cash(oct).locations.PETTY_CASH)
+        .toFixed(3),
+    ).toBe(cash(oct).total);
   });
 
   it('bad period parameters give clear 400s; login is required', async () => {

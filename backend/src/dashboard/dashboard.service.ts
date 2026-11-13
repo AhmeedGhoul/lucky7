@@ -7,6 +7,10 @@ import {
 import { Clock } from '../common/clock';
 import { parseDateOnly, todayIn } from '../common/dates';
 import { collectionAmounts } from '../exchange/payment-status';
+import { ApprovalsService } from '../approvals/approvals.service';
+import type { AuthUser } from '../auth/auth.types';
+import { NationalCommitteeService } from '../national-committee/national-committee.service';
+import { TodosService } from '../todos/todos.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PnlService } from '../reports/pnl.service';
 import { TreasuryService } from '../treasury/treasury.service';
@@ -35,9 +39,12 @@ export class DashboardService {
     private readonly pnl: PnlService,
     private readonly treasury: TreasuryService,
     private readonly clock: Clock,
+    private readonly approvals: ApprovalsService,
+    private readonly nc: NationalCommitteeService,
+    private readonly todos: TodosService,
   ) {}
 
-  async summary() {
+  async summary(user?: AuthUser) {
     const now = this.clock.now();
     const today = todayIn(now);
     const months = lastMonths(today, TREND_MONTHS);
@@ -71,6 +78,8 @@ export class DashboardService {
       stale.find((g) => g.status === s)?._count._all ?? 0;
 
     return {
+      // V17: Finance Manager changes waiting for VP Finance.
+      approvalsPending: await this.approvals.countPending(),
       treasury: {
         locations: balances.locations,
         total: balances.treasuryTotal,
@@ -106,6 +115,37 @@ export class DashboardService {
         staleUntil: until,
       },
       exchange,
+      // Spec §14.1: what is still owed to the National Committee (oldest first).
+      nationalCommittee: (await this.nc.openMonths()).map((m) => ({
+        month: m.month,
+        calculated: m.calculated,
+        total: m.total,
+        paid: m.paid,
+        outstanding: m.outstanding,
+        status: m.status,
+        dueDate: m.dueDate,
+        overdue: m.overdue,
+      })),
+      todos: await this.todoSummary(user),
+    };
+  }
+
+  /** The logged-in user's open To-Do items (spec §12). */
+  private async todoSummary(user?: AuthUser) {
+    if (!user) return { open: 0, overdue: 0, dueToday: 0, next: [] };
+    const open = await this.todos.open(user.id);
+    return {
+      open: open.length,
+      overdue: open.filter((t) => t.overdue).length,
+      dueToday: open.filter((t) => t.dueToday).length,
+      next: open.slice(0, 3).map((t) => ({
+        id: t.id,
+        title: t.title,
+        dueDate: t.dueDate,
+        priority: t.priority,
+        overdue: t.overdue,
+        dueToday: t.dueToday,
+      })),
     };
   }
 
@@ -117,6 +157,7 @@ export class DashboardService {
         collection: {
           select: {
             expectedAmount: true,
+            reapprovedAt: true,
             payments: { select: { amount: true, reversedAt: true } },
           },
         },
@@ -128,6 +169,7 @@ export class DashboardService {
       const a = collectionAmounts(
         r.collection?.expectedAmount ?? null,
         r.collection?.payments ?? [],
+        !!r.collection?.reapprovedAt,
       );
       if (a.outstanding) outstanding = outstanding.plus(a.outstanding);
       if (a.status === 'UNPAID' || a.status === 'PARTIAL') unpaidCount++;

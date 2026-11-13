@@ -1,4 +1,5 @@
 import {
+  OnModuleInit,
   BadRequestException,
   ConflictException,
   ForbiddenException,
@@ -6,6 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  ApprovalKind,
   AccountClassification,
   JournalSourceType,
   PaymentSource,
@@ -15,9 +17,14 @@ import {
   TransactionStatus as Status,
   TransactionType,
 } from '@prisma/client';
+import {
+  ApprovalActor,
+  ApprovalsService,
+  ApprovalView,
+  needsApproval,
+} from '../approvals/approvals.service';
 import { AuditService } from '../audit/audit.service';
 import { redact } from '../audit/redact';
-import type { AuthUser } from '../auth/auth.types';
 import { Clock } from '../common/clock';
 import {
   DateRange,
@@ -75,12 +82,14 @@ export interface TransactionList {
   range: DateRange | null;
   dailyTotals: DailyTotal[];
   totals: Omit<DailyTotal, 'date'>;
+  /** V12: Pending reminders of the same filter. Shown apart, never added to the totals. */
+  pending: Omit<DailyTotal, 'date'>;
 }
 
-interface Actor {
-  user: AuthUser;
-  ip: string | null;
-}
+type Actor = ApprovalActor;
+
+/** A write's result. [approval]: a Finance Manager's money action waits for VP Finance (V17). */
+export type TransactionResult = TransactionView & { approval?: ApprovalView };
 
 /**
  * The manual transaction book (spec §4).
@@ -88,21 +97,51 @@ interface Actor {
  * in the same database transaction. A DONE record can't be edited, only reversed with a reason.
  */
 @Injectable()
-export class TransactionsService {
+export class TransactionsService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly ledger: LedgerService,
     private readonly audit: AuditService,
     private readonly clock: Clock,
     private readonly guard: TreasuryGuard,
+    private readonly approvals: ApprovalsService,
   ) {}
+
+  /** V17: what an approved Finance Manager request does, as the requester. */
+  onModuleInit(): void {
+    this.approvals.register(
+      ApprovalKind.TRANSACTION_DONE,
+      async (_, actor, req) => {
+        await this.update(req.targetId!, { status: Status.DONE }, actor);
+        return req.targetId;
+      },
+    );
+    this.approvals.register(
+      ApprovalKind.TRANSACTION_REVERSE,
+      async (payload, actor, req) => {
+        await this.reverse(
+          req.targetId!,
+          typeof payload.reason === 'string' ? payload.reason : '',
+          actor,
+        );
+        return req.targetId;
+      },
+    );
+  }
+
+  /** "Mark Done: Expense 50.000 TND · Office" for the approvals list. */
+  private summaryOf(verb: string, v: TransactionView): string {
+    const type = v.type === TransactionType.INCOME ? 'Income' : 'Expense';
+    const account = v.account.name.replace(/^LC \| /, '');
+    return `${verb}: ${type} ${v.amount} TND · ${account}`;
+  }
 
   // ───────────────────────── Commands ─────────────────────────
 
   async create(
     dto: CreateTransactionDto,
     actor: Actor,
-  ): Promise<TransactionView> {
+  ): Promise<TransactionResult> {
     const responsibleUserId = await this.resolveResponsibleUser(
       dto.responsibleUserId,
       actor.user.id,
@@ -112,6 +151,9 @@ export class TransactionsService {
     const people = peopleFieldsFor(dto.type, dto);
     const payment = resolvePayment(dto.type, dto, people.memberId ?? null);
     const status: SettableStatus = dto.status ?? Status.DRAFT;
+    // V17: a Finance Manager's "Done" is saved as a Draft and sent to VP Finance.
+    const viaApproval = status === Status.DONE && needsApproval(actor);
+    const saved: SettableStatus = viaApproval ? Status.DRAFT : status;
     const state: TransactionState = {
       type: dto.type,
       amount: dto.amount,
@@ -127,12 +169,12 @@ export class TransactionsService {
       state.memberId,
     ]);
 
-    return this.prisma.$transaction(async (tx) => {
+    const view = await this.prisma.$transaction(async (tx) => {
       const created = await tx.financialEvent.create({
         data: {
           ...toDbFields(state),
           type: state.type,
-          status,
+          status: saved,
           responsibleUserId,
           createdById: actor.user.id,
         },
@@ -147,17 +189,32 @@ export class TransactionsService {
         },
         tx,
       );
-      if (status === Status.DONE)
+      if (saved === Status.DONE)
         await this.post(created, classification, actor, tx);
       return view;
     });
+    if (!viaApproval) return view;
+    return { ...view, approval: await this.requestDone(view, actor) };
+  }
+
+  private requestDone(view: TransactionView, actor: Actor) {
+    return this.approvals.request(
+      {
+        kind: ApprovalKind.TRANSACTION_DONE,
+        targetId: view.id,
+        payload: {},
+        summary: this.summaryOf('Mark Done', view),
+        amount: view.amount,
+      },
+      actor,
+    );
   }
 
   async update(
     id: string,
     dto: UpdateTransactionDto,
     actor: Actor,
-  ): Promise<TransactionView> {
+  ): Promise<TransactionResult> {
     const existing = await this.findRow(id);
     if (!EDITABLE.includes(existing.status)) {
       throw new ConflictException(
@@ -178,6 +235,9 @@ export class TransactionsService {
       people.memberId !== undefined ? people.memberId : existing.memberId,
     );
     const status = dto.status ?? (existing.status as SettableStatus);
+    // V17: a Finance Manager's "Done" keeps the record as it is and is sent to VP Finance.
+    const viaApproval = status === Status.DONE && needsApproval(actor);
+    const saved = viaApproval ? (existing.status as SettableStatus) : status;
     const state: TransactionState = {
       type: existing.type,
       amount: dto.amount ?? existing.amount.toFixed(3),
@@ -203,11 +263,11 @@ export class TransactionsService {
       state.memberId !== existing.memberId ? state.memberId : null,
     ]);
 
-    return this.prisma.$transaction(async (tx) => {
+    const after = await this.prisma.$transaction(async (tx) => {
       // Conditional update: if two requests race (e.g. both mark it Done), only one wins.
       const { count } = await tx.financialEvent.updateMany({
         where: { id, status: { in: EDITABLE } },
-        data: { ...toDbFields(state), status, responsibleUserId },
+        data: { ...toDbFields(state), status: saved, responsibleUserId },
       });
       if (count === 0) {
         throw new ConflictException(
@@ -225,7 +285,7 @@ export class TransactionsService {
         {
           ...this.auditBase(actor, id),
           action:
-            status !== existing.status
+            saved !== existing.status
               ? 'transaction.status_changed'
               : 'transaction.updated',
           before: redact(before),
@@ -244,10 +304,12 @@ export class TransactionsService {
           tx,
         );
       }
-      if (status === Status.DONE)
+      if (saved === Status.DONE)
         await this.post(updated, classification, actor, tx);
       return after;
     });
+    if (!viaApproval) return after;
+    return { ...after, approval: await this.requestDone(after, actor) };
   }
 
   /** Cancels a DONE transaction with a reversal journal entry; the record becomes VOIDED. */
@@ -255,12 +317,26 @@ export class TransactionsService {
     id: string,
     reason: string,
     actor: Actor,
-  ): Promise<TransactionView> {
+  ): Promise<TransactionResult> {
     const existing = await this.findRow(id);
     if (existing.status !== Status.DONE) {
       throw new ConflictException(
         `Only Done transactions can be reversed (this one is ${existing.status})`,
       );
+    }
+    if (needsApproval(actor)) {
+      const view = toTransactionView(existing);
+      const approval = await this.approvals.request(
+        {
+          kind: ApprovalKind.TRANSACTION_REVERSE,
+          targetId: id,
+          payload: { reason },
+          summary: this.summaryOf('Reverse', view),
+          amount: view.amount,
+        },
+        actor,
+      );
+      return { ...view, approval };
     }
 
     // Fast path: refuse early without opening a transaction (re-checked under the lock below).
@@ -355,6 +431,8 @@ export class TransactionsService {
 
     return {
       ...toTransactionView(row),
+      // V17: what is waiting for VP Finance on this record.
+      pendingApprovals: await this.approvals.pendingFor(id),
       journalEntries: journalEntries.map((e) => ({
         id: e.id,
         entryDate: formatDateOnly(e.entryDate),
@@ -382,7 +460,7 @@ export class TransactionsService {
     const range = this.resolveRange(query);
     const where = buildWhere(query, range);
 
-    const [total, rows, totals] = await Promise.all([
+    const [total, rows, totals, pending] = await Promise.all([
       this.prisma.financialEvent.count({ where }),
       this.prisma.financialEvent.findMany({
         where,
@@ -391,7 +469,11 @@ export class TransactionsService {
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
       }),
-      this.dailyTotals(where),
+      this.dailyTotals(
+        where,
+        query.includeExchange ? this.exchangeWhere(range, query.q) : null,
+      ),
+      this.statusTotals(where, Status.PENDING),
     ]);
 
     return {
@@ -401,6 +483,7 @@ export class TransactionsService {
       total,
       range,
       ...totals,
+      pending,
     };
   }
 
@@ -536,11 +619,65 @@ export class TransactionsService {
     );
   }
 
-  /** Income/expense/net per day, counting only DONE records (actual money), refunds as negative income. */
+  /** Exchange payments in the list's range (and matching the search by participant name). */
+  private exchangeWhere(
+    range: DateRange | null,
+    q: string | undefined,
+  ): Prisma.ExchangePaymentWhereInput {
+    const search = q?.trim();
+    return {
+      reversedAt: null,
+      date: range
+        ? { gte: parseDateOnly(range.from), lte: parseDateOnly(range.to) }
+        : undefined,
+      collection: search
+        ? {
+            participant: {
+              fullName: { contains: search, mode: 'insensitive' },
+            },
+          }
+        : undefined,
+    };
+  }
+
+  /** Income / expense / net of the records with [status] (refunds as negative income). Never posted. */
+  private async statusTotals(
+    where: Prisma.FinancialEventWhereInput,
+    status: Status,
+  ): Promise<Omit<DailyTotal, 'date'>> {
+    const [groups, contra] = await Promise.all([
+      this.prisma.financialEvent.groupBy({
+        by: ['type', 'accountId'],
+        where: { AND: [where, { status }] },
+        _sum: { amount: true },
+      }),
+      this.prisma.chartOfAccount.findMany({
+        where: { classification: AccountClassification.CONTRA_REVENUE },
+        select: { id: true },
+      }),
+    ]);
+    const contraIds = new Set(contra.map((a) => a.id));
+    let income = ZERO;
+    let expense = ZERO;
+    for (const g of groups) {
+      const amount = g._sum.amount ?? ZERO;
+      if (g.type === TransactionType.EXPENSE) expense = expense.plus(amount);
+      else if (contraIds.has(g.accountId)) income = income.minus(amount);
+      else income = income.plus(amount);
+    }
+    return money(income, expense);
+  }
+
+  /**
+   * Income/expense/net per day, counting only DONE records (actual money), refunds as negative income.
+   * With [exchange] (V12), non-reversed exchange payments are added as income on their date: they are
+   * real money received (counted once in the P&L through their own journal entry).
+   */
   private async dailyTotals(
     where: Prisma.FinancialEventWhereInput,
+    exchange: Prisma.ExchangePaymentWhereInput | null = null,
   ): Promise<Pick<TransactionList, 'dailyTotals' | 'totals'>> {
-    const [groups, contra] = await Promise.all([
+    const [groups, contra, exchangeGroups] = await Promise.all([
       this.prisma.financialEvent.groupBy({
         by: ['date', 'type', 'accountId'],
         where: { AND: [where, { status: Status.DONE }] },
@@ -551,6 +688,13 @@ export class TransactionsService {
         where: { classification: AccountClassification.CONTRA_REVENUE },
         select: { id: true },
       }),
+      exchange
+        ? this.prisma.exchangePayment.groupBy({
+            by: ['date'],
+            where: exchange,
+            _sum: { amount: true },
+          })
+        : Promise.resolve([]),
     ]);
     const contraIds = new Set(contra.map((a) => a.id));
 
@@ -568,14 +712,22 @@ export class TransactionsService {
       else t.income = t.income.plus(amount);
       days.set(day, t);
     }
+    for (const g of exchangeGroups) {
+      const day = formatDateOnly(g.date);
+      const t = days.get(day) ?? { income: ZERO, expense: ZERO };
+      t.income = t.income.plus(g._sum.amount ?? ZERO);
+      days.set(day, t);
+    }
 
     let income = ZERO;
     let expense = ZERO;
-    const dailyTotals = [...days.entries()].map(([date, t]) => {
-      income = income.plus(t.income);
-      expense = expense.plus(t.expense);
-      return { date, ...money(t.income, t.expense) };
-    });
+    const dailyTotals = [...days.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, t]) => {
+        income = income.plus(t.income);
+        expense = expense.plus(t.expense);
+        return { date, ...money(t.income, t.expense) };
+      });
     return { dailyTotals, totals: money(income, expense) };
   }
 

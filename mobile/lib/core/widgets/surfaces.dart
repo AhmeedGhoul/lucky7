@@ -5,7 +5,7 @@ import '../theme/tokens/hero.dart';
 import '../theme/tokens/dimens.dart';
 import 'app_button.dart';
 import 'one_line_label.dart';
-import 'pressable.dart';
+import 'board.dart';
 
 /// The one prominent card of a screen (e.g. the treasury total). Its look comes from
 /// [appHeroStyle] (one switch for the whole app) unless [style] is given. Content reads
@@ -47,29 +47,30 @@ class HeroCard extends StatelessWidget {
         ],
       );
     }
-    return Pressable(
-      enabled: onTap != null,
+    // Lucky7: a board tile with a soft halftone in the corner (printed board art).
+    if (p.gradientEnd != null) {
+      content = Stack(
+        children: [
+          Positioned.fill(child: Halftone(color: p.fg.withValues(alpha: 0.10))),
+          content,
+          // A light sweeps across the banner once when it appears.
+          const Positioned.fill(child: ShineSweep()),
+        ],
+      );
+    }
+    return BoardTile(
+      pressable: onTap != null,
+      color: p.background,
+      borderColor: p.border,
+      gradient: p.gradientEnd == null
+          ? null
+          : LinearGradient(
+              begin: AlignmentDirectional.topStart,
+              end: AlignmentDirectional.bottomEnd,
+              colors: [p.background, p.gradientEnd!],
+            ),
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          color: p.gradientEnd == null ? p.background : null,
-          gradient: p.gradientEnd == null
-              ? null
-              : LinearGradient(
-                  begin: AlignmentDirectional.topStart,
-                  end: AlignmentDirectional.bottomEnd,
-                  colors: [p.background, p.gradientEnd!],
-                ),
-          border: p.border == null ? null : Border.all(color: p.border!),
-          boxShadow: [
-            if (p.glow != null)
-              BoxShadow(
-                color: p.glow!,
-                blurRadius: Space.lg,
-                offset: const Offset(0, Space.xs),
-              ),
-          ],
-        ),
+        decoration: BoxDecoration(borderRadius: radius),
         child: Material(
           type: MaterialType.transparency,
           borderRadius: radius,
@@ -118,6 +119,8 @@ class IconBadge extends StatelessWidget {
         decoration: BoxDecoration(
           color: c.tintOf(fg),
           borderRadius: BorderRadius.circular(Radii.md),
+          // Lucky7: a crisp outline in the icon's own colour, like a printed token.
+          border: Border.all(color: fg.withValues(alpha: 0.45), width: 1.2),
         ),
         child: Icon(icon, size: size * 0.5, color: fg),
       ),
@@ -190,7 +193,15 @@ class SectionHeader extends StatelessWidget {
           Expanded(
             child: Semantics(
               header: true,
-              child: Text(title, style: context.text.titleMedium),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: context.text.titleMedium),
+                  // Lucky7: a short dashed "route" under every section title.
+                  const SizedBox(height: Space.xxs),
+                  const DashedRoute(width: 36, height: 3),
+                ],
+              ),
             ),
           ),
           if (hasAction)
@@ -279,29 +290,33 @@ class HeroChip extends StatelessWidget {
             Icon(icon, size: Sizes.iconSm, color: context.hero.fg),
             const SizedBox(width: Space.xs),
           ],
+          // The name above, the amount under it: both get the full width, so a name like
+          // "Bank Account 1" is never cut to "Bank A…".
           Flexible(
-            child: OneLineLabel(
-              label,
-              textAlign: TextAlign.start,
-              style: context.text.labelLarge?.copyWith(
-                color: context.hero.muted,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                OneLineLabel(
+                  label,
+                  textAlign: TextAlign.start,
+                  style: context.text.labelMedium?.copyWith(
+                    color: context.hero.muted,
+                  ),
+                ),
+                if (trailing != null)
+                  // The amount shrinks to fit rather than overflow (large text, narrow chip).
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: DefaultTextStyle.merge(
+                      style: TextStyle(color: context.hero.fg),
+                      child: trailing!,
+                    ),
+                  ),
+              ],
             ),
           ),
-          if (trailing != null) ...[
-            const SizedBox(width: Space.sm),
-            // The amount shrinks to fit rather than overflow (large text, narrow chip).
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerEnd,
-                child: DefaultTextStyle.merge(
-                  style: TextStyle(color: context.hero.fg),
-                  child: trailing!,
-                ),
-              ),
-            ),
-          ],
         ],
       ),
     );

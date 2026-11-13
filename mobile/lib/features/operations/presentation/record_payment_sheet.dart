@@ -2,6 +2,8 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/feedback.dart';
+
 import '../../../core/api/app_exception.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/breakpoints.dart';
@@ -52,6 +54,7 @@ class _RecordPaymentSheetState extends ConsumerState<RecordPaymentSheet> {
         : Money.toApi(widget.participant.amounts.outstanding!),
   );
   late DateTime _date = dayOf(ref.read(clockProvider)());
+  final _description = TextEditingController();
   ExchangePaymentMethod _method = ExchangePaymentMethod.bank1;
   PersonRef? _collector;
   bool _saving = false;
@@ -60,6 +63,7 @@ class _RecordPaymentSheetState extends ConsumerState<RecordPaymentSheet> {
   @override
   void dispose() {
     _amount.dispose();
+    _description.dispose();
     super.dispose();
   }
 
@@ -83,6 +87,7 @@ class _RecordPaymentSheetState extends ConsumerState<RecordPaymentSheet> {
       collectedByMemberId: _method == ExchangePaymentMethod.cash
           ? _collector?.id
           : null,
+      description: _description.text,
     );
     final ok = await showPaymentConfirm(
       context,
@@ -100,7 +105,12 @@ class _RecordPaymentSheetState extends ConsumerState<RecordPaymentSheet> {
       final updated = await ref
           .read(operationsApiProvider)
           .recordPayment(widget.participant.item.id, input);
-      if (mounted) Navigator.pop(context, updated);
+      if (!mounted) return;
+      // V17: a Finance Manager's payment waits for VP Finance.
+      if (updated.approvals.isNotEmpty) {
+        AppSnackbar.success(context, context.l10n.apprSent);
+      }
+      Navigator.pop(context, updated);
     } on AppException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -165,6 +175,14 @@ class _RecordPaymentSheetState extends ConsumerState<RecordPaymentSheet> {
             selected: _method,
             onChanged: (m) => setState(() => _method = m),
           ),
+          const SizedBox(height: Space.xxs),
+          Text(
+            l10n.opsMethodHelp,
+            key: const Key('pay-method-help'),
+            style: context.text.bodySmall?.copyWith(
+              color: context.colors.textSecondary,
+            ),
+          ),
           // VP §8.2: who holds the cash. Optional; banks never have one.
           if (_method == ExchangePaymentMethod.cash) ...[
             const SizedBox(height: Space.md),
@@ -196,6 +214,21 @@ class _RecordPaymentSheetState extends ConsumerState<RecordPaymentSheet> {
               ),
             ),
           ],
+          const SizedBox(height: Space.md),
+          // V9: optional free text, nothing else is asked.
+          TextFormField(
+            key: const Key('pay-description'),
+            controller: _description,
+            maxLength: 500,
+            minLines: 1,
+            maxLines: 3,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              labelText: l10n.opsPaymentDescription,
+              hintText: l10n.opsPaymentDescriptionHint,
+              counterText: '',
+            ),
+          ),
         ],
         actions: [
           AppButton(

@@ -227,6 +227,25 @@ class _OpeningBalance extends ConsumerWidget {
   }
 }
 
+/// The screen behind a history line, or null when it has none (or it is hidden).
+String? ledgerLineRoute(LedgerLine line, {required bool reconciliation}) {
+  final id = line.sourceId;
+  if (id == null) return null;
+  return switch (line.source) {
+    LedgerSource.transaction => Routes.transaction(id),
+    LedgerSource.movement => Routes.movement(id),
+    // Still listed, but not opened while Reconcile is hidden (VP decision V2).
+    LedgerSource.reconciliation =>
+      reconciliation ? Routes.reconciliation(id) : null,
+    // VP §10: an exchange payment opens its participant in Operations.
+    LedgerSource.exchange =>
+      line.participantId == null
+          ? null
+          : Routes.participant(line.participantId!),
+    LedgerSource.other => null,
+  };
+}
+
 /// One line of a location's history: what it was, the change and the balance after it.
 class LedgerRow extends ConsumerWidget {
   const LedgerRow(this.line, {super.key});
@@ -237,17 +256,7 @@ class LedgerRow extends ConsumerWidget {
     final reconciliation = ref.watch(featuresProvider).reconciliation;
     final c = context.colors;
     final l10n = context.l10n;
-    final id = line.sourceId;
-    final route = id == null
-        ? null
-        : switch (line.source) {
-            LedgerSource.transaction => Routes.transaction(id),
-            LedgerSource.movement => Routes.movement(id),
-            // Still listed, but not opened while Reconcile is hidden (VP decision V2).
-            LedgerSource.reconciliation =>
-              reconciliation ? Routes.reconciliation(id) : null,
-            LedgerSource.other => null,
-          };
+    final route = ledgerLineRoute(line, reconciliation: reconciliation);
     final (icon, kind) = switch (line.source) {
       LedgerSource.transaction => (
         Icons.receipt_long_outlined,
@@ -258,6 +267,7 @@ class LedgerRow extends ConsumerWidget {
         Icons.fact_check_outlined,
         l10n.srcReconciliation,
       ),
+      LedgerSource.exchange => (Icons.flight_takeoff_outlined, l10n.opsBadge),
       LedgerSource.other => (Icons.more_horiz, l10n.srcOther),
     };
     final meta = [

@@ -1,49 +1,35 @@
 import { ExchangeCategory, ExchangeDuration, Prisma } from '@prisma/client';
+import { todayIn } from '../common/dates';
 
-/** Seeded by prisma/seed.ts (A3). Other categories have no fee yet: "to be set" (Q4 / GA-Q1). */
+/**
+ * Default amounts due (VP decision V8, 2026-11-13; replaces spec §7.2 for iGTa/iGTe mid and long),
+ * effective from 1 January 2026. Seeded by prisma/seed.ts. iGV has no default: its amount is
+ * "to be set" by VP Finance (V8). Every amount due stays correctable per participant (A26).
+ */
+const V8_FEES: Record<
+  Exclude<ExchangeCategory, 'IGV'>,
+  Record<ExchangeDuration, string>
+> = {
+  OGV: { SHORT: '200.000', MID: '200.000', LONG: '200.000' },
+  OGTA: { SHORT: '230.000', MID: '250.000', LONG: '280.000' },
+  OGTE: { SHORT: '230.000', MID: '250.000', LONG: '280.000' },
+  IGTA: { SHORT: '250.000', MID: '280.000', LONG: '320.000' },
+  IGTE: { SHORT: '250.000', MID: '280.000', LONG: '320.000' },
+};
+
 export const SEED_FEE_RATES: {
   category: ExchangeCategory;
   duration: ExchangeDuration;
   amount: string;
   effectiveFrom: string;
-}[] = [
-  {
-    category: 'IGTA',
-    duration: 'SHORT',
-    amount: '250.000',
+}[] = Object.entries(V8_FEES).flatMap(([category, byDuration]) =>
+  Object.entries(byDuration).map(([duration, amount]) => ({
+    category: category as ExchangeCategory,
+    duration: duration as ExchangeDuration,
+    amount,
     effectiveFrom: '2026-01-01',
-  },
-  {
-    category: 'IGTA',
-    duration: 'MID',
-    amount: '320.000',
-    effectiveFrom: '2026-01-01',
-  },
-  {
-    category: 'IGTA',
-    duration: 'LONG',
-    amount: '350.000',
-    effectiveFrom: '2026-01-01',
-  },
-  {
-    category: 'IGTE',
-    duration: 'SHORT',
-    amount: '250.000',
-    effectiveFrom: '2026-01-01',
-  },
-  {
-    category: 'IGTE',
-    duration: 'MID',
-    amount: '320.000',
-    effectiveFrom: '2026-01-01',
-  },
-  {
-    category: 'IGTE',
-    duration: 'LONG',
-    amount: '350.000',
-    effectiveFrom: '2026-01-01',
-  },
-];
+  })),
+);
 
 export interface FeeRateRow {
   id: string;
@@ -57,6 +43,8 @@ export interface FeeRateRow {
  * The rate in force on `referenceDate` for (category, duration): the one with the latest
  * effectiveFrom that is not after the reference date. Null when there is none — the amount
  * due is then "to be set" and the participant is flagged. Never inferred from NC rates (A3).
+ * The reference date is a GIS timestamp; its calendar day is taken in Tunisia (A31), like
+ * every other date in the app.
  */
 export function pickFeeRate(
   rates: readonly FeeRateRow[],
@@ -65,7 +53,7 @@ export function pickFeeRate(
   referenceDate: Date | null,
 ): FeeRateRow | null {
   if (!category || !duration || !referenceDate) return null;
-  const day = referenceDate.toISOString().slice(0, 10);
+  const day = todayIn(referenceDate);
   let best: FeeRateRow | null = null;
   for (const r of rates) {
     if (r.category !== category || r.duration !== duration) continue;

@@ -1,5 +1,6 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
@@ -20,13 +21,12 @@ import 'reports_providers.dart';
 
 /// What the P&L passes to the drill-down (route `extra`).
 class PnlAccountArgs {
-  const PnlAccountArgs({
-    required this.name,
-    required this.total,
-    required this.period,
-  });
+  const PnlAccountArgs({required this.name, this.total, required this.period});
   final String name;
-  final Decimal total;
+
+  /// The account's total for [period], when the caller already has it (the P&L report).
+  /// Null (e.g. opened from a participant): the screen loads it.
+  final Decimal? total;
   final PnlPeriod period;
 }
 
@@ -35,6 +35,8 @@ String? pnlSourceRoute(PnlEntry e) => switch (e.source) {
   PnlSource.transaction => Routes.transaction(e.sourceId),
   PnlSource.movement => Routes.movement(e.sourceId),
   PnlSource.reconciliation => Routes.reconciliation(e.sourceId),
+  PnlSource.exchange =>
+    e.participantId == null ? null : Routes.participant(e.participantId!),
   PnlSource.other => null,
 };
 
@@ -84,7 +86,10 @@ class PnlAccountScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: Space.xs),
                   Text(l10n.pnlAccountTotal, style: context.text.labelLarge),
-                  HeroAmount(args.total, key: const Key('pnl-account-total')),
+                  if (args.total != null)
+                    HeroAmount(args.total!, key: const Key('pnl-account-total'))
+                  else
+                    _LoadedTotal(accountId: accountId, period: args.period),
                 ],
               ),
             ),
@@ -97,6 +102,37 @@ class PnlAccountScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// The account total, loaded when the caller did not pass it.
+class _LoadedTotal extends ConsumerWidget {
+  const _LoadedTotal({required this.accountId, required this.period});
+  final String accountId;
+  final PnlPeriod period;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final total = ref.watch(
+      pnlAccountTotalProvider((accountId: accountId, period: period)),
+    );
+    return switch (total) {
+      AsyncData(:final value) => HeroAmount(
+        value,
+        key: const Key('pnl-account-total'),
+      ),
+      AsyncError() => Text('—', style: context.text.headlineSmall),
+      _ => const SizedBox(
+        height: Sizes.touchTarget,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      ),
+    };
   }
 }
 
@@ -113,9 +149,11 @@ class PnlEntryRow extends StatelessWidget {
       PnlSource.transaction => l10n.pnlSourceTransaction,
       PnlSource.movement => l10n.pnlSourceMovement,
       PnlSource.reconciliation => l10n.pnlSourceReconciliation,
+      PnlSource.exchange => l10n.opsBadge,
       PnlSource.other => null,
     };
     final meta = [
+      if (e.accountName != null) displayAccountName(e.accountName!),
       DateFormat('d MMM yyyy').format(e.date),
       ?source,
       if (e.isReversal) l10n.pnlReversal,

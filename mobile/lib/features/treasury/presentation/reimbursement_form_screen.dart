@@ -51,6 +51,9 @@ class _ReimbursementFormState extends ConsumerState<ReimbursementFormScreen> {
   final _amounts = <String, TextEditingController>{};
   final _ticked = <String>{};
 
+  /// V14: "Amount you pay now", split over the expenses, oldest first.
+  final _pay = TextEditingController();
+
   bool _submitted = false;
   bool _sending = false;
   Object? _error;
@@ -60,6 +63,7 @@ class _ReimbursementFormState extends ConsumerState<ReimbursementFormScreen> {
     for (final c in _amounts.values) {
       c.dispose();
     }
+    _pay.dispose();
     super.dispose();
   }
 
@@ -78,6 +82,23 @@ class _ReimbursementFormState extends ConsumerState<ReimbursementFormScreen> {
         ),
   ];
 
+  /// Ticks and fills the oldest expenses first with [amount]; the last one may be partial.
+  void _split(List<UnreimbursedExpense> all, Decimal? amount) {
+    if (amount == null) return;
+    final oldestFirst = [...all]..sort((a, b) => a.date.compareTo(b.date));
+    var left = amount;
+    setState(() {
+      _ticked.clear();
+      for (final e in oldestFirst) {
+        if (left <= Decimal.zero) break;
+        final part = left < e.remaining ? left : e.remaining;
+        _controllerFor(e).text = Money.toApi(part);
+        _ticked.add(e.transactionId);
+        left -= part;
+      }
+    });
+  }
+
   Future<void> _pickMember() async {
     final l10n = context.l10n;
     final positions = await ref.read(memberPositionsProvider.future);
@@ -92,6 +113,7 @@ class _ReimbursementFormState extends ConsumerState<ReimbursementFormScreen> {
       setState(() {
         _member = p.person;
         _ticked.clear();
+        _pay.clear();
       });
     }
   }
@@ -119,6 +141,12 @@ class _ReimbursementFormState extends ConsumerState<ReimbursementFormScreen> {
       final m = await ref.read(treasuryApiProvider).submit(draft);
       if (!mounted) return;
       refreshTreasury(ref);
+      if (m == null) {
+        // V17: a Finance Manager's operation waits for VP Finance.
+        AppSnackbar.success(context, context.l10n.apprSent);
+        context.pop();
+        return;
+      }
       AppSnackbar.success(context, context.l10n.opDone);
       context.pushReplacement(Routes.movement(m.id));
     } catch (e) {
@@ -174,6 +202,32 @@ class _ReimbursementFormState extends ConsumerState<ReimbursementFormScreen> {
               if (member != null) ...[
                 Text(l10n.reimbExpenses, style: context.text.titleMedium),
                 const SizedBox(height: Space.xs),
+                if (expenses.isNotEmpty) ...[
+                  MoneyInput(
+                    key: const Key('reimb-pay'),
+                    controller: _pay,
+                    label: l10n.reimbPayNow,
+                    allowZero: true,
+                    onChanged: (v) => _split(expenses, v),
+                    extraValidator: (v) {
+                      final owed = expenses.fold(
+                        Decimal.zero,
+                        (s, e) => s + e.remaining,
+                      );
+                      return v > owed
+                          ? l10n.reimbMoreThanOwed(Money.format(owed))
+                          : null;
+                    },
+                  ),
+                  const SizedBox(height: Space.xxs),
+                  Text(
+                    l10n.reimbPayNowHelp,
+                    style: context.text.bodySmall?.copyWith(
+                      color: c.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: Space.sm),
+                ],
                 if (balances!.isLoading)
                   const Center(child: CircularProgressIndicator())
                 else if (balances.hasError)

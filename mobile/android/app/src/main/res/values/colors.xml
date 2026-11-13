@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lucky7: white behind the launcher badge, board-paper cream behind the splash. -->
+    <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="splash_background">#F7F2E7</color>
+</resources>

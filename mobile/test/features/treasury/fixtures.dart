@@ -212,6 +212,20 @@ class FakeTreasuryApi extends TreasuryApi {
   );
 
   @override
+  Future<PageResult<Movement>> activity({Object? cursor}) async => PageResult(
+    items: [
+      Movement.fromJson({
+        ...movementJson(id: 'mv-dep'),
+        'type': 'TRANSFER',
+        'activity': 'CASH_DEPOSIT',
+        'fromLocation': 'PETTY_CASH',
+        'toLocation': 'BANK_1',
+      }),
+    ],
+    next: null,
+  );
+
+  @override
   Future<Movement> movement(String id) async =>
       Movement.fromJson(movementJson(id: id, reversed: id == 'mv-reversed'));
 

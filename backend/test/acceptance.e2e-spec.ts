@@ -70,15 +70,15 @@ describe('Spec §18 acceptance table', () => {
   let fm: TestUser;
 
   const http = () => request(app.getHttpServer());
-  const post = (path: string, body: Body, user: TestUser = fm) =>
+  const post = (path: string, body: Body, user: TestUser = vp) =>
     http().post(path).set(user.auth).send(body);
   const postOk = async (
     path: string,
     body: Body,
-    user: TestUser = fm,
+    user: TestUser = vp,
     status = 201,
   ) => (await post(path, body, user).expect(status)).body as Body;
-  const get = async <T = Body>(path: string, user: TestUser = fm) =>
+  const get = async <T = Body>(path: string, user: TestUser = vp) =>
     (await http().get(path).set(user.auth).expect(200)).body as T;
 
   /** P&L + treasury + (optionally) one person's balances, all read through the API. */
@@ -155,7 +155,7 @@ describe('Spec §18 acceptance table', () => {
     fm = await data.user(Role.FINANCE_MANAGER);
     // Money in each location (P&L-neutral loans), so spending rows aren't refused as overdrafts.
     for (const l of ['BANK_1', 'BANK_2', 'PETTY_CASH'] as const)
-      await data.fund(fm, l);
+      await data.fund(vp, l);
   });
 
   afterAll(async () => {
@@ -165,11 +165,12 @@ describe('Spec §18 acceptance table', () => {
   // ── Transaction book ─────────────────────────────────────────────
 
   it('Create new transaction → Defaults to Draft, today’s date and logged-in responsible user', async () => {
-    const tx = await postOk('/transactions', {
-      type: 'EXPENSE',
-      amount: '10',
-      accountId: acc[OFFICE],
-    });
+    // Drafts are direct for a Finance Manager (V17 only gates money actions).
+    const tx = await postOk(
+      '/transactions',
+      { type: 'EXPENSE', amount: '10', accountId: acc[OFFICE] },
+      fm,
+    );
     expect(tx).toMatchObject({
       status: 'DRAFT',
       date: TODAY,
@@ -178,11 +179,12 @@ describe('Spec §18 acceptance table', () => {
   });
 
   it('VP changes responsible user → Allowed; change is audited', async () => {
-    const tx = await postOk('/transactions', {
-      type: 'EXPENSE',
-      amount: '10',
-      accountId: acc[OFFICE],
-    });
+    // Drafts are direct for a Finance Manager (V17 only gates money actions).
+    const tx = await postOk(
+      '/transactions',
+      { type: 'EXPENSE', amount: '10', accountId: acc[OFFICE] },
+      fm,
+    );
     await http()
       .patch(`/transactions/${tx.id as string}`)
       .set(vp.auth)
@@ -200,11 +202,12 @@ describe('Spec §18 acceptance table', () => {
   });
 
   it('Finance Manager changes responsible user → Rejected; responsible user remains logged-in user', async () => {
-    const tx = await postOk('/transactions', {
-      type: 'EXPENSE',
-      amount: '10',
-      accountId: acc[OFFICE],
-    });
+    // Drafts are direct for a Finance Manager (V17 only gates money actions).
+    const tx = await postOk(
+      '/transactions',
+      { type: 'EXPENSE', amount: '10', accountId: acc[OFFICE] },
+      fm,
+    );
     await http()
       .patch(`/transactions/${tx.id as string}`)
       .set(fm.auth)
@@ -293,7 +296,7 @@ describe('Spec §18 acceptance table', () => {
   });
 
   it.todo(
-    'Pending reminder → Does not enter cash-flow forecast automatically  [waits for: Cash-flow forecast module]',
+    'Pending reminder → Does not enter cash-flow forecast automatically  [dropped by VP decision V16: no forecast]',
   );
 
   // Rows 8–12 send paymentMethod (Bank 1 / Bank 2 / Cash + optional member), as the app does
@@ -314,7 +317,7 @@ describe('Spec §18 acceptance table', () => {
         id = tx.id as string;
         await http()
           .patch(`/transactions/${id}`)
-          .set(fm.auth)
+          .set(vp.auth)
           .send({ status: 'DONE' })
           .expect(409); // not twice
       },
@@ -491,7 +494,7 @@ describe('Spec §18 acceptance table', () => {
         .locations.PETTY_CASH,
     );
     const diff = new Prisma.Decimal(500).minus(petty);
-    if (diff.isPositive()) await data.fund(fm, 'PETTY_CASH', diff.toFixed(3));
+    if (diff.isPositive()) await data.fund(vp, 'PETTY_CASH', diff.toFixed(3));
     if (diff.isNegative()) {
       await postOk('/treasury/transfers', {
         fromLocation: 'PETTY_CASH',
@@ -601,20 +604,23 @@ describe('Spec §18 acceptance table', () => {
     expect(await app.get(PrismaService).journalEntry.count()).toBe(entries);
     const p = await exchangeRecord('acc-icx-1');
     expect(p.category).toBe('IGTA');
-    expect(p.collection?.expectedAmount?.toFixed(3)).toBe('320.000');
+    // iGTa mid = 280 since VP decision V8 (spec §7.2 said 320).
+    expect(p.collection?.expectedAmount?.toFixed(3)).toBe('280.000');
     expect(p.collection?.payments).toEqual([]);
     const detail = await get<Body>(`/exchange/participants/${p.id}`);
     expect(detail).toMatchObject({ paid: '0.000', status: 'UNPAID' });
   });
 
-  it('Incoming iGTa/iGTe fee → Short 250, Mid 320, Long 350 TND', async () => {
+  // Spec row: Short 250, Mid 320, Long 350. Amounts changed by VP decision V8 (2026-11-13):
+  // Short 250, Mid 280, Long 320. The row's rule (a fixed fee by duration) is unchanged.
+  it('Incoming iGTa/iGTe fee → Short 250, Mid 320, Long 350 TND [amounts per VP decision V8: 250 / 280 / 320]', async () => {
     const cases = [
       ['GTa', 'short', '250.000'],
-      ['GTa', 'mid', '320.000'],
-      ['GTa', 'long', '350.000'],
+      ['GTa', 'mid', '280.000'],
+      ['GTa', 'long', '320.000'],
       ['GTe', 'short', '250.000'],
-      ['GTe', 'mid', '320.000'],
-      ['GTe', 'long', '350.000'],
+      ['GTe', 'mid', '280.000'],
+      ['GTe', 'long', '320.000'],
     ] as const;
     gis.pages.ICX = [
       gisPage(
@@ -636,24 +642,130 @@ describe('Spec §18 acceptance table', () => {
 
   // ── National Committee ───────────────────────────────────────────
 
-  it.todo(
-    'National Committee iGTa/iGTe realization → 35 TND per realization; never 250/320/350  [waits for: National Committee module]',
-  );
-  it.todo(
-    'National Committee iGV realization → 50 TND per realization  [waits for: National Committee module]',
-  );
-  it.todo(
-    'National Committee outgoing APD → oGV 67; oGTa/oGTe Short 80, Mid 90, Long 100 TND  [waits for: National Committee module]',
-  );
-  it.todo(
-    'National Committee fixed amount → 798.18 TND per applicable month, generated once  [waits for: National Committee module]',
-  );
-  it.todo(
-    'Calculate but do not pay NC amount → Payable is visible; no actual P&L expense or treasury reduction  [waits for: National Committee module]',
-  );
-  it.todo(
-    'Pay NC amount → Expense recognized once; selected treasury balance decreases once  [waits for: National Committee module]',
-  );
+  /** Synced participants in one month (GIS data), counted by the National Committee calculator. */
+  async function ncParticipants(
+    month: string,
+    rows: [category: string, duration: string | null][],
+  ) {
+    for (const [category, duration] of rows) {
+      const outgoing = category.startsWith('O');
+      const at = new Date(`${month}-10T10:00:00Z`);
+      await app.get(PrismaService).exchangeParticipant.create({
+        data: {
+          applicationId: `acc-nc-${month}-${Math.random().toString(36).slice(2)}`,
+          gisPersonId: 'nc',
+          fullName: `NC ${category}`,
+          direction: outgoing ? 'OGX' : 'ICX',
+          category: category as 'OGV',
+          duration: duration as 'SHORT' | null,
+          gisStatus: outgoing ? 'approved' : 'realized',
+          dateApproved: outgoing ? at : null,
+          dateRealized: outgoing ? null : at,
+          raw: {},
+          lastSeenAt: NOW,
+        },
+      });
+    }
+  }
+  const ncLines = async (month: string) =>
+    (
+      (await postOk(`/national-committee/${month}/calculate`, {}, vp, 200)) as {
+        lines: {
+          component: string;
+          duration: string | null;
+          count: number;
+          rate: string;
+          amount: string;
+        }[];
+      }
+    ).lines.map(
+      (l) =>
+        `${l.component}${l.duration ? ` ${l.duration}` : ''} ${l.count}×${l.rate}`,
+    );
+
+  it('National Committee iGTa/iGTe realization → 35 TND per realization; never 250/320/350', async () => {
+    await ncParticipants('2026-01', [
+      ['IGTA', 'SHORT'],
+      ['IGTA', 'LONG'],
+      ['IGTE', 'MID'],
+    ]);
+    expect(await ncLines('2026-01')).toEqual([
+      'FIXED 1×798.180',
+      'IGTA 2×35.000',
+      'IGTE 1×35.000',
+    ]);
+  });
+
+  it('National Committee iGV realization → 50 TND per realization', async () => {
+    await ncParticipants('2026-02', [
+      ['IGV', null],
+      ['IGV', null],
+      ['IGV', null],
+    ]);
+    expect(await ncLines('2026-02')).toEqual([
+      'FIXED 1×798.180',
+      'IGV 3×50.000',
+    ]);
+  });
+
+  it('National Committee outgoing APD → oGV 67; oGTa/oGTe Short 80, Mid 90, Long 100 TND', async () => {
+    await ncParticipants('2026-03', [
+      ['OGV', 'SHORT'],
+      ['OGTA', 'SHORT'],
+      ['OGTA', 'MID'],
+      ['OGTA', 'LONG'],
+      ['OGTE', 'SHORT'],
+      ['OGTE', 'MID'],
+      ['OGTE', 'LONG'],
+    ]);
+    expect(await ncLines('2026-03')).toEqual([
+      'FIXED 1×798.180',
+      'OGV 1×67.000',
+      'OGTA SHORT 1×80.000',
+      'OGTA MID 1×90.000',
+      'OGTA LONG 1×100.000',
+      'OGTE SHORT 1×80.000',
+      'OGTE MID 1×90.000',
+      'OGTE LONG 1×100.000',
+    ]);
+  });
+
+  it('National Committee fixed amount → 798.18 TND per applicable month, generated once', async () => {
+    expect(await ncLines('2026-04')).toEqual(['FIXED 1×798.180']);
+    expect(await ncLines('2026-04')).toEqual(['FIXED 1×798.180']);
+    const payables = await app.get(PrismaService).ncPayable.findMany({
+      where: { month: new Date('2026-04-01') },
+      include: { lines: true },
+    });
+    expect(payables).toHaveLength(1);
+    expect(payables[0].lines).toHaveLength(1);
+  });
+
+  it('Calculate but do not pay NC amount → Payable is visible; no actual P&L expense or treasury reduction', async () => {
+    await ncParticipants('2026-05', [['OGV', null]]);
+    await expectChange(() => ncLines('2026-05'), {});
+    expect(await get('/national-committee/2026-05')).toMatchObject({
+      calculated: true,
+      total: '865.180',
+      outstanding: '865.180',
+      status: 'UNPAID',
+    });
+  });
+
+  it('Pay NC amount → Expense recognized once; selected treasury balance decreases once', async () => {
+    await expectChange(
+      () =>
+        postOk('/national-committee/2026-05/payments', {
+          amount: '865.180',
+          location: 'BANK_2',
+        }),
+      { expenses: '865.180', BANK_2: '-865.180' },
+    );
+    expect(await get('/national-committee/2026-05')).toMatchObject({
+      status: 'PAID',
+      outstanding: '0.000',
+    });
+  });
 
   // ── Exchange payments ────────────────────────────────────────────
 
@@ -715,11 +827,25 @@ describe('Spec §18 acceptance table', () => {
     'Semester budget → One semester budget by account; only revenue/expense accounts budgeted  [waits for: Semester budget module]',
   );
   it.todo(
-    'Event scenario → Three delegation scenarios each calculate revenue, costs and projected P&L; no actual posting  [waits for: Event scenario module]',
+    'Event scenario → Three delegation scenarios each calculate revenue, costs and projected P&L; no actual posting  [dropped by VP decision V16]',
   );
-  it.todo(
-    'Complete To-Do item → Task status changes; no automatic transaction or P&L posting  [waits for: To-Do module]',
-  );
+  it('Complete To-Do item → Task status changes; no automatic transaction or P&L posting', async () => {
+    const todo = await postOk('/todos', {
+      title: 'Buy a whiteboard',
+      expectedAmount: '120',
+      suggestedAccountId: acc[OFFICE],
+    });
+    const entries = await app.get(PrismaService).journalEntry.count();
+    await expectChange(async () => {
+      const res = await http()
+        .patch(`/todos/${String(todo.id)}`)
+        .set(vp.auth)
+        .send({ status: 'DONE' })
+        .expect(200);
+      expect(res.body).toMatchObject({ status: 'DONE' });
+    }, {});
+    expect(await app.get(PrismaService).journalEntry.count()).toBe(entries);
+  });
 
   // ── Reports ──────────────────────────────────────────────────────
 
@@ -770,7 +896,7 @@ describe('Spec §18 acceptance table', () => {
           toLocation: 'BANK_1',
           amount: '70',
         });
-        await data.fund(fm, 'BANK_2', '500');
+        await data.fund(vp, 'BANK_2', '500');
         const wrong = await postOk('/transactions', {
           ...done,
           type: 'EXPENSE',
@@ -781,7 +907,7 @@ describe('Spec §18 acceptance table', () => {
         await postOk(
           `/transactions/${wrong.id as string}/reverse`,
           { reason: 'Entered by mistake' },
-          fm,
+          vp,
           200,
         );
       },

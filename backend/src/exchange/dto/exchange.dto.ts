@@ -14,11 +14,13 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   MaxLength,
   Min,
   ValidateIf,
 } from 'class-validator';
+import { PROGRAMME_GROUPS, type ProgrammeGroup } from '../list-filters';
 import { IsDateOnly, IsMoney } from '../../common/validators';
 
 export const PAYMENT_STATUSES = [
@@ -26,6 +28,7 @@ export const PAYMENT_STATUSES = [
   'UNPAID',
   'PARTIAL',
   'PAID',
+  'REAPPROVED',
 ] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
@@ -80,6 +83,16 @@ export class ListParticipantsQueryDto extends PageQueryDto {
   @IsOptional()
   @IsUUID()
   personId?: string;
+
+  /** V11: "YYYY-MM": participants approved (OGX) / realized (ICX) that month, Tunis time. */
+  @IsOptional()
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/, { message: 'month must be YYYY-MM' })
+  month?: string;
+
+  /** V11: GV, GT (GTa + GTe) or UNKNOWN (no category yet). */
+  @IsOptional()
+  @IsIn(PROGRAMME_GROUPS)
+  programme?: ProgrammeGroup;
 }
 
 /** GET /exchange/payments: payments in a date range (read-only rows of the Transactions list). */
@@ -151,9 +164,37 @@ export class UpdateCollectionDto {
   @MaxLength(500)
   reason?: string;
 
-  /** A13: optional Yes/No; null clears it. */
+  /** A13: optional Yes/No; null clears it. No (or null) also clears the holder. */
   @IsOptional()
   @ValidateIf((_, v) => v !== null)
   @IsBoolean()
   contractSigned?: boolean | null;
+
+  /** V10: the person who keeps the signed contract (any active person); null clears it. */
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsUUID()
+  contractHolderId?: string | null;
+}
+
+/**
+ * PATCH /exchange/participants/:id/reapproval (V22, OGX only). `reapproved: true` sets the amount
+ * due to 0 and takes the APD out of the National Committee count; `false` undoes it.
+ * `reportedToNc` records that the National Committee was told.
+ */
+export class ReapprovalDto {
+  @IsOptional()
+  @IsBoolean()
+  reapproved?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  reportedToNc?: boolean;
+}
+
+/** POST /exchange/sync. With `month`: load that month from GIS (V13, both roles). */
+export class SyncDto {
+  @IsOptional()
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/, { message: 'month must be YYYY-MM' })
+  month?: string;
 }

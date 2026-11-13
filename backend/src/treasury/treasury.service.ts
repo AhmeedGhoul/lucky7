@@ -32,8 +32,11 @@ import {
 } from '../common/dates';
 import { LedgerService } from '../ledger/ledger.service';
 import { toPositions } from './member-positions';
+import { movementActivity } from './activity';
 import type { LineInput } from '../ledger/ledger.validation';
 import {
+  CursorKey,
+  CursorQueryDto,
   decodeCursor,
   journalLineKey,
   journalLineOrder,
@@ -41,6 +44,10 @@ import {
   journalLinesUpTo,
   toPage,
 } from '../common/pagination';
+import {
+  exchangeParticipantIds,
+  participantIdOf,
+} from '../exchange/participant-links';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   AdvanceDto,
@@ -103,14 +110,18 @@ type MovementRow = Prisma.PaymentMovementGetPayload<{
 }>;
 
 export function toMovementView(row: MovementRow) {
+  const fromLocation = locationOf(row.fromAccount);
+  const toLocation = locationOf(row.toAccount);
   return {
     id: row.id,
     type: row.type,
+    // V14: cash deposit / cash withdrawal / bank transfer, in the Treasury tab's words.
+    activity: movementActivity(row.type, fromLocation, toLocation),
     nature: row.nature,
     amount: row.amount.toFixed(3),
     date: formatDateOnly(row.date),
-    fromLocation: locationOf(row.fromAccount),
-    toLocation: locationOf(row.toAccount),
+    fromLocation,
+    toLocation,
     person: row.person,
     description: row.description,
     reversed: row.reversedAt !== null,
@@ -405,6 +416,29 @@ export class TreasuryService {
 
   // ───────────────────────── Queries ─────────────────────────
 
+  /**
+   * V14: every treasury operation (deposits, withdrawals, transfers, handovers,
+   * reimbursements…), newest first, with who recorded it. Each opens its detail and audit trail.
+   */
+  async activity(query: CursorQueryDto) {
+    const rows = await this.prisma.paymentMovement.findMany({
+      where: query.cursor ? olderThan(decodeCursor(query.cursor)) : undefined,
+      include: movementInclude,
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+      take: query.limit + 1,
+    });
+    return toPage(
+      rows,
+      query.limit,
+      (r) => ({
+        date: formatDateOnly(r.date),
+        createdAt: r.createdAt.toISOString(),
+        id: r.id,
+      }),
+      toMovementView,
+    );
+  }
+
   async balances() {
     const b = async (key: string) =>
       (await this.ledger.accountBalance(key)).toFixed(3);
@@ -538,6 +572,10 @@ export class TreasuryService {
     ]);
 
     let balance = opening.plus(before);
+    const participants = await exchangeParticipantIds(
+      this.prisma,
+      lines.map((l) => l.entry),
+    );
     const page = toPage(lines, query.limit, journalLineKey, (l) => {
       const change = l.debit.minus(l.credit);
       balance = balance.plus(change);
@@ -546,6 +584,8 @@ export class TreasuryService {
         description: l.entry.description,
         sourceType: l.entry.sourceType,
         sourceId: l.entry.sourceId,
+        // Exchange payments open their participant in Operations (VP §10).
+        participantId: participantIdOf(participants, l.entry),
         isReversal: l.entry.reversesEntryId !== null,
         debit: l.debit.toFixed(3),
         credit: l.credit.toFixed(3),
@@ -872,10 +912,30 @@ function money(value: string): Prisma.Decimal {
   return new Prisma.Decimal(value);
 }
 
+/** Rows strictly after the cursor in (date desc, createdAt desc, id desc) order. */
+function olderThan(key: CursorKey): Prisma.PaymentMovementWhereInput {
+  const date = parseDateOnly(key.date);
+  const createdAt = new Date(key.createdAt);
+  return {
+    OR: [
+      { date: { lt: date } },
+      { date, createdAt: { lt: createdAt } },
+      { date, createdAt, id: { lt: key.id } },
+    ],
+  };
+}
+
 function describe(m: NewMovement): string {
   const where = (l?: TreasuryLocation) => (l ? LOCATION_LABELS[l] : '');
+  const transfer = {
+    CASH_DEPOSIT: `Cash deposit ${where(m.from)} → ${where(m.to)}`,
+    CASH_WITHDRAWAL: `Cash withdrawal ${where(m.from)} → ${where(m.to)}`,
+    BANK_TRANSFER: `Transfer ${where(m.from)} → ${where(m.to)}`,
+  };
+  const activity = movementActivity(m.type, m.from ?? null, m.to ?? null);
   const label: Record<M, string> = {
-    TRANSFER: `Transfer ${where(m.from)} → ${where(m.to)}`,
+    TRANSFER:
+      transfer[activity as keyof typeof transfer] ?? transfer.BANK_TRANSFER,
     DEPOSIT: `Deposit (${m.nature?.toLowerCase()}) to ${where(m.to)}`,
     WITHDRAWAL: `Withdrawal (${m.nature?.toLowerCase()}) from ${where(m.from)}`,
     MEMBER_HANDOVER: `Member handover to ${where(m.to)}`,

@@ -1,3 +1,4 @@
+import '../../../core/config/features.dart';
 import '../../../core/widgets/status_chip.dart';
 import 'dates.dart';
 import 'transaction.dart';
@@ -158,3 +159,11 @@ class TransactionFilters {
     'pageSize': pageSize,
   };
 }
+
+/// Exchange rows only make sense for date-sorted lists that could contain income:
+/// no filter except "Income" (an exchange payment is never an expense, a draft, a member
+/// payment source…).
+bool showsExchangeRows(Features features, TransactionFilters f) =>
+    features.exchangeInTransactions &&
+    f.sort.byDate &&
+    (f.activeCount == 0 || (f.activeCount == 1 && f.type == TxType.income));

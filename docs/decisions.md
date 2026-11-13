@@ -90,6 +90,147 @@ The "coming soon" exchange tile (A10) shows real figures once phase P7 ships.
 Done in P8: Home shows an "Exchange amounts due" card (still to collect, number unpaid, number needing review)
 that opens Operations. The amount still to collect is never part of the treasury total.
 
+### V8. Default amounts due (decided 2026-11-13) — overrides spec §7.2 for iGTa/iGTe
+| Product | Short | Mid | Long |
+|---|---|---|---|
+| oGV | 200 | 200 | 200 |
+| oGTa, oGTe | 230 | 250 | 280 |
+| iGTa, iGTe | 250 | 280 | 320 |
+| iGV | no default: "to be set" by VP Finance (not stable) | | |
+
+Every amount due stays correctable per participant (VP Finance, with a reason, A26). Seeded effective from
+2026-01-01 (`backend/src/exchange/fee-lookup.ts`). This answers Q4. **Conflict:** spec §7.2 and §18 row 21 say
+iGTa/iGTe Mid 320 and Long 350. The VP wins; row 21's test now checks 250 / 280 / 320 and says so. A database
+already seeded with the old values gets the new ones only for rates no participant was priced with (A22: an amount
+due is never re-priced). Each sync also prices participants still "to be set" once a fee applies (A32), so the
+oGV/oGT participants synced before V8 get their amount at the next sync.
+
+### V9. Exchange payment: amount, date, method, optional description (decided 2026-11-13)
+Recording a payment asks no reason. Bank 1 / Bank 2 mean a bank transfer (virement); Cash may name who collected
+it (V1, R10). An optional free-text description (max 500) is kept with the payment and shown in its history.
+
+### V10. Contract holder (decided 2026-11-13)
+When "Contract signed" is Yes, the app asks who keeps the contract: any active person from People, optional.
+"No" (or clearing the answer) removes the holder; the database refuses a holder on an unsigned contract. Both
+roles may set it, audited, never posts. (Assumed: any person, LC member or other; to confirm.)
+
+### V11. Operations works by month, with GV / GT tabs (decided 2026-11-13)
+The Operations list opens on this month. A month bar steps month by month (never past this month) and the filters
+sheet offers This month / Last month / All months. A participant belongs to the Tunis month of its approval (OGX)
+or realization (ICX). Inside OGX / ICX, tabs GV / GT; the GT list shows oGTa then oGTe (iGTa then iGTe) under
+separators. An "Other" tab appears only while GIS sent an unknown programme.
+
+### V12. Transactions statistics (decided 2026-11-13)
+Day and period totals also count exchange payments (not reversed) when the list shows them (`includeExchange`,
+same rule as the read-only rows). Pending reminders appear on their own line, "not counted yet", never in the totals.
+
+### V13. Operations loads the chosen month from GIS (decided 2026-11-13)
+Picking an earlier month asks the server to fetch that month from GIS (`POST /exchange/sync {month}`), both finance
+roles and viewers; the watermark never moves back; a month loaded in the last 10 minutes is not fetched again.
+
+### V14. Simple treasury operations (decided 2026-11-13)
+Transfer = Bank 1 <-> Bank 2 only. Deposit = cash from Petty Cash into a bank; Withdrawal = cash from a bank into
+Petty Cash; just bank, amount, date, description (flags `cashDepositWithdrawal` on, `pettyCashTransfers` off; the
+spec natures stay in the backend). No P&L effect; a negative balance is refused. Reimburse accepts one "amount paid
+now" split oldest first. `GET /treasury/movements` + the Activity screen list every operation with who did it.
+This answers Q8 (withdrawal reasons: none).
+
+### V15. Three roles (decided 2026-11-13) — changes the "exactly two roles" rule
+VP Finance (everything), Finance Manager, Viewer (read-only: every write refused by RolesGuard, buttons hidden).
+VP Finance manages accounts in Profile → Users (add with a first password, change role, turn access off). The
+Finance Manager's money actions wait for VP Finance (V17).
+
+### V16. Dropped: event scenario calculator and cash-flow forecast (decided 2026-11-13)
+Spec §11 and §13 are not built. Their §18 rows (7 "Pending reminder not in forecast", 31 "Event scenario") stay
+as `it.todo` marked "dropped by VP decision V16". Roadmap order agreed the same day (`docs/BACKLOG.md`):
+users and approvals, automatic refresh; then National Committee payments; P&L rework with the semester budget;
+To-Do list; notifications (budget advice, NC payment due, To-Do reminders); CSV export; UI/UX pass and the theme.
+
+### V17. Finance Manager changes wait for VP Finance (decided 2026-11-13)
+What a Finance Manager does that moves money is sent to VP Finance as an approval request instead of being applied:
+marking a transaction Done (it stays Draft meanwhile), reversing a transaction, every treasury operation and its
+reversal, recording or reversing an exchange payment, and the contract answer. VP Finance approves (it is then
+applied, posted once, audited with both names) or rejects with a note. Drafts and Pending reminders, people and
+receipts are not money and stay direct. (Assumed: people and receipts direct; to confirm.)
+
+### V18. National Committee payments in Operations (decided 2026-11-13)
+Operations → National Committee (the bank icon in the app bar, or the Home card) shows one row per month of the
+year: amount due, paid, left, status (Not calculated / Not paid / Paid in part / Paid / Late) and the payment dates.
+A month = 798.180 fixed + spec §8.2 rate per APD approved that month (Tunis time) + §8.3 rate per realization
+realized that month, counted from the synced GIS participants. "Calculate" stores the counts and rates (never
+posts); paying an uncalculated month calculates it first. A payment can be partial, on any later date ("we pay it
+next month"), from Bank 1, Bank 2 or Petty Cash, with an optional description; it posts once (Dr Fixed Payment /
+Royalty accounts, the fixed part first, Cr the location, A1) and never exceeds what is left. The "pay by" date
+(default: the last day of the next month) can be moved by both finance roles. A Finance Manager's payment or
+reversal waits for VP Finance (V17). Only calculated months can be "Late" (older months may have been paid before
+the app). A recalculation that would go below what was paid is refused. NC payments are not rows in the
+Transactions list (they are in the P&L and the treasury history); see Q11.
+
+### V19. To-Do list (decided 2026-11-13)
+Home → To-Do: title, optional details, due date, priority, status (To do / In progress / Done), an optional expected
+amount and an optional person ("collect 250 TND from Sami"). Grouped Late / Today / Coming up / No date; done items
+are hidden behind a button. Ticking an item done never records money (spec §12, §18 row 32). Both finance roles
+write directly (not money, no approval); only VP Finance gives an item to someone else; only VP Finance or the writer
+deletes it. Every write is audited. (Assumed A35: the optional person field, not in spec §12.)
+
+### V20. Notifications in the app (decided 2026-11-13)
+A bell on Home lists what needs attention, most urgent first; tapping one opens the right screen. Computed by the
+server from the live data each time (nothing stored, nothing changed): changes waiting for VP Finance (VP), the
+Finance Manager's requests decided in the last 7 days, National Committee month late or due within 7 days, To-Do
+items late / today / tomorrow (for the person responsible), exchange amounts unpaid 30 days after APD/realization,
+part payments, contracts without an answer (last 90 days), member-held money and open advances, drafts and pending
+reminders older than 7 days. Budget advice waits for the semester budget (B2). Phone push notifications are not
+built yet: see Q12.
+
+### V21. Statistics (decided 2026-11-13)
+Home → Statistics, for the last 3, 6 or 12 months: income and expenses by month (chart), monthly averages, best and
+weakest month, APDs and realizations by month, top 5 expense and income accounts with their share, exchange money
+collected per product (collected / due, %), and the National Committee year (due, paid, left). Read-only.
+
+### V22. Re-approved OGX participants, and Home quick actions (decided 2026-11-13)
+On an OGX participant who paid nothing, "Re-approved exchange participant" marks a re-approval (APD again after a
+break): the participant owes nothing (shown and counted as 0, status "Re-approved") and the APD is **never** counted
+in the National Committee amount. The participant screen then asks "Reported to the National Committee?" (Yes/No);
+while the answer is No, a warning notification stays in the bell and opens the participant. "Undo re-approved" puts
+everything back. Both finance roles; a Finance Manager's answer waits for VP Finance (V17). Never posts, audited.
+Refused for ICX participants and for a participant with a payment (reverse it first). The stored amount due is kept
+unchanged so Undo restores it.
+The National Committee amount counts every APD (OGX) and realization (ICX) of the month from GIS, whether or not the
+participant paid the LC (spec §8.2–8.3); only re-approved participants are left out.
+Home: the "Coming soon" row is removed (§11/§13 dropped by V16, the NC module is built, the budget comes with B2).
+Quick actions: New transaction, Transfer, Pay NC, Add To-Do, Operations, Statistics.
+
+### V23. Lucky7: new name, logo and board-game theme (decided 2026-11-13)
+The app is called **Lucky7** (launcher label, splash, login, Home). Its logo is the "Lucky 7" badge sent by the
+VP (`mobile/assets/brand/lucky7_logo.png`, also the Android launcher and splash icon). The board-game theme replaces
+the blue theme everywhere (light and dark): paper-cream board, game red, ink-outlined "board tile" cards and buttons
+with a hard shadow that press down, Lato Black headings with a dashed "route" under section titles, a red banner
+hero card with a halftone, a hopping navigation icon, cards "dealt" into lists, rolling dice while loading and a
+coin burst on success (all off with reduce motion). Every colour pair passes WCAG AA (contrast test).
+**Local use only:** the badge shows a character that belongs to a board-game brand (Hasbro). The VP confirmed the
+app is for the LC's own use, not the Play Store or App Store. Before any public release the logo must be replaced
+by an original one, and no brand name may appear in the app (this supersedes A16 for the local build only).
+The business logic did not change.
+
+### V24. DM, phone notifications, data export, P&L drill-down, plain wording (decided 2026-11-13)
+- **DM:** every screen, button and notification says "DM" where it said "National Committee" / "NC" ("Pay DM",
+  "DM payments", "Reported to the DM?"). Code names and the Chart of Accounts entry are unchanged.
+- **Phone notifications (answers Q12):** local notifications, no Firebase. The alerts and warnings of the bell also pop
+  up on the phone and stay in its notification shade, even with the app closed: the app checks when it is open and
+  about every 15 minutes in the background (Android WorkManager, only with a network). Each one is shown once while
+  it lasts; info items stay in the bell. Tapping opens the same screen as in the bell. Permission is asked once after
+  sign-in; signing out stops the checks and clears them.
+- **Export data:** Profile → Export data (every role, read-only, each export audited as `data.exported`). Choose a
+  period (this/last month, this/last year, or dates; at most 3 years), everything or chosen sections, and filters
+  (type, status, bank or cash, OGX/ICX, account, person). The server builds one Excel file: Summary, Transactions,
+  Journal, P&L, Treasury, People, Exchange, Exchange payments, DM months, DM payments, To-Do, Accounts. The phone's
+  share sheet opens with the file attached: pick Gmail or any mail app and the recipient.
+- **P&L:** tapping a section title (Revenue, Direct costs, Overhead…) lists every record of every account in it for
+  the period, each line naming its account. A "Bank and cash on <last day>" card shows Bank 1, Bank 2, Petty Cash and
+  the total at the end of the period, beside the P&L and never inside it.
+- **Wording:** no bracketed asides or accounting jargon in the app ("With members", not "With members (not in the
+  total)"; "Description", not "Description (optional)").
+
 ## Assumed, to confirm
 
 We build on these now so work is not blocked. Each one is configurable: if AIESEC answers
@@ -119,7 +260,7 @@ National Committee rates (spec §7.2, §19).
 **Why:** lets the exchange module ship before the fees are known (§7.2; §18 row 21).
 **Configurable via:** a fee table by product + duration with an effective-from date, seeded with
 iGTa/iGTe Short 250, Mid 320, Long 350 TND; VP Finance only, audited.
-**Status:** Assumed, to confirm.
+**Status:** Superseded by V8 (2026-11-13): defaults for every product except iGV.
 
 ### A4. Flat 35 TND National Committee rate for iGTa and iGTe (report Q5)
 **Assumption:** 35 TND per realization for both iGTa and iGTe, for every duration (the spec §19
@@ -190,7 +331,7 @@ These answer gap-analysis questions (GA-Qn in `docs/gap-analysis-2026-11-07.md` 
 - **A13 (GA-Q4) Contract status:** the Yes/No field is kept, optional.
 - **A14 (GA-Q7) "Paid by member":** always the member's own money (`PERSONAL_FUNDS`, so the LC owes them).
 - **A15 (GA-Q10) No Petty Cash in deposit/withdrawal:** this is intended. Transfers still move cash to and from Petty Cash (V4).
-- **A16 (GA-Q11) Theme:** an original board-game theme (no Monopoly/Hasbro elements), optional, not the default.
+- **A16 (GA-Q11) Theme:** an original board-game theme (no Monopoly/Hasbro elements), optional, not the default. → Replaced by V23 (Lucky7 is the only theme; local build only).
 - **A17 (GA-Q12) Receipts:** JPG, PNG or PDF, at most 10 MB per file.
 - **A18 (GA-Q13) Sync:** hourly; "Sync now" for VP_FINANCE only.
 - **A19 (GA-Q15) Participants:** linked to People as Other Persons.
@@ -218,6 +359,44 @@ These answer gap-analysis questions (GA-Qn in `docs/gap-analysis-2026-11-07.md` 
   A payment is refused while the amount due is "to be set". A reversal that would make a member's held funds or a
   location negative (e.g. the cash was already handed over) is refused: reverse the handover first.
 
+### A30–A33. GIS sync and Operations, audit against the VP's GIS document (assumed 2026-11-13)
+Found while checking the code line by line against `docs/vp-feedback-2026-11-07.md` §1–10.
+**Status: Assumed, to confirm.**
+- **A30 Negative status on the first sync:** OGX rows are fetched because they were approved and ICX rows because
+  they were realized. A row whose current GIS status is already negative (withdrawn, rejected, declined, broken)
+  when it is first seen is a regression too: it is inserted with its amount due as usual and flagged
+  `STATUS_REGRESSED`. Nothing is guessed away; what to do with it stays open (Q5).
+- **A31 Fee date in Tunis:** the fee in force (A22) is picked by the Tunis calendar day of the GIS approval or
+  realization timestamp, like every other date in the app. (Before: the UTC day, so a late-evening approval on
+  31 December could get the old year's fee.)
+- **A32 Late GIS data completes the amount-due record:** when a participant was first synced with an unknown
+  programme or duration and a later sync brings it, the sync fills only what is still empty: the revenue account
+  (A2) and, if a fee now applies, the amount due (priced as on a first sync, A22), then clears `FEE_TO_BE_SET`.
+  A value already set (by the VP or an earlier sync) is never changed, so nothing is re-priced; payments can't
+  exist yet because they need both values. Audited as `exchange_collection.completed_by_sync` (`API_SYNC`), never
+  posts. "Needs review" is now always "at least one reason is left": it clears once GIS fixes the data.
+- **A33 Operations linked to the P&L and the ledgers (VP §10):** ledger lines from an exchange payment carry the
+  participant (`participantId`) in the P&L drill-down, a location's history and a person's statement, and open the
+  participant in Operations. The participant screen shows every VP §9 field (Applicant ID, Opportunity ID,
+  created date, slot start/end for OGX, slot start and experience end for ICX) and links to its revenue account
+  in the P&L.
+
+### A34–A35. National Committee rates and the To-Do person (assumed 2026-11-13)
+**Status: Assumed, to confirm.**
+- **A34 Rates in code:** the §8.1–8.3 rates live in `backend/src/national-committee/nc-rates.ts` with an
+  effective-from date (2026-01-01). Each calculated month stores the rates it used, so a later change never alters
+  a calculated month. A VP-editable rate table can replace the constant later without changing the stored months.
+  An oGTa/oGTe participant without a duration, or a participant without a programme, is not counted and is shown
+  as "could not be counted" on the month. Withdrawn/rejected participants are counted in the month of their APD or
+  realization until Q5 is answered.
+- **A35 To-Do person:** an optional person on a To-Do item, so "collect money from someone" can name them. Not in
+  spec §12; informational only.
+
+### A36. Money in the Excel export (assumed 2026-11-13)
+**Status: Assumed, to confirm.** Amounts stay exact decimal strings everywhere in the app and the API. Only when the
+export writes the Excel file are they turned into Excel numbers with 3 decimals ("#,##0.000"), so columns can be summed
+in Excel. Excel itself stores numbers as doubles; nothing ever reads these numbers back into the app.
+
 ### A27–A29. Run-only test setup for the VP (decided by the maintainer 2026-11-10)
 Tooling only, no change to the accounting rules. See `CONTRIBUTING.md`.
 - **A27 Docker run mode:** the API also runs as a container (`api` service, compose profile `app`). On start it
@@ -244,7 +423,7 @@ realization, product and duration?
 → **Answered by V6** (GIS GraphQL API, Application ID).
 
 ### Q4 (GA-Q1). Amount due per category and duration
-Only iGTa/iGTe are known (250 / 320 / 350). What about iGV, oGV, oGTa and oGTe? (see A3)
+→ **Answered by V8** (2026-11-13). iGV has no default amount.
 
 ### Q5 (GA-Q5). Cancelled, withdrawn or rejected applications
 After APD or realization, does the obligation stay, become zero, or get flagged? What about money already paid (refund through D1)?
@@ -261,6 +440,14 @@ What exact list of simplified withdrawal reasons? (Blocks phase P3.)
 
 ### Q9 (GA-Q14). ICX participants without a Bardo payment
 Do ICX participants who paid another entity still get an obligation?
+
+### Q11. National Committee payments in the Transactions list
+Should NC payments also appear as read-only rows in Transactions (like exchange payments, V5)? Today they appear in
+the National Committee table, the P&L (Affiliation fees) and the treasury history only.
+
+### Q12. Phone push notifications → answered by V24 (local notifications, no Firebase)
+Should reminders also arrive as phone notifications when the app is closed (To-Do due, NC payment due)? That needs
+either local scheduled notifications (no server change) or a push service (Firebase), a choice for VP Finance.
 
 ### Q10 (spec §19). Receipt retention
 How long must receipts and proof files be kept, and may they ever be deleted once the record is Done?

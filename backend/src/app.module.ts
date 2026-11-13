@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { ApprovalsModule } from './approvals/approvals.module';
 import { AuditInterceptor } from './audit/audit.interceptor';
 import { AttachmentsModule } from './attachments/attachments.module';
 import { AuditModule } from './audit/audit.module';
@@ -16,11 +17,16 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { ExchangeModule } from './exchange/exchange.module';
 import { HealthModule } from './health/health.module';
 import { LedgerModule } from './ledger/ledger.module';
+import { NationalCommitteeModule } from './national-committee/national-committee.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { PeopleModule } from './people/people.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ReportsModule } from './reports/reports.module';
+import { StatisticsModule } from './statistics/statistics.module';
+import { ExportsModule } from './exports/exports.module';
 import { StorageModule } from './storage/storage.module';
 import { SemestersModule } from './semesters/semesters';
+import { TodosModule } from './todos/todos.module';
 import { TransactionsModule } from './transactions/transactions.module';
 import { TreasuryModule } from './treasury/treasury.module';
 import { UsersModule } from './users/users.module';
@@ -42,6 +48,7 @@ import { UsersModule } from './users/users.module';
     ClockModule,
     PrismaModule,
     AuditModule,
+    ApprovalsModule,
     AuthModule,
     UsersModule,
     LedgerModule,
@@ -53,6 +60,11 @@ import { UsersModule } from './users/users.module';
     ReportsModule,
     DashboardModule,
     ExchangeModule,
+    NationalCommitteeModule,
+    TodosModule,
+    NotificationsModule,
+    StatisticsModule,
+    ExportsModule,
     StorageModule,
     AttachmentsModule,
     HealthModule,

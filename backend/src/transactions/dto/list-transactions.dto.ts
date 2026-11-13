@@ -71,6 +71,15 @@ export class ListTransactionsQueryDto {
   @IsBoolean()
   hasProof?: boolean;
 
+  /**
+   * V12: also count exchange payments (not reversed) as income in dailyTotals / totals.
+   * The app sends it exactly when it shows them as read-only rows (no filter that excludes them).
+   */
+  @IsOptional()
+  @Transform(toBoolean)
+  @IsBoolean()
+  includeExchange?: boolean;
+
   /** Search in description, payer/payee name and member name. */
   @IsOptional()
   @IsString()

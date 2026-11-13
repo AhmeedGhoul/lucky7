@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../auth/presentation/session_controller.dart';
+
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/money/money.dart';
 import '../../../core/theme/tokens/typography.dart';
@@ -72,16 +74,18 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
       child: Builder(
         builder: (context) => Scaffold(
           appBar: AppBar(title: AppBarTitle(l10n.tabPeople)),
-          floatingActionButton: FloatingActionButton.extended(
-            key: const Key('people-add'),
-            onPressed: () => _add(
-              DefaultTabController.of(context).index == 0
-                  ? PersonType.member
-                  : PersonType.other,
-            ),
-            icon: const Icon(Icons.person_add_alt_1_outlined),
-            label: Text(l10n.peopleAdd),
-          ),
+          floatingActionButton: !ref.watch(canEditProvider)
+              ? null
+              : FloatingActionButton.extended(
+                  key: const Key('people-add'),
+                  onPressed: () => _add(
+                    DefaultTabController.of(context).index == 0
+                        ? PersonType.member
+                        : PersonType.other,
+                  ),
+                  icon: const Icon(Icons.person_add_alt_1_outlined),
+                  label: Text(l10n.peopleAdd),
+                ),
           body: SafeArea(
             child: Column(
               children: [

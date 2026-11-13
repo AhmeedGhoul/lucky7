@@ -97,7 +97,7 @@ abstract class AppLocalizations {
   /// No description provided for @appName.
   ///
   /// In en, this message translates to:
-  /// **'FinBardo'**
+  /// **'Lucky7'**
   String get appName;
 
   /// No description provided for @tabDashboard.
@@ -145,7 +145,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginTagline.
   ///
   /// In en, this message translates to:
-  /// **'Clear, honest money for your LC.'**
+  /// **'Count it before you play it.'**
   String get loginTagline;
 
   /// No description provided for @emailLabel.
@@ -220,12 +220,6 @@ abstract class AppLocalizations {
   /// **'Enter your password'**
   String get errorPasswordRequired;
 
-  /// No description provided for @signedInAs.
-  ///
-  /// In en, this message translates to:
-  /// **'Signed in as {name}'**
-  String signedInAs(String name);
-
   /// No description provided for @roleVpFinance.
   ///
   /// In en, this message translates to:
@@ -237,6 +231,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Finance Manager'**
   String get roleFinanceManager;
+
+  /// No description provided for @roleViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewer'**
+  String get roleViewer;
 
   /// No description provided for @errNetwork.
   ///
@@ -355,14 +355,272 @@ abstract class AppLocalizations {
   /// No description provided for @moreUsers.
   ///
   /// In en, this message translates to:
-  /// **'Users (VP only)'**
+  /// **'Users'**
   String get moreUsers;
 
-  /// No description provided for @moreDesignSystem.
+  /// No description provided for @apprTitle.
   ///
   /// In en, this message translates to:
-  /// **'Design system'**
-  String get moreDesignSystem;
+  /// **'Approvals'**
+  String get apprTitle;
+
+  /// No description provided for @apprMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My approval requests'**
+  String get apprMine;
+
+  /// No description provided for @apprWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get apprWaiting;
+
+  /// No description provided for @apprDecided.
+  ///
+  /// In en, this message translates to:
+  /// **'Decided'**
+  String get apprDecided;
+
+  /// No description provided for @apprNoneWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing waits for approval'**
+  String get apprNoneWaiting;
+
+  /// No description provided for @apprNoneDecided.
+  ///
+  /// In en, this message translates to:
+  /// **'No decision yet'**
+  String get apprNoneDecided;
+
+  /// No description provided for @apprStatusWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for VP Finance'**
+  String get apprStatusWaiting;
+
+  /// No description provided for @apprStatusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get apprStatusApproved;
+
+  /// No description provided for @apprStatusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get apprStatusRejected;
+
+  /// No description provided for @apprStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get apprStatusCancelled;
+
+  /// No description provided for @apprAskedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked by {name} · {when}'**
+  String apprAskedBy(String name, String when);
+
+  /// No description provided for @apprNote.
+  ///
+  /// In en, this message translates to:
+  /// **'VP Finance: {note}'**
+  String apprNote(String note);
+
+  /// No description provided for @apprApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get apprApprove;
+
+  /// No description provided for @apprReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get apprReject;
+
+  /// No description provided for @apprRejectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject this change?'**
+  String get apprRejectTitle;
+
+  /// No description provided for @apprRejectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is applied. The Finance Manager sees your note.'**
+  String get apprRejectBody;
+
+  /// No description provided for @apprRejectNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Why? The Finance Manager will see it'**
+  String get apprRejectNote;
+
+  /// No description provided for @apprCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel my request'**
+  String get apprCancel;
+
+  /// No description provided for @apprDoneApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved and applied'**
+  String get apprDoneApproved;
+
+  /// No description provided for @apprDoneRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get apprDoneRejected;
+
+  /// No description provided for @apprDoneCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Request cancelled'**
+  String get apprDoneCancelled;
+
+  /// No description provided for @apprWaitingBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for VP Finance'**
+  String get apprWaitingBanner;
+
+  /// No description provided for @apprSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to VP Finance for approval. Nothing changes until it is approved.'**
+  String get apprSent;
+
+  /// No description provided for @apprHomeCard.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change waits for your approval} other{{count} changes wait for your approval}}'**
+  String apprHomeCard(int count);
+
+  /// No description provided for @usersIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can use Lucky7 and what they may do. Accounts are never deleted: turn access off instead.'**
+  String get usersIntro;
+
+  /// No description provided for @usersAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add user'**
+  String get usersAdd;
+
+  /// No description provided for @usersEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit user'**
+  String get usersEdit;
+
+  /// No description provided for @usersSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'User saved'**
+  String get usersSaved;
+
+  /// No description provided for @usersEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in email'**
+  String get usersEmail;
+
+  /// No description provided for @usersEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email'**
+  String get usersEmailInvalid;
+
+  /// No description provided for @usersPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'First password'**
+  String get usersPassword;
+
+  /// No description provided for @usersPasswordHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 12 characters. Give it to the person privately.'**
+  String get usersPasswordHelp;
+
+  /// No description provided for @usersPasswordShort.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 12 characters'**
+  String get usersPasswordShort;
+
+  /// No description provided for @usersRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get usersRole;
+
+  /// No description provided for @usersRoleVpShort.
+  ///
+  /// In en, this message translates to:
+  /// **'VP'**
+  String get usersRoleVpShort;
+
+  /// No description provided for @usersRoleFmShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Manager'**
+  String get usersRoleFmShort;
+
+  /// No description provided for @usersRoleViewerShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewer'**
+  String get usersRoleViewerShort;
+
+  /// No description provided for @usersRoleVpHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'VP Finance: sees and does everything, manages users and approves the managers\' changes.'**
+  String get usersRoleVpHelp;
+
+  /// No description provided for @usersRoleFmHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Finance Manager: records everything; what moves money waits for VP Finance\'s approval.'**
+  String get usersRoleFmHelp;
+
+  /// No description provided for @usersRoleViewerHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewer: sees everything, changes nothing.'**
+  String get usersRoleViewerHelp;
+
+  /// No description provided for @usersSelfNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This is your own account: your role and access can\'t be changed here.'**
+  String get usersSelfNote;
+
+  /// No description provided for @usersActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Can sign in'**
+  String get usersActive;
+
+  /// No description provided for @usersActiveHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off to block this account. Its history stays.'**
+  String get usersActiveHelp;
+
+  /// No description provided for @usersInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'No access'**
+  String get usersInactive;
 
   /// No description provided for @moreVersion.
   ///
@@ -387,12 +645,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Details for {id}'**
   String detailPlaceholder(String id);
-
-  /// No description provided for @pressBackAgainToExit.
-  ///
-  /// In en, this message translates to:
-  /// **'Press back again to exit'**
-  String get pressBackAgainToExit;
 
   /// No description provided for @statusDraft.
   ///
@@ -465,12 +717,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The amount must be more than 0'**
   String get errorAmountPositive;
-
-  /// No description provided for @savedSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved'**
-  String get savedSuccess;
 
   /// No description provided for @personTypeMember.
   ///
@@ -640,12 +886,6 @@ abstract class AppLocalizations {
   /// **'Collected by a member'**
   String get srcCollectedByMember;
 
-  /// No description provided for @srcRefundFromMemberHeld.
-  ///
-  /// In en, this message translates to:
-  /// **'From money a member holds'**
-  String get srcRefundFromMemberHeld;
-
   /// No description provided for @srcPersonalFunds.
   ///
   /// In en, this message translates to:
@@ -706,12 +946,6 @@ abstract class AppLocalizations {
   /// **'Choose a person'**
   String get txPersonRequired;
 
-  /// No description provided for @txMemberRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose the member'**
-  String get txMemberRequired;
-
   /// No description provided for @txSourceRequired.
   ///
   /// In en, this message translates to:
@@ -745,7 +979,7 @@ abstract class AppLocalizations {
   /// No description provided for @txDescription.
   ///
   /// In en, this message translates to:
-  /// **'Description (optional)'**
+  /// **'Description'**
   String get txDescription;
 
   /// No description provided for @txProof.
@@ -928,47 +1162,29 @@ abstract class AppLocalizations {
   /// **'Search by person or description'**
   String get search;
 
-  /// No description provided for @sortBy.
-  ///
-  /// In en, this message translates to:
-  /// **'Sort'**
-  String get sortBy;
-
   /// No description provided for @sortDateNewest.
   ///
   /// In en, this message translates to:
-  /// **'Date (newest first)'**
+  /// **'Newest first'**
   String get sortDateNewest;
 
   /// No description provided for @sortDateOldest.
   ///
   /// In en, this message translates to:
-  /// **'Date (oldest first)'**
+  /// **'Oldest first'**
   String get sortDateOldest;
 
   /// No description provided for @sortAmountHigh.
   ///
   /// In en, this message translates to:
-  /// **'Amount (highest first)'**
+  /// **'Highest amount first'**
   String get sortAmountHigh;
 
   /// No description provided for @sortAmountLow.
   ///
   /// In en, this message translates to:
-  /// **'Amount (lowest first)'**
+  /// **'Lowest amount first'**
   String get sortAmountLow;
-
-  /// No description provided for @dayIncome.
-  ///
-  /// In en, this message translates to:
-  /// **'In {amount}'**
-  String dayIncome(String amount);
-
-  /// No description provided for @dayExpense.
-  ///
-  /// In en, this message translates to:
-  /// **'Out {amount}'**
-  String dayExpense(String amount);
 
   /// No description provided for @dayNet.
   ///
@@ -1024,17 +1240,17 @@ abstract class AppLocalizations {
   /// **'Out'**
   String get txSummaryOut;
 
+  /// No description provided for @txSummaryPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending, not counted yet: {income} in, {expense} out'**
+  String txSummaryPending(String income, String expense);
+
   /// No description provided for @txSummaryNet.
   ///
   /// In en, this message translates to:
   /// **'Net'**
   String get txSummaryNet;
-
-  /// No description provided for @txSummaryDoneOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'Done only'**
-  String get txSummaryDoneOnly;
 
   /// No description provided for @txEmptyBody.
   ///
@@ -1048,12 +1264,6 @@ abstract class AppLocalizations {
   /// **'Details'**
   String get txDetails;
 
-  /// No description provided for @txMoneyImpact.
-  ///
-  /// In en, this message translates to:
-  /// **'Money impact'**
-  String get txMoneyImpact;
-
   /// No description provided for @txMoneyImpactNone.
   ///
   /// In en, this message translates to:
@@ -1065,12 +1275,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'History'**
   String get txHistory;
-
-  /// No description provided for @txJournal.
-  ///
-  /// In en, this message translates to:
-  /// **'Journal entries'**
-  String get txJournal;
 
   /// No description provided for @txMarkDone.
   ///
@@ -1192,12 +1396,6 @@ abstract class AppLocalizations {
   /// **'{action}'**
   String auditOther(String action);
 
-  /// No description provided for @auditBy.
-  ///
-  /// In en, this message translates to:
-  /// **'{action} by {name} · {when}'**
-  String auditBy(String action, String name, String when);
-
   /// No description provided for @txTitle.
   ///
   /// In en, this message translates to:
@@ -1245,12 +1443,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Money going out of the LC'**
   String get flowRefundNote;
-
-  /// No description provided for @flowPaidPersonally.
-  ///
-  /// In en, this message translates to:
-  /// **'{from} paid {to}'**
-  String flowPaidPersonally(String from, String to);
 
   /// No description provided for @semIncomeToLocation.
   ///
@@ -1333,7 +1525,7 @@ abstract class AppLocalizations {
   /// No description provided for @txAccountingHint.
   ///
   /// In en, this message translates to:
-  /// **'Journal entries, for advanced users'**
+  /// **'Accounting detail'**
   String get txAccountingHint;
 
   /// No description provided for @txDebit.
@@ -1359,12 +1551,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Note'**
   String get txNote;
-
-  /// No description provided for @txProofAttached.
-  ///
-  /// In en, this message translates to:
-  /// **'Attached'**
-  String get txProofAttached;
 
   /// No description provided for @txBalanceEffect.
   ///
@@ -1504,6 +1690,30 @@ abstract class AppLocalizations {
   /// **'Book balance {amount}'**
   String trBookBalance(String amount);
 
+  /// No description provided for @trActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get trActivity;
+
+  /// No description provided for @trActivityEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No treasury operation yet'**
+  String get trActivityEmpty;
+
+  /// No description provided for @trActivityEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposits, withdrawals, transfers, handovers and reimbursements appear here, newest first.'**
+  String get trActivityEmptyBody;
+
+  /// No description provided for @trActivityBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · by {name}'**
+  String trActivityBy(String date, String name);
+
   /// No description provided for @trActions.
   ///
   /// In en, this message translates to:
@@ -1519,7 +1729,7 @@ abstract class AppLocalizations {
   /// No description provided for @trEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'All three locations are at zero. VP Finance starts by setting each opening balance (open a location).'**
+  /// **'All three places are at zero. VP Finance starts by opening each one and setting its opening balance.'**
   String get trEmptyBody;
 
   /// No description provided for @trPeopleTitle.
@@ -1579,7 +1789,7 @@ abstract class AppLocalizations {
   /// No description provided for @trSuspenseTitle.
   ///
   /// In en, this message translates to:
-  /// **'Treasury corrections (suspense)'**
+  /// **'Treasury corrections'**
   String get trSuspenseTitle;
 
   /// No description provided for @trSuspenseBody.
@@ -1687,13 +1897,13 @@ abstract class AppLocalizations {
   /// No description provided for @mvCorrectionIn.
   ///
   /// In en, this message translates to:
-  /// **'Correction (in)'**
+  /// **'Correction in'**
   String get mvCorrectionIn;
 
   /// No description provided for @mvCorrectionOut.
   ///
   /// In en, this message translates to:
-  /// **'Correction (out)'**
+  /// **'Correction out'**
   String get mvCorrectionOut;
 
   /// No description provided for @natureTransfer.
@@ -1741,7 +1951,7 @@ abstract class AppLocalizations {
   /// No description provided for @natureCorrectionHelp.
   ///
   /// In en, this message translates to:
-  /// **'An unexplained difference. Needs a reason; kept in suspense until explained.'**
+  /// **'A difference nobody can explain yet. It needs a reason and stays apart until it is explained.'**
   String get natureCorrectionHelp;
 
   /// No description provided for @flowSuspense.
@@ -2032,6 +2242,24 @@ abstract class AppLocalizations {
   /// **'Going to'**
   String get opCounterTo;
 
+  /// No description provided for @opCashDepositHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash taken from Petty Cash and put into this bank account. No income, no P&L effect.'**
+  String get opCashDepositHelp;
+
+  /// No description provided for @opCashWithdrawalHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash taken out of this bank account into Petty Cash. No expense, no P&L effect.'**
+  String get opCashWithdrawalHelp;
+
+  /// No description provided for @opMoreThanBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'{location} only has {amount}'**
+  String opMoreThanBalance(String location, String amount);
+
   /// No description provided for @opNature.
   ///
   /// In en, this message translates to:
@@ -2077,13 +2305,13 @@ abstract class AppLocalizations {
   /// No description provided for @opMoreThanHeld.
   ///
   /// In en, this message translates to:
-  /// **'At most {amount} (what the member holds)'**
+  /// **'At most {amount}: what the member holds'**
   String opMoreThanHeld(String amount);
 
   /// No description provided for @opMoreThanAdvance.
   ///
   /// In en, this message translates to:
-  /// **'At most {amount} (the open advance)'**
+  /// **'At most {amount}: the open advance'**
   String opMoreThanAdvance(String amount);
 
   /// No description provided for @opNobodyHolds.
@@ -2221,7 +2449,7 @@ abstract class AppLocalizations {
   /// No description provided for @openingVpNote.
   ///
   /// In en, this message translates to:
-  /// **'Enter the balance this location had when FinBardo started. It can be set once.'**
+  /// **'Enter the balance this location had when Lucky7 started. It can be set once.'**
   String get openingVpNote;
 
   /// No description provided for @openingSet.
@@ -2347,8 +2575,20 @@ abstract class AppLocalizations {
   /// No description provided for @reimbMoreThanOwed.
   ///
   /// In en, this message translates to:
-  /// **'At most {amount} (still owed)'**
+  /// **'At most {amount}: what is still owed'**
   String reimbMoreThanOwed(String amount);
+
+  /// No description provided for @reimbPayNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount you pay now'**
+  String get reimbPayNow;
+
+  /// No description provided for @reimbPayNowHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay part or all of it: the amount is split over the expenses below, oldest first. You can still change each line.'**
+  String get reimbPayNowHelp;
 
   /// No description provided for @reimbTotal.
   ///
@@ -2401,7 +2641,7 @@ abstract class AppLocalizations {
   /// No description provided for @recExpected.
   ///
   /// In en, this message translates to:
-  /// **'Expected (book)'**
+  /// **'Expected in the books'**
   String get recExpected;
 
   /// No description provided for @recCounted.
@@ -2473,7 +2713,7 @@ abstract class AppLocalizations {
   /// No description provided for @recShortageBankBody.
   ///
   /// In en, this message translates to:
-  /// **'Saved as under investigation. Nothing is posted until VP Finance decides.'**
+  /// **'Saved as under investigation. Nothing changes until VP Finance decides.'**
   String get recShortageBankBody;
 
   /// No description provided for @recShortageCashBody.
@@ -2575,7 +2815,7 @@ abstract class AppLocalizations {
   /// No description provided for @recResolveBody.
   ///
   /// In en, this message translates to:
-  /// **'The difference was explained. Nothing is posted.'**
+  /// **'The difference was explained. Nothing changes.'**
   String get recResolveBody;
 
   /// No description provided for @recResolveAction.
@@ -2713,7 +2953,7 @@ abstract class AppLocalizations {
   /// No description provided for @personEmail.
   ///
   /// In en, this message translates to:
-  /// **'Email (optional)'**
+  /// **'Email'**
   String get personEmail;
 
   /// No description provided for @personEmailInvalid.
@@ -2725,7 +2965,7 @@ abstract class AppLocalizations {
   /// No description provided for @personPhone.
   ///
   /// In en, this message translates to:
-  /// **'Phone (optional)'**
+  /// **'Phone'**
   String get personPhone;
 
   /// No description provided for @personSave.
@@ -2887,7 +3127,7 @@ abstract class AppLocalizations {
   /// No description provided for @stmtReadOnly.
   ///
   /// In en, this message translates to:
-  /// **'Balances are computed from posted records and can\'t be edited by hand.'**
+  /// **'Balances come from the recorded money and can’t be edited by hand.'**
   String get stmtReadOnly;
 
   /// No description provided for @pnlTitle.
@@ -2895,12 +3135,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'P&L report'**
   String get pnlTitle;
-
-  /// No description provided for @pnlPeriod.
-  ///
-  /// In en, this message translates to:
-  /// **'Period'**
-  String get pnlPeriod;
 
   /// No description provided for @pnlPeriodMonth.
   ///
@@ -2955,12 +3189,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No semesters set up yet'**
   String get pnlNoSemesters;
-
-  /// No description provided for @pnlPickRange.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick dates'**
-  String get pnlPickRange;
 
   /// No description provided for @pnlGrossRevenue.
   ///
@@ -3049,7 +3277,7 @@ abstract class AppLocalizations {
   /// No description provided for @pnlEmptyTitle.
   ///
   /// In en, this message translates to:
-  /// **'Nothing posted in this period'**
+  /// **'Nothing recorded in this period'**
   String get pnlEmptyTitle;
 
   /// No description provided for @pnlEmptyBody.
@@ -3067,7 +3295,7 @@ abstract class AppLocalizations {
   /// No description provided for @pnlExcludedBody.
   ///
   /// In en, this message translates to:
-  /// **'Only money that really came in or went out (Done records) is counted. Drafts, Pending reminders, transfers between Bank 1, Bank 2 and Petty Cash, handovers, reimbursements, advances not yet spent and obligations that are not paid yet are left out. Bank and cash balances are on the Treasury tab.'**
+  /// **'Only money that really came in or went out is counted. Drafts, reminders, moves between Bank 1, Bank 2 and Petty Cash, handovers, reimbursements and amounts not paid yet are left out.'**
   String get pnlExcludedBody;
 
   /// No description provided for @pnlAccountTotal.
@@ -3079,7 +3307,7 @@ abstract class AppLocalizations {
   /// No description provided for @pnlNoEntries.
   ///
   /// In en, this message translates to:
-  /// **'No posted entries in this period'**
+  /// **'Nothing recorded in this period'**
   String get pnlNoEntries;
 
   /// No description provided for @pnlReversal.
@@ -3112,12 +3340,6 @@ abstract class AppLocalizations {
   /// **'Hello, {name}'**
   String dashHello(String name);
 
-  /// No description provided for @dashTreasury.
-  ///
-  /// In en, this message translates to:
-  /// **'Treasury'**
-  String get dashTreasury;
-
   /// No description provided for @dashTreasuryTotal.
   ///
   /// In en, this message translates to:
@@ -3127,7 +3349,7 @@ abstract class AppLocalizations {
   /// No description provided for @dashMembersTitle.
   ///
   /// In en, this message translates to:
-  /// **'With members (not in the total)'**
+  /// **'With members'**
   String get dashMembersTitle;
 
   /// No description provided for @dashHeldByMembers.
@@ -3160,12 +3382,6 @@ abstract class AppLocalizations {
   /// **'Expenses'**
   String get dashExpenses;
 
-  /// No description provided for @dashNet.
-  ///
-  /// In en, this message translates to:
-  /// **'Net'**
-  String get dashNet;
-
   /// No description provided for @dashTrend.
   ///
   /// In en, this message translates to:
@@ -3177,12 +3393,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Net result by month: {values}'**
   String dashTrendSemantics(String values);
-
-  /// No description provided for @dashOpenPnl.
-  ///
-  /// In en, this message translates to:
-  /// **'Open P&L'**
-  String get dashOpenPnl;
 
   /// No description provided for @dashAttention.
   ///
@@ -3249,42 +3459,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reconcile'**
   String get dashReconcile;
-
-  /// No description provided for @dashComingSoonTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Coming soon'**
-  String get dashComingSoonTitle;
-
-  /// No description provided for @dashModNc.
-  ///
-  /// In en, this message translates to:
-  /// **'National Committee'**
-  String get dashModNc;
-
-  /// No description provided for @dashModBudget.
-  ///
-  /// In en, this message translates to:
-  /// **'Semester budget'**
-  String get dashModBudget;
-
-  /// No description provided for @dashModScenarios.
-  ///
-  /// In en, this message translates to:
-  /// **'Event scenarios'**
-  String get dashModScenarios;
-
-  /// No description provided for @dashModForecast.
-  ///
-  /// In en, this message translates to:
-  /// **'Cash-flow forecast'**
-  String get dashModForecast;
-
-  /// No description provided for @dashComingSoonBadge.
-  ///
-  /// In en, this message translates to:
-  /// **'Coming soon'**
-  String get dashComingSoonBadge;
 
   /// No description provided for @morePnl.
   ///
@@ -3388,6 +3562,114 @@ abstract class AppLocalizations {
   /// **'Paid'**
   String get opsStatusPaid;
 
+  /// No description provided for @opsStatusReapproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-approved'**
+  String get opsStatusReapproved;
+
+  /// No description provided for @dashPayNc.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay DM'**
+  String get dashPayNc;
+
+  /// No description provided for @dashAddTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add To-Do'**
+  String get dashAddTodo;
+
+  /// No description provided for @dashOperations.
+  ///
+  /// In en, this message translates to:
+  /// **'Operations'**
+  String get dashOperations;
+
+  /// No description provided for @dashStatistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics'**
+  String get dashStatistics;
+
+  /// No description provided for @opsReapprovedMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-approved exchange participant'**
+  String get opsReapprovedMark;
+
+  /// No description provided for @opsReapprovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-approved'**
+  String get opsReapprovedTitle;
+
+  /// No description provided for @opsReapprovedConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This participant was re-approved. They owe nothing and this APD is not counted in the DM amount.'**
+  String get opsReapprovedConfirm;
+
+  /// No description provided for @opsReapprovedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Owes nothing. Not counted in the DM amount.'**
+  String get opsReapprovedBody;
+
+  /// No description provided for @opsReapprovedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked by {name} on {date}'**
+  String opsReapprovedBy(String name, String date);
+
+  /// No description provided for @opsReportedToNc.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported to the DM?'**
+  String get opsReportedToNc;
+
+  /// No description provided for @opsNotReportedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not reported yet'**
+  String get opsNotReportedTitle;
+
+  /// No description provided for @opsNotReportedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You will get a notification until you answer Yes.'**
+  String get opsNotReportedBody;
+
+  /// No description provided for @opsReapprovedUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo re-approved'**
+  String get opsReapprovedUndo;
+
+  /// No description provided for @opsReapprovedUndoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo re-approved?'**
+  String get opsReapprovedUndoTitle;
+
+  /// No description provided for @opsReapprovedUndoConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount due goes back to what it was, and this APD counts again in the DM amount.'**
+  String get opsReapprovedUndoConfirm;
+
+  /// No description provided for @opsReapprovedSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get opsReapprovedSaved;
+
+  /// No description provided for @opsRecordDisabledReapproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-approved: nothing to collect.'**
+  String get opsRecordDisabledReapproved;
+
   /// No description provided for @opsMethodBank1.
   ///
   /// In en, this message translates to:
@@ -3427,7 +3709,7 @@ abstract class AppLocalizations {
   /// No description provided for @opsReviewStatusRegressed.
   ///
   /// In en, this message translates to:
-  /// **'The GIS status went back (for example from approved to an earlier step).'**
+  /// **'The GIS status went back to an earlier step, for example from approved to accepted.'**
   String get opsReviewStatusRegressed;
 
   /// No description provided for @opsReviewFeeToBeSet.
@@ -3507,6 +3789,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Needs review only'**
   String get opsFilterNeedsReview;
+
+  /// No description provided for @opsFilterMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get opsFilterMonth;
+
+  /// No description provided for @opsThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get opsThisMonth;
+
+  /// No description provided for @opsLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get opsLastMonth;
+
+  /// No description provided for @opsAllMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'All months'**
+  String get opsAllMonths;
+
+  /// No description provided for @opsPrevMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get opsPrevMonth;
+
+  /// No description provided for @opsNextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get opsNextMonth;
+
+  /// No description provided for @opsProgrammeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get opsProgrammeOther;
+
+  /// No description provided for @opsMonthLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading {month} from AIESEC GIS…'**
+  String opsMonthLoading(String month);
+
+  /// No description provided for @opsMonthLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{month} could not be loaded from AIESEC GIS. You see what was already loaded.'**
+  String opsMonthLoadFailed(String month);
+
+  /// No description provided for @opsMonthNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved for OGX, realized for ICX, in this month'**
+  String get opsMonthNote;
 
   /// No description provided for @opsSyncNow.
   ///
@@ -3625,7 +3967,7 @@ abstract class AppLocalizations {
   /// No description provided for @opsAmountBelowPaid.
   ///
   /// In en, this message translates to:
-  /// **'Cannot be less than what was already paid ({paid})'**
+  /// **'At least {paid}: already paid'**
   String opsAmountBelowPaid(String paid);
 
   /// No description provided for @opsAmountDueSaved.
@@ -3655,7 +3997,7 @@ abstract class AppLocalizations {
   /// No description provided for @opsAmountTooHigh.
   ///
   /// In en, this message translates to:
-  /// **'More than what is still to pay ({amount})'**
+  /// **'At most {amount}: still to pay'**
   String opsAmountTooHigh(String amount);
 
   /// No description provided for @opsRecordDisabledVp.
@@ -3682,10 +4024,52 @@ abstract class AppLocalizations {
   /// **'Paid into'**
   String get opsMethod;
 
+  /// No description provided for @opsMethodHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank 1 or Bank 2: a bank transfer, or virement. Cash: paid in cash.'**
+  String get opsMethodHelp;
+
+  /// No description provided for @opsPaymentDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get opsPaymentDescription;
+
+  /// No description provided for @opsPaymentDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything useful, e.g. first instalment'**
+  String get opsPaymentDescriptionHint;
+
+  /// No description provided for @opsContractHolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Contract kept by'**
+  String get opsContractHolder;
+
+  /// No description provided for @opsContractHolderNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody chosen'**
+  String get opsContractHolderNone;
+
+  /// No description provided for @opsContractHolderPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Who keeps the contract?'**
+  String get opsContractHolderPick;
+
+  /// No description provided for @opsContractHolderClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove person'**
+  String get opsContractHolderClear;
+
   /// No description provided for @opsCollectedBy.
   ///
   /// In en, this message translates to:
-  /// **'Collected by (optional)'**
+  /// **'Collected by'**
   String get opsCollectedBy;
 
   /// No description provided for @opsCollectedByHelp.
@@ -3878,6 +4262,42 @@ abstract class AppLocalizations {
   /// **'Application ID'**
   String get opsApplicationId;
 
+  /// No description provided for @opsApplicantId.
+  ///
+  /// In en, this message translates to:
+  /// **'Applicant ID'**
+  String get opsApplicantId;
+
+  /// No description provided for @opsOpportunityId.
+  ///
+  /// In en, this message translates to:
+  /// **'Opportunity ID'**
+  String get opsOpportunityId;
+
+  /// No description provided for @opsCreatedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Application created'**
+  String get opsCreatedAt;
+
+  /// No description provided for @opsSlotStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot start'**
+  String get opsSlotStart;
+
+  /// No description provided for @opsExperienceEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Experience ends'**
+  String get opsExperienceEnd;
+
+  /// No description provided for @opsOpenPnl.
+  ///
+  /// In en, this message translates to:
+  /// **'See in the P&L'**
+  String get opsOpenPnl;
+
   /// No description provided for @opsOpenPerson.
   ///
   /// In en, this message translates to:
@@ -4052,12 +4472,6 @@ abstract class AppLocalizations {
   /// **'Couldn\'t open the file. Try again.'**
   String get attOpenFailed;
 
-  /// No description provided for @attPdf.
-  ///
-  /// In en, this message translates to:
-  /// **'PDF'**
-  String get attPdf;
-
   /// No description provided for @attProofCount.
   ///
   /// In en, this message translates to:
@@ -4073,7 +4487,7 @@ abstract class AppLocalizations {
   /// No description provided for @attPaymentProofMessage.
   ///
   /// In en, this message translates to:
-  /// **'Payments are posted, so proof can be added but never removed.'**
+  /// **'Payments are final, so proof can be added but never removed.'**
   String get attPaymentProofMessage;
 
   /// No description provided for @attClose.
@@ -4097,7 +4511,7 @@ abstract class AppLocalizations {
   /// No description provided for @serverAddressHelp.
   ///
   /// In en, this message translates to:
-  /// **'Test builds only. Enter the address of the computer running FinBardo, on the same Wi-Fi as this phone.'**
+  /// **'Test builds only. Enter the address of the computer running Lucky7, on the same Wi-Fi as this phone.'**
   String get serverAddressHelp;
 
   /// No description provided for @serverAddressLabel.
@@ -4175,8 +4589,920 @@ abstract class AppLocalizations {
   /// No description provided for @serverAddressRequired.
   ///
   /// In en, this message translates to:
-  /// **'Set the server address first (tap Change below).'**
+  /// **'Set the server address first: tap Change below.'**
   String get serverAddressRequired;
+
+  /// No description provided for @ncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DM'**
+  String get ncTitle;
+
+  /// No description provided for @ncYearPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous year'**
+  String get ncYearPrevious;
+
+  /// No description provided for @ncYearNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next year'**
+  String get ncYearNext;
+
+  /// No description provided for @ncHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Each month the LC owes the DM 798.180 TND plus a fee for every outgoing APD and every incoming realization counted from GIS. Only a payment is an expense.'**
+  String get ncHelp;
+
+  /// No description provided for @ncNoMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'No month to show for {year}.'**
+  String ncNoMonths(String year);
+
+  /// No description provided for @ncOwedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed in {year}'**
+  String ncOwedIn(String year);
+
+  /// No description provided for @ncPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get ncPaid;
+
+  /// No description provided for @ncLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left to pay'**
+  String get ncLeft;
+
+  /// No description provided for @ncDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount due'**
+  String get ncDue;
+
+  /// No description provided for @ncPayBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay by {date}'**
+  String ncPayBy(String date);
+
+  /// No description provided for @ncPayByLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay by'**
+  String get ncPayByLabel;
+
+  /// No description provided for @ncPaidOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid on {dates}'**
+  String ncPaidOn(String dates);
+
+  /// No description provided for @ncLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get ncLate;
+
+  /// No description provided for @ncStatusNotCalculated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not calculated'**
+  String get ncStatusNotCalculated;
+
+  /// No description provided for @ncStatusUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paid'**
+  String get ncStatusUnpaid;
+
+  /// No description provided for @ncStatusPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid in part'**
+  String get ncStatusPartial;
+
+  /// No description provided for @ncStatusPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get ncStatusPaid;
+
+  /// No description provided for @ncLineFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed payment'**
+  String get ncLineFixed;
+
+  /// No description provided for @ncChangePayBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the pay-by date'**
+  String get ncChangePayBy;
+
+  /// No description provided for @ncPayByChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay-by date changed'**
+  String get ncPayByChanged;
+
+  /// No description provided for @ncChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'GIS counts changed since this month was calculated. Recalculate to update the amount.'**
+  String get ncChanged;
+
+  /// No description provided for @ncUnpriced.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 participant could not be counted (no programme or no duration). Check it in Operations.} other{{count} participants could not be counted (no programme or no duration). Check them in Operations.}}'**
+  String ncUnpriced(int count);
+
+  /// No description provided for @ncHowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How it was calculated'**
+  String get ncHowTitle;
+
+  /// No description provided for @ncHowTitleLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimate from GIS'**
+  String get ncHowTitleLive;
+
+  /// No description provided for @ncCalculatedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculated by {name}'**
+  String ncCalculatedBy(String name);
+
+  /// No description provided for @ncCalculate.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculate from GIS'**
+  String get ncCalculate;
+
+  /// No description provided for @ncRecalculate.
+  ///
+  /// In en, this message translates to:
+  /// **'Recalculate from GIS'**
+  String get ncRecalculate;
+
+  /// No description provided for @ncCalculated.
+  ///
+  /// In en, this message translates to:
+  /// **'Month calculated'**
+  String get ncCalculated;
+
+  /// No description provided for @ncPaymentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get ncPaymentsTitle;
+
+  /// No description provided for @ncNoPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'No payment yet.'**
+  String get ncNoPayments;
+
+  /// No description provided for @ncReverseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse this payment?'**
+  String get ncReverseTitle;
+
+  /// No description provided for @ncReverseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The expense and the money leaving the bank are cancelled with a reversal. The payment stays in the history.'**
+  String get ncReverseBody;
+
+  /// No description provided for @ncReverse.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse'**
+  String get ncReverse;
+
+  /// No description provided for @ncReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment reversed'**
+  String get ncReversed;
+
+  /// No description provided for @ncReversedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed: {reason}'**
+  String ncReversedLabel(String reason);
+
+  /// No description provided for @ncRecordPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Record payment'**
+  String get ncRecordPayment;
+
+  /// No description provided for @ncPaymentSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment recorded'**
+  String get ncPaymentSaved;
+
+  /// No description provided for @ncPayHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left for this month. A part payment pays the fixed amount first.'**
+  String ncPayHelp(String amount);
+
+  /// No description provided for @ncPayFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid from'**
+  String get ncPayFrom;
+
+  /// No description provided for @todoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'To-Do'**
+  String get todoTitle;
+
+  /// No description provided for @todoAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'New item'**
+  String get todoAdd;
+
+  /// No description provided for @todoEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit item'**
+  String get todoEdit;
+
+  /// No description provided for @todoMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Mine'**
+  String get todoMine;
+
+  /// No description provided for @todoEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get todoEveryone;
+
+  /// No description provided for @todoEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to do'**
+  String get todoEmptyTitle;
+
+  /// No description provided for @todoEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Write down a purchase to make, money to collect or anything to remember.'**
+  String get todoEmptyBody;
+
+  /// No description provided for @todoLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get todoLate;
+
+  /// No description provided for @todoToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get todoToday;
+
+  /// No description provided for @todoUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming up'**
+  String get todoUpcoming;
+
+  /// No description provided for @todoNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get todoNoDate;
+
+  /// No description provided for @todoShowDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Show 1 done item} other{Show {count} done items}}'**
+  String todoShowDone(int count);
+
+  /// No description provided for @todoHideDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide done items'**
+  String get todoHideDone;
+
+  /// No description provided for @todoDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date}'**
+  String todoDue(String date);
+
+  /// No description provided for @todoPriorityLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get todoPriorityLow;
+
+  /// No description provided for @todoPriorityMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get todoPriorityMedium;
+
+  /// No description provided for @todoPriorityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get todoPriorityHigh;
+
+  /// No description provided for @todoStatusTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'To do'**
+  String get todoStatusTodo;
+
+  /// No description provided for @todoStatusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get todoStatusInProgress;
+
+  /// No description provided for @todoStatusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get todoStatusDone;
+
+  /// No description provided for @todoSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get todoSaved;
+
+  /// No description provided for @todoDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted'**
+  String get todoDeleted;
+
+  /// No description provided for @todoDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get todoDelete;
+
+  /// No description provided for @todoNoMoneyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A reminder only: no money is recorded. When it happens, record a transaction.'**
+  String get todoNoMoneyHelp;
+
+  /// No description provided for @todoFieldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What to do'**
+  String get todoFieldTitle;
+
+  /// No description provided for @todoFieldTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Collect 250 TND from Sami'**
+  String get todoFieldTitleHint;
+
+  /// No description provided for @todoTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Write what to do'**
+  String get todoTitleRequired;
+
+  /// No description provided for @todoFieldDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get todoFieldDescription;
+
+  /// No description provided for @todoFieldDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date'**
+  String get todoFieldDue;
+
+  /// No description provided for @todoFieldPriority.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority'**
+  String get todoFieldPriority;
+
+  /// No description provided for @todoFieldStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get todoFieldStatus;
+
+  /// No description provided for @todoFieldAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected amount'**
+  String get todoFieldAmount;
+
+  /// No description provided for @todoFieldAmountHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'An estimate to remember. It is not recorded anywhere.'**
+  String get todoFieldAmountHelp;
+
+  /// No description provided for @todoFieldPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Person'**
+  String get todoFieldPerson;
+
+  /// No description provided for @todoFieldPersonHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Who it is about, e.g. who to collect money from.'**
+  String get todoFieldPersonHelp;
+
+  /// No description provided for @todoNoPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody'**
+  String get todoNoPerson;
+
+  /// No description provided for @todoFieldResponsible.
+  ///
+  /// In en, this message translates to:
+  /// **'Responsible'**
+  String get todoFieldResponsible;
+
+  /// No description provided for @notifTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notifTitle;
+
+  /// No description provided for @notifEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All good'**
+  String get notifEmptyTitle;
+
+  /// No description provided for @notifEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing needs your attention right now.'**
+  String get notifEmptyBody;
+
+  /// No description provided for @statsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics'**
+  String get statsTitle;
+
+  /// No description provided for @statsMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} months'**
+  String statsMonths(int count);
+
+  /// No description provided for @statsIncomeVsExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Income and expenses by month'**
+  String get statsIncomeVsExpenses;
+
+  /// No description provided for @statsIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get statsIncome;
+
+  /// No description provided for @statsExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get statsExpenses;
+
+  /// No description provided for @statsNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net result'**
+  String get statsNet;
+
+  /// No description provided for @statsAverages.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly average'**
+  String get statsAverages;
+
+  /// No description provided for @statsBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best month'**
+  String get statsBest;
+
+  /// No description provided for @statsWorst.
+  ///
+  /// In en, this message translates to:
+  /// **'Weakest month'**
+  String get statsWorst;
+
+  /// No description provided for @statsApdsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'APDs and realizations by month'**
+  String get statsApdsTitle;
+
+  /// No description provided for @statsApdsRealizations.
+  ///
+  /// In en, this message translates to:
+  /// **'{apds} APD · {realizations} realized'**
+  String statsApdsRealizations(int apds, int realizations);
+
+  /// No description provided for @statsTopExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the money goes'**
+  String get statsTopExpenses;
+
+  /// No description provided for @statsTopIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the money comes from'**
+  String get statsTopIncome;
+
+  /// No description provided for @statsCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange money collected'**
+  String get statsCollection;
+
+  /// No description provided for @statsCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'{collected} of {expected} · {rate}%'**
+  String statsCollected(String collected, String expected, String rate);
+
+  /// No description provided for @statsNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in this period.'**
+  String get statsNothing;
+
+  /// No description provided for @statsNc.
+  ///
+  /// In en, this message translates to:
+  /// **'DM {year}'**
+  String statsNc(String year);
+
+  /// No description provided for @statsChartSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Income and expenses by month: {months}'**
+  String statsChartSemantics(String months);
+
+  /// No description provided for @dashTodoNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to do. Add a reminder.'**
+  String get dashTodoNone;
+
+  /// No description provided for @dashTodoOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'{open} open · {overdue} late · {today} today'**
+  String dashTodoOpen(int open, int overdue, int today);
+
+  /// No description provided for @dashNcNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing left to pay'**
+  String get dashNcNothing;
+
+  /// No description provided for @dashNcLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left to pay'**
+  String dashNcLeft(String amount);
+
+  /// No description provided for @dashStatsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Trends, averages and where the money goes'**
+  String get dashStatsHint;
+
+  /// No description provided for @exportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export data'**
+  String get exportTitle;
+
+  /// No description provided for @exportMenuHint.
+  ///
+  /// In en, this message translates to:
+  /// **'An Excel file by email, for any period'**
+  String get exportMenuHint;
+
+  /// No description provided for @exportIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a period, what to include and any filters. Lucky7 builds an Excel file and opens your mail app with the file attached.'**
+  String get exportIntro;
+
+  /// No description provided for @exportPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get exportPeriod;
+
+  /// No description provided for @exportThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get exportThisMonth;
+
+  /// No description provided for @exportLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get exportLastMonth;
+
+  /// No description provided for @exportThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get exportThisYear;
+
+  /// No description provided for @exportLastYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Last year'**
+  String get exportLastYear;
+
+  /// No description provided for @exportCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose dates'**
+  String get exportCustom;
+
+  /// No description provided for @exportFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {date}'**
+  String exportFrom(String date);
+
+  /// No description provided for @exportTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To {date}'**
+  String exportTo(String date);
+
+  /// No description provided for @exportWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What to include'**
+  String get exportWhat;
+
+  /// No description provided for @exportEverything.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get exportEverything;
+
+  /// No description provided for @exportEverythingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Every section, one sheet each, with a summary first.'**
+  String get exportEverythingHelp;
+
+  /// No description provided for @exportSecSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get exportSecSummary;
+
+  /// No description provided for @exportSecTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions'**
+  String get exportSecTransactions;
+
+  /// No description provided for @exportSecJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal lines'**
+  String get exportSecJournal;
+
+  /// No description provided for @exportSecPnl.
+  ///
+  /// In en, this message translates to:
+  /// **'P&L'**
+  String get exportSecPnl;
+
+  /// No description provided for @exportSecTreasury.
+  ///
+  /// In en, this message translates to:
+  /// **'Treasury operations'**
+  String get exportSecTreasury;
+
+  /// No description provided for @exportSecPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People and balances'**
+  String get exportSecPeople;
+
+  /// No description provided for @exportSecExchange.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange and payments'**
+  String get exportSecExchange;
+
+  /// No description provided for @exportSecDm.
+  ///
+  /// In en, this message translates to:
+  /// **'DM months and payments'**
+  String get exportSecDm;
+
+  /// No description provided for @exportSecTodos.
+  ///
+  /// In en, this message translates to:
+  /// **'To-Do'**
+  String get exportSecTodos;
+
+  /// No description provided for @exportSecAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Chart of Accounts'**
+  String get exportSecAccounts;
+
+  /// No description provided for @exportFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get exportFilters;
+
+  /// No description provided for @exportFiltersOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Filters · 1 on} other{Filters · {count} on}}'**
+  String exportFiltersOn(int count);
+
+  /// No description provided for @exportType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get exportType;
+
+  /// No description provided for @exportIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get exportIncome;
+
+  /// No description provided for @exportExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get exportExpense;
+
+  /// No description provided for @exportStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get exportStatus;
+
+  /// No description provided for @exportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get exportDone;
+
+  /// No description provided for @exportPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get exportPending;
+
+  /// No description provided for @exportDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get exportDraft;
+
+  /// No description provided for @exportReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed'**
+  String get exportReversed;
+
+  /// No description provided for @exportPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank or cash'**
+  String get exportPlace;
+
+  /// No description provided for @exportBank1.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank 1'**
+  String get exportBank1;
+
+  /// No description provided for @exportBank2.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank 2'**
+  String get exportBank2;
+
+  /// No description provided for @exportPettyCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Petty Cash'**
+  String get exportPettyCash;
+
+  /// No description provided for @exportDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange'**
+  String get exportDirection;
+
+  /// No description provided for @exportAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get exportAll;
+
+  /// No description provided for @exportAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get exportAccount;
+
+  /// No description provided for @exportAllAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'All accounts'**
+  String get exportAllAccounts;
+
+  /// No description provided for @exportPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Person'**
+  String get exportPerson;
+
+  /// No description provided for @exportAllPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get exportAllPeople;
+
+  /// No description provided for @exportSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Export and send by email'**
+  String get exportSend;
+
+  /// No description provided for @exportSendHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Gmail or any mail app, then the person to send it to.'**
+  String get exportSendHelp;
+
+  /// No description provided for @exportReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Excel file ready'**
+  String get exportReady;
+
+  /// No description provided for @exportMailSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Lucky7 export, {from} to {to}'**
+  String exportMailSubject(String from, String to);
+
+  /// No description provided for @pnlCashTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank and cash on {date}'**
+  String pnlCashTitle(String date);
+
+  /// No description provided for @pnlCashTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get pnlCashTotal;
 }
 
 class _AppLocalizationsDelegate

@@ -5,12 +5,24 @@ the heading is the title, the **Labels** line gives its labels, and the rest is 
 Sources: spec §8 and §10–14, [`status-report.md`](status-report.md), [`decisions.md`](decisions.md),
 [`gap-analysis-2026-11-07.md`](gap-analysis-2026-11-07.md) and [`code-review.md`](code-review.md) §0 and §5.
 
-Sizes: **S** ≤ 1 day, **M** 2–4 days, **L** 1–2 weeks. Every item follows the golden rules in
+Sizes: **S** ≤ 1 day, **M** 2–4 days, **L** 1–2 weeks.
+
+**Order agreed with VP Finance (2026-11-13, V16):** B1 National Committee payments (a table in Operations: what is
+due per month, paid partly or fully, paid later) → P&L rework together with B2 semester budget → B4 To-Do list →
+B6 notifications (budget advice on Home, NC payment due, To-Do reminders) → CSV export → B7 UI/UX and the theme.
+Event scenarios (§11) and the cash-flow forecast (§13) are dropped (V16). Every item follows the golden rules in
 [`ONBOARDING.md`](ONBOARDING.md#2-golden-rules-never-break-these): planning modules never post to the ledger.
 
 ---
 
-## B1. National Committee calculator and payables (spec §8)
+**Done 2026-11-14:** phone notifications (V24, Q12 answered: local + background check), data export to Excel
+(V24), P&L section drill-down and bank/cash card, Lucky7 theme (V23, B7 theme part).
+
+**Done 2026-11-13:** B1 National Committee (V18), B4 To-Do (V19), B6 notifications in the app (V20, budget rules
+wait for B2; phone push is Q12), statistics (V21). Next: P&L rework with B2 semester budget, then CSV export, then
+B7 UI/UX and the theme.
+
+## B1. National Committee calculator and payables (spec §8) — DONE (V18)
 
 **Labels:** `backend`, `mobile`, `ledger`, `spec` · **Size:** L
 
@@ -58,26 +70,8 @@ and under-plan revenue highlighted. Edits keep a history (old value, new value, 
 
 ---
 
-## B3. Event scenario calculator (spec §11)
 
-**Labels:** `backend`, `mobile`, `spec`, `good first issue` · **Size:** M
-
-### Description
-A planning block for an event: pessimistic / realistic / optimistic delegation counts, each with revenue and
-variable cost per delegation, fixed costs and other revenue/costs. Show projected revenue, costs, P&L and
-the break-even count side by side. The unit is a delegation (assumption A5, stored as a label).
-
-### Acceptance criteria
-- Pure calculation, unit-tested with decimals. Break-even only when revenue per delegation > variable cost.
-- Never posts and never appears in the actual P&L.
-- §18 row 31 passes. The screen is in the responsive matrix.
-
-### Files to look at
-`backend/src/reports/` (structure to copy), `mobile/lib/core/money/money.dart`, `docs/decisions.md` (A5).
-
----
-
-## B4. To-Do list and reminders (spec §12)
+## B4. To-Do list and reminders (spec §12) — DONE (V19)
 
 **Labels:** `backend`, `mobile`, `spec`, `good first issue` · **Size:** M
 
@@ -97,28 +91,8 @@ optional expected amount and suggested account, both informational only.
 
 ---
 
-## B5. Cash-flow forecast (spec §13)
 
-**Labels:** `backend`, `mobile`, `spec` · **Size:** L
-
-### Description
-Project Bank 1, Bank 2 and Petty Cash balances over a daily, weekly or monthly horizon. Inputs: current
-balances, unpaid exchange amounts due (uncertain inflows), NC payables (future outflows), user-entered
-assumptions, To-Do items **explicitly selected** by a user, member-held funds and amounts owed to members.
-Outputs: inflows, outflows, net, lowest point and date, shortfall warnings, and base / optimistic / cautious scenarios.
-
-### Acceptance criteria
-- Unpaid receivables are never current cash. Handovers, reimbursements and transfers are never counted twice (tests).
-- Nothing posts. Assumptions and data freshness are shown.
-- §18 row 7 passes. Screens are in the responsive matrix.
-
-### Files to look at
-`backend/src/treasury/treasury.service.ts`, `backend/src/treasury/member-positions.ts`,
-`backend/src/exchange/payment-status.ts`, `backend/src/dashboard/`. Depends on B1 and B4.
-
----
-
-## B6. Notifications (spec §14.3)
+## B6. Notifications (spec §14.3) — in-app DONE (V20), phone DONE (V24); budget rules wait for B2
 
 **Labels:** `backend`, `mobile`, `spec` · **Size:** L
 
@@ -139,7 +113,7 @@ in-app notification list. Push notifications are a separate decision (record it 
 
 ---
 
-## B7. Friendlier UI and an optional original theme (R8)
+## B7. Friendlier UI and an optional original theme (R8) — theme DONE as Lucky7 (V23)
 
 **Labels:** `mobile`, `ux` · **Size:** L
 

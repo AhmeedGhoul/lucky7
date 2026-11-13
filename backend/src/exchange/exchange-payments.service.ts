@@ -17,6 +17,7 @@ import { loadPostingAccounts } from '../transactions/posting';
 import { TreasuryGuard } from '../treasury/treasury-guard';
 import {
   CreateExchangePaymentDto,
+  ReapprovalDto,
   UpdateCollectionDto,
 } from './dto/exchange.dto';
 import { ExchangeService } from './exchange.service';
@@ -59,6 +60,10 @@ export class ExchangePaymentsService {
 
     await this.prisma.$transaction(async (tx) => {
       const collection = await this.lockedCollection(tx, participantId);
+      if (collection.reapprovedAt)
+        throw new ConflictException(
+          'This participant was re-approved and owes nothing. Undo the re-approval first.',
+        );
       if (collection.expectedAmount === null)
         throw new ConflictException(
           'The amount due for this participant is not set yet. VP Finance must set it before a payment can be recorded.',
@@ -189,16 +194,25 @@ export class ExchangePaymentsService {
       throw new BadRequestException(
         'A reason is required to set or correct the amount due',
       );
-    if (!changesAmount && dto.contractSigned === undefined)
+    if (
+      !changesAmount &&
+      dto.contractSigned === undefined &&
+      dto.contractHolderId === undefined
+    )
       throw new BadRequestException('Nothing to update');
 
     await this.prisma.$transaction(async (tx) => {
       const collection = await this.lockedCollection(tx, participantId);
-      const data: Prisma.ExchangeCollectionUpdateInput = {};
+      // Plain columns, so "No" and "no holder" go in ONE UPDATE (the CHECK sees both at once).
+      const data: Prisma.ExchangeCollectionUncheckedUpdateInput = {};
       const before: Record<string, unknown> = {};
       const after: Record<string, unknown> = {};
 
       if (changesAmount) {
+        if (collection.reapprovedAt)
+          throw new ConflictException(
+            'This participant was re-approved and owes nothing. Undo the re-approval first.',
+          );
         const amount = new Prisma.Decimal(dto.expectedAmount!);
         const paid = await this.paidOn(tx, collection.id);
         if (amount.lessThan(paid))
@@ -224,6 +238,29 @@ export class ExchangePaymentsService {
         before.contractSigned = collection.contractSigned;
         after.contractSigned = dto.contractSigned;
       }
+      // V10: who keeps the contract. Only for a signed contract; "No" clears it.
+      const signed =
+        dto.contractSigned !== undefined
+          ? dto.contractSigned
+          : collection.contractSigned;
+      let holderId =
+        dto.contractHolderId !== undefined
+          ? dto.contractHolderId
+          : collection.contractHolderId;
+      if (signed !== true) {
+        if (dto.contractHolderId)
+          throw new BadRequestException(
+            'A contract holder can only be set when the contract is signed',
+          );
+        holderId = null;
+      }
+      if (holderId && holderId !== collection.contractHolderId)
+        await this.assertActivePerson(tx, holderId);
+      if (holderId !== collection.contractHolderId) {
+        data.contractHolderId = holderId;
+        before.contractHolderId = collection.contractHolderId;
+        after.contractHolderId = holderId;
+      }
 
       await tx.exchangeCollection.update({
         where: { id: collection.id },
@@ -240,6 +277,93 @@ export class ExchangePaymentsService {
           entityId: collection.id,
           before: redact(before),
           after: redact({ ...after, reason: dto.reason ?? null }),
+        },
+        tx,
+      );
+    });
+    return this.exchange.get(participantId);
+  }
+
+  /**
+   * V22: a re-approved OGX participant owes nothing (shown and counted as 0; the stored amount due is
+   * kept, so undo restores it) and is not counted by the National Committee. `reportedToNc` says the NC was told. Never posts.
+   */
+  async setReapproval(participantId: string, dto: ReapprovalDto, actor: Actor) {
+    if (dto.reapproved === undefined && dto.reportedToNc === undefined)
+      throw new BadRequestException('Nothing to update');
+    await this.prisma.$transaction(async (tx) => {
+      const collection = await this.lockedCollection(tx, participantId);
+      const p = collection.participant;
+      if (p.direction !== 'OGX')
+        throw new BadRequestException(
+          'Only an outgoing (OGX) participant can be marked re-approved',
+        );
+      const now = this.clock.now();
+      const data: Prisma.ExchangeCollectionUncheckedUpdateInput = {};
+      let reasons = p.reviewReasons;
+      let reapproved = collection.reapprovedAt !== null;
+
+      if (dto.reapproved === true && !reapproved) {
+        const paid = await this.paidOn(tx, collection.id);
+        if (paid.greaterThan(0))
+          throw new ConflictException(
+            `This participant already paid ${paid.toFixed(3)} TND. Reverse the payment first.`,
+          );
+        data.reapprovedAt = now;
+        data.reapprovedById = actor.user.id;
+        reasons = reasons.filter((r) => r !== REVIEW.FEE_TO_BE_SET);
+        reapproved = true;
+      } else if (dto.reapproved === false && reapproved) {
+        data.reapprovedAt = null;
+        data.reapprovedById = null;
+        data.reportedToNc = false;
+        data.reportedToNcAt = null;
+        if (
+          collection.expectedAmount === null &&
+          !reasons.includes(REVIEW.FEE_TO_BE_SET)
+        )
+          reasons = [...reasons, REVIEW.FEE_TO_BE_SET];
+        reapproved = false;
+      }
+
+      if (dto.reportedToNc !== undefined && dto.reapproved !== false) {
+        if (!reapproved)
+          throw new BadRequestException(
+            'Only a re-approved participant can be reported to the DM',
+          );
+        if (dto.reportedToNc !== collection.reportedToNc) {
+          data.reportedToNc = dto.reportedToNc;
+          data.reportedToNcAt = dto.reportedToNc ? now : null;
+        }
+      }
+      if (Object.keys(data).length === 0) return; // already as asked
+
+      if (reasons !== p.reviewReasons)
+        await tx.exchangeParticipant.update({
+          where: { id: participantId },
+          data: { reviewReasons: reasons, needsReview: reasons.length > 0 },
+        });
+      await tx.exchangeCollection.update({
+        where: { id: collection.id },
+        data,
+      });
+      await this.audit.record(
+        {
+          actorUserId: actor.user.id,
+          ipAddress: actor.ip,
+          action:
+            dto.reapproved === true && data.reapprovedAt
+              ? 'exchange_collection.reapproved'
+              : dto.reapproved === false && 'reapprovedAt' in data
+                ? 'exchange_collection.reapproval_undone'
+                : 'exchange_collection.reported_to_nc',
+          entityType: 'ExchangeCollection',
+          entityId: collection.id,
+          before: redact({
+            reapprovedAt: collection.reapprovedAt,
+            reportedToNc: collection.reportedToNc,
+          }),
+          after: redact(data),
         },
         tx,
       );
@@ -272,6 +396,16 @@ export class ExchangePaymentsService {
       _sum: { amount: true },
     });
     return agg._sum.amount ?? ZERO;
+  }
+
+  private async assertActivePerson(tx: Prisma.TransactionClient, id: string) {
+    const person = await tx.person.findUnique({ where: { id } });
+    if (!person)
+      throw new BadRequestException('contractHolderId does not exist');
+    if (!person.isActive)
+      throw new BadRequestException(
+        `${person.fullName} is inactive and cannot be used in new records`,
+      );
   }
 
   private async assertActiveMember(tx: Prisma.TransactionClient, id: string) {

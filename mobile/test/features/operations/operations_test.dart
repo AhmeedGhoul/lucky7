@@ -2,10 +2,12 @@ import 'package:decimal/decimal.dart';
 import 'package:finbardo/core/api/app_exception.dart';
 import 'package:finbardo/core/config/features.dart';
 import 'package:finbardo/core/money/money.dart';
+import 'package:finbardo/features/operations/domain/participant.dart';
 import 'package:finbardo/features/operations/presentation/operations_screen.dart';
 import 'package:finbardo/features/operations/presentation/participant_screen.dart';
 import 'package:finbardo/features/people/presentation/person_profile_screen.dart';
 import 'package:finbardo/features/transactions/domain/daily_groups.dart';
+import 'package:finbardo/features/transactions/domain/dates.dart';
 import 'package:finbardo/features/transactions/domain/transaction.dart';
 import 'package:finbardo/features/transactions/domain/transaction_filters.dart';
 import 'package:finbardo/features/transactions/presentation/transaction_providers.dart';
@@ -16,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers.dart';
 import '../transactions/fixtures.dart';
+import '../roles/fixtures.dart' as roles;
 import 'fixtures.dart';
 
 String tnd(String v) => Money.format(Decimal.parse(v));
@@ -34,21 +37,27 @@ Future<void> tapKey(WidgetTester t, String key) => tap(t, find.byKey(Key(key)));
 void main() {
   group('Operations list (R11)', () {
     testWidgets(
-      'OGX / ICX segments with counts; rows show name, chips, status',
+      'OGX / ICX segments and GV / GT tabs with counts; rows show name, chips, status',
       (t) async {
         await pumpOps(t, const OperationsScreen());
         expect(find.text('OGX · 1'), findsOneWidget);
         expect(find.text('ICX · 2'), findsOneWidget);
-        // OGX is first: one partially paid oGTe participant.
+        // V11: OGX opens on the GV tab; the one oGTe participant is under oGT.
+        expect(find.text('oGV · 0'), findsOneWidget);
+        expect(find.text('Test Participant Three'), findsNothing);
+        await tap(t, find.text('oGT · 1'));
         expect(find.text('Test Participant Three'), findsOneWidget);
-        expect(find.text('oGTe'), findsOneWidget);
+        expect(find.byKey(const Key('ops-sep-OGTE')), findsOneWidget);
         expect(find.text('Mid'), findsOneWidget);
         expect(find.text(tnd('320')), findsWidgets);
         expect(find.byKey(const Key('pay-status-PARTIAL')), findsOneWidget);
 
+        // ICX keeps the GT tab: the iGTa participant.
         await tap(t, find.text('ICX · 2'));
+        expect(find.text('iGT · 1'), findsOneWidget);
         expect(find.text('Test Participant One'), findsOneWidget);
         expect(find.byKey(const Key('pay-status-UNPAID')), findsOneWidget);
+        await tap(t, find.text('iGV · 1'));
         expect(find.byKey(const Key('pay-status-TO_BE_SET')), findsOneWidget);
         expect(find.byKey(const Key('needs-review')), findsOneWidget);
       },
@@ -58,6 +67,7 @@ void main() {
       'summary strip: total due, paid and outstanding of the filter',
       (t) async {
         await pumpOps(t, const OperationsScreen());
+        await tap(t, find.text('oGT · 1'));
         expect(inKey('ops-sum-due', find.text(tnd('320'))), findsOneWidget);
         expect(inKey('ops-sum-paid', find.text(tnd('100'))), findsOneWidget);
         expect(
@@ -68,31 +78,145 @@ void main() {
     );
 
     testWidgets('search by name and filters narrow the list', (t) async {
+      const two = 'Test Participant Two With A Very Long Family Name';
       await pumpOps(t, const OperationsScreen());
       await tap(t, find.text('ICX · 2'));
-      await t.enterText(find.byKey(const Key('ops-search')), 'two');
+      expect(find.text(two), findsOneWidget); // GV tab: the iGV participant
+      await t.enterText(find.byKey(const Key('ops-search')), 'one');
       await t.pump(const Duration(milliseconds: 400));
       await t.pumpAndSettle();
-      expect(find.text('Test Participant One'), findsNothing);
-      expect(
-        find.text('Test Participant Two With A Very Long Family Name'),
-        findsOneWidget,
-      );
+      expect(find.text(two), findsNothing);
 
       await t.enterText(find.byKey(const Key('ops-search')), '');
       await t.pump(const Duration(milliseconds: 400));
       await t.pumpAndSettle();
+      await tap(t, find.text('iGT · 1'));
       await tapKey(t, 'ops-open-filters');
       // Only the categories of the current segment are offered.
       expect(find.text('oGTa'), findsNothing);
       await tap(t, find.byKey(const Key('f-status-PaymentStatus.unpaid')));
       await tapKey(t, 'ops-filters-apply');
       expect(find.text('Test Participant One'), findsOneWidget);
+      expect(find.text(two), findsNothing);
+    });
+
+    testWidgets('V11: GT tab lists oGTa then oGTe under separators', (t) async {
+      await pumpOps(
+        t,
+        const OperationsScreen(),
+        api: FakeOperationsApi(
+          participants: [
+            participantJson(
+              id: 'o-a',
+              applicationId: '910001',
+              fullName: 'Test Talent',
+              direction: 'OGX',
+              category: 'OGTA',
+            ),
+            participantJson(
+              id: 'o-e',
+              applicationId: '910002',
+              fullName: 'Test Teacher',
+              direction: 'OGX',
+              category: 'OGTE',
+            ),
+          ],
+        ),
+      );
+      await tap(t, find.text('oGT · 2'));
+      final a = t.getTopLeft(find.byKey(const Key('ops-sep-OGTA'))).dy;
+      final talent = t.getTopLeft(find.text('Test Talent')).dy;
+      final e = t.getTopLeft(find.byKey(const Key('ops-sep-OGTE'))).dy;
+      final teacher = t.getTopLeft(find.text('Test Teacher')).dy;
+      expect([a < talent, talent < e, e < teacher], [true, true, true]);
+    });
+
+    testWidgets('V11: "Other" tab only while GIS sent an unknown programme', (
+      t,
+    ) async {
+      await pumpOps(t, const OperationsScreen());
+      expect(find.textContaining('Other'), findsNothing);
+      await pumpOps(
+        t,
+        const OperationsScreen(),
+        api: FakeOperationsApi(
+          participants: [
+            participantJson(direction: 'OGX', category: null, expected: null),
+          ],
+        ),
+      );
+      await tap(t, find.text('Other · 1'));
+      expect(find.text('Test Participant One'), findsOneWidget);
+    });
+
+    testWidgets('V11: starts on this month; arrows step months; All months', (
+      t,
+    ) async {
+      await pumpOps(t, const OperationsScreen());
+      await tap(t, find.text('oGT · 1'));
+      expect(inKey('ops-month', find.text('November 2026')), findsOneWidget);
+      // Never past this month.
+      final next = t.widget<IconButton>(
+        find.byKey(const Key('ops-month-next')),
+      );
+      expect(next.onPressed, isNull);
+
+      await tapKey(t, 'ops-month-prev');
+      expect(inKey('ops-month', find.text('October 2026')), findsOneWidget);
       expect(
-        find.text('Test Participant Two With A Very Long Family Name'),
+        find.text('Test Participant Three'),
         findsNothing,
+      ); // approved in November
+      await tapKey(t, 'ops-month-next');
+      expect(find.text('Test Participant Three'), findsOneWidget);
+
+      // On this month, the chip switches to all months.
+      await tapKey(t, 'ops-month');
+      expect(inKey('ops-month', find.text('All months')), findsOneWidget);
+      expect(find.text('Test Participant Three'), findsOneWidget);
+    });
+
+    testWidgets(
+      'V13: an earlier month is loaded from GIS, then listed; this month is not',
+      (t) async {
+        final api = await pumpOps(t, const OperationsScreen());
+        expect(api.loadedMonths, isEmpty); // the hourly sync covers this month
+        await tapKey(t, 'ops-month-prev');
+        expect(api.loadedMonths, [DateTime(2026, 10)]);
+        expect(find.byKey(const Key('ops-month-failed')), findsNothing);
+      },
+    );
+
+    testWidgets('V13: a failed month load says so and keeps the list', (
+      t,
+    ) async {
+      final api = FakeOperationsApi()
+        ..loadMonthError = const AppException(AppErrorKind.network);
+      await pumpOps(t, const OperationsScreen(), api: api);
+      await tapKey(t, 'ops-month-prev');
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('ops-month-failed')),
+          matching: find.textContaining('October 2026 could not be loaded'),
+        ),
+        findsOneWidget,
       );
     });
+
+    testWidgets(
+      'V11: filters sheet offers this month, last month, all months',
+      (t) async {
+        await pumpOps(t, const OperationsScreen());
+        await tapKey(t, 'ops-open-filters');
+        await tap(t, find.byKey(const Key('f-month-_MonthChoice.lastMonth')));
+        await tapKey(t, 'ops-filters-apply');
+        expect(inKey('ops-month', find.text('October 2026')), findsOneWidget);
+        await tapKey(t, 'ops-open-filters');
+        await tap(t, find.byKey(const Key('f-month-_MonthChoice.all')));
+        await tapKey(t, 'ops-filters-apply');
+        expect(inKey('ops-month', find.text('All months')), findsOneWidget);
+      },
+    );
 
     testWidgets('Finance Manager sees the last sync time but no "Sync now"', (
       t,
@@ -147,6 +271,83 @@ void main() {
         ),
         findsNothing,
       );
+    });
+
+    testWidgets(
+      'VP §5.3/§9: ICX shows slot start, experience end and every GIS id',
+      (t) async {
+        await pumpOps(t, const ParticipantScreen(id: 'x-1'));
+        expect(
+          inKey('row-slot-start', find.text('1 Dec 2026')),
+          findsOneWidget,
+        );
+        expect(
+          inKey('row-experience-end', find.text('28 Feb 2027')),
+          findsOneWidget,
+        );
+        expect(inKey('row-created', find.text('14 Sep 2026')), findsOneWidget);
+        expect(inKey('row-applicant-id', find.text('700001')), findsOneWidget);
+        expect(
+          inKey('row-opportunity-id', find.text('1650001')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('row-slot')), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'VP §4.3: OGX shows the slot as start → end, no experience end',
+      (t) async {
+        await pumpOps(t, const ParticipantScreen(id: 'x-3'));
+        expect(
+          inKey('row-slot', find.text('1 Dec 2026 → 15 Jan 2027')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('row-experience-end')), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'VP §10: "See in the P&L" opens the revenue account drill-down',
+      (t) async {
+        await pumpOps(t, const ParticipantScreen(id: 'x-1'));
+        await tapKey(t, 'open-pnl');
+        expect(
+          find.text('route: /dashboard/pnl/accounts/acc-igta-fee'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'no P&L link while the category (and so the account) is unknown',
+      (t) async {
+        final api = FakeOperationsApi(
+          participants: [
+            participantJson(
+              category: null,
+              expected: null,
+              revenueAccount: null,
+            ),
+          ],
+        );
+        await pumpOps(t, const ParticipantScreen(id: 'x-1'), api: api);
+        expect(find.byKey(const Key('open-pnl')), findsNothing);
+      },
+    );
+
+    test('the P&L period covers every payment of the participant', () {
+      final today = DateTime(2026, 11, 5);
+      final none = participantPnlPeriod(
+        ParticipantDetail.fromJson(participantJson()),
+        today,
+      );
+      expect(none.range, DayRange(DateTime(2026), today));
+      final paid = participantPnlPeriod(
+        ParticipantDetail.fromJson(participantJson(payments: [paymentJson()])),
+        today,
+      );
+      expect(paid.range, DayRange(DateTime(2026, 11, 3), today));
     });
 
     testWidgets('record payment is disabled while the amount is "To be set"', (
@@ -252,6 +453,93 @@ void main() {
         'method': 'BANK_2',
       });
     });
+
+    testWidgets(
+      'V9: optional description is sent; the method says bank = transfer',
+      (t) async {
+        final api = await pumpOps(t, const ParticipantScreen(id: 'x-1'));
+        await tapKey(t, 'record-payment');
+        expect(
+          inKey('pay-method-help', find.textContaining('virement')),
+          findsOneWidget,
+        );
+        await t.enterText(find.byKey(const Key('pay-amount')), '100');
+        await t.enterText(
+          find.byKey(const Key('pay-description')),
+          'First instalment',
+        );
+        await tapKey(t, 'pay-submit');
+        await tapKey(t, 'pay-confirm');
+        expect(api.payments.single.$2, {
+          'amount': '100.000',
+          'date': '2026-11-05',
+          'method': 'BANK_1',
+          'description': 'First instalment',
+        });
+      },
+    );
+
+    testWidgets('V9: a payment shows its description', (t) async {
+      await pumpOps(
+        t,
+        const ParticipantScreen(id: 'x-1'),
+        api: FakeOperationsApi(
+          participants: [
+            participantJson(
+              paid: '100.000',
+              payments: [
+                {...paymentJson(), 'description': 'Paid at the info session'},
+              ],
+            ),
+          ],
+        ),
+      );
+      expect(
+        inKey(
+          'payment-description-pay-1',
+          find.text('Paid at the info session'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+      'V10: "Yes" asks who keeps the contract; the person can be removed',
+      (t) async {
+        final api = await pumpOps(t, const ParticipantScreen(id: 'x-1'));
+        expect(find.byKey(const Key('contract-holder')), findsNothing);
+        await tap(
+          t,
+          find.descendant(
+            of: find.byKey(const Key('contract-signed')),
+            matching: find.text('Yes'),
+          ),
+        );
+        expect(api.contracts, [('x-1', true)]);
+        expect(find.text('Who keeps the contract?'), findsOneWidget);
+        await tap(t, find.text('Amira Ben Salah').last);
+        expect(api.holders, [('x-1', 'p2')]);
+
+        final signed = FakeOperationsApi(
+          participants: [
+            participantJson(
+              contractSigned: true,
+              contractHolder: const {
+                'id': 'p-hamza',
+                'fullName': 'Hamza Gharbi',
+              },
+            ),
+          ],
+        );
+        await pumpOps(t, const ParticipantScreen(id: 'x-1'), api: signed);
+        expect(
+          inKey('contract-holder', find.text('Hamza Gharbi')),
+          findsOneWidget,
+        );
+        await tapKey(t, 'contract-holder-clear');
+        expect(signed.holders, [('x-1', null)]);
+      },
+    );
 
     testWidgets('more than what is still to pay is refused in the form', (
       t,
@@ -486,6 +774,117 @@ void main() {
     testWidgets('no section for a person without applications', (t) async {
       await pumpOps(t, const PersonProfileScreen(id: 'p-hamza'));
       expect(find.byKey(const Key('person-exchange')), findsNothing);
+    });
+  });
+
+  group('Re-approved exchange participant (V22)', () {
+    final unpaidOgx = participantJson(
+      id: 'o-1',
+      applicationId: '900011',
+      fullName: 'Test Outgoing Unpaid',
+      direction: 'OGX',
+      category: 'OGV',
+      duration: null,
+      expected: '200.000',
+    );
+    final reapd = participantJson(
+      id: 'o-2',
+      applicationId: '900012',
+      fullName: 'Test Outgoing Reapproved',
+      direction: 'OGX',
+      category: 'OGV',
+      duration: null,
+      expected: '200.000',
+      reapproved: true,
+    );
+
+    testWidgets(
+      'OGX with nothing paid: the button marks it re-approved after a confirm',
+      (t) async {
+        final api = await pumpOps(
+          t,
+          const ParticipantScreen(id: 'o-1'),
+          api: FakeOperationsApi(participants: [unpaidOgx]),
+        );
+        await tapKey(t, 'mark-reapproved');
+        expect(find.textContaining('owe nothing'), findsOneWidget);
+        expect(api.reapprovals, isEmpty); // nothing until confirmed
+        await tap(t, find.text('Re-approved exchange participant').last);
+        expect(api.reapprovals, [('o-1', true, null)]);
+      },
+    );
+
+    testWidgets(
+      'no button for ICX, for a participant who paid, or for a viewer',
+      (t) async {
+        await pumpOps(t, const ParticipantScreen(id: 'x-1')); // ICX
+        expect(find.byKey(const Key('mark-reapproved')), findsNothing);
+        await pumpOps(t, const ParticipantScreen(id: 'x-3')); // OGX, paid 100
+        expect(find.byKey(const Key('mark-reapproved')), findsNothing);
+        await pumpOps(
+          t,
+          const ParticipantScreen(id: 'o-1'),
+          api: FakeOperationsApi(participants: [unpaidOgx]),
+          user: roles.viewer,
+        );
+        expect(find.byKey(const Key('mark-reapproved')), findsNothing);
+      },
+    );
+
+    testWidgets(
+      're-approved, not reported: owes 0, warning, no payment, answer "Yes"',
+      (t) async {
+        final api = await pumpOps(
+          t,
+          const ParticipantScreen(id: 'o-2'),
+          api: FakeOperationsApi(participants: [reapd]),
+        );
+        expect(find.byKey(const Key('reapproved-card')), findsOneWidget);
+        expect(find.byKey(const Key('not-reported-banner')), findsOneWidget);
+        expect(
+          find.text('Re-approved'),
+          findsWidgets,
+        ); // status chip + card title
+        expect(inKey('row-due', find.text(tnd('0'))), findsOneWidget);
+        expect(find.byKey(const Key('contract-signed')), findsNothing);
+        expect(find.byKey(const Key('mark-reapproved')), findsNothing);
+        expect(find.text('Re-approved: nothing to collect.'), findsOneWidget);
+        await tap(
+          t,
+          find.descendant(
+            of: find.byKey(const Key('reported-to-nc')),
+            matching: find.text('Yes'),
+          ),
+        );
+        expect(api.reapprovals, [('o-2', null, true)]);
+      },
+    );
+
+    testWidgets('reported: no warning; undo asks first', (t) async {
+      final api = await pumpOps(
+        t,
+        const ParticipantScreen(id: 'o-3'),
+        api: FakeOperationsApi(
+          participants: [
+            participantJson(
+              id: 'o-3',
+              applicationId: '900013',
+              fullName: 'Test Outgoing Reported',
+              direction: 'OGX',
+              category: 'OGV',
+              duration: null,
+              expected: '200.000',
+              reapproved: true,
+              reportedToNc: true,
+            ),
+          ],
+        ),
+      );
+      expect(find.byKey(const Key('not-reported-banner')), findsNothing);
+      await tapKey(t, 'undo-reapproved');
+      expect(api.reapprovals, isEmpty);
+      await tap(t, find.text('Undo re-approved').last);
+      expect(api.reapprovals, [('o-3', false, null)]);
     });
   });
 }

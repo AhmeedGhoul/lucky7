@@ -136,6 +136,12 @@ class _AppButtonState extends State<AppButton> {
             ? TextButton(onPressed: onPressed, child: child)
             : TextButton.icon(onPressed: onPressed, icon: icon, label: child),
     };
+    // Lucky7: filled buttons sit on a hard ink shadow and press down onto it.
+    if (enabled &&
+        (widget.variant == AppButtonVariant.primary ||
+            widget.variant == AppButtonVariant.destructive)) {
+      button = _GamePiece(child: button);
+    }
     if (widget.expand) button = SizedBox(width: double.infinity, child: button);
     return Semantics(
       button: true,
@@ -145,6 +151,55 @@ class _AppButtonState extends State<AppButton> {
           : null,
       excludeSemantics: _loading,
       child: button,
+    );
+  }
+}
+
+/// A filled button's hard ink shadow; pressing pushes the button down onto it.
+class _GamePiece extends StatefulWidget {
+  const _GamePiece({required this.child});
+  final Widget child;
+
+  @override
+  State<_GamePiece> createState() => _GamePieceState();
+}
+
+class _GamePieceState extends State<_GamePiece> {
+  static const _depth = Offset(2, 3);
+  bool _down = false;
+
+  void _set(bool v) {
+    if (_down != v) setState(() => _down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final pressed = _down && !context.reduceMotion;
+    return Listener(
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: AnimatedContainer(
+        duration: context.motion(Motion.press),
+        curve: Motion.standard,
+        transform: Matrix4.translationValues(
+          pressed ? _depth.dx : 0,
+          pressed ? _depth.dy : 0,
+          0,
+        ),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(Radii.md),
+          boxShadow: [
+            BoxShadow(
+              color: dark ? c.shadow.withValues(alpha: 0.55) : c.shadow,
+              offset: pressed ? Offset.zero : _depth,
+            ),
+          ],
+        ),
+        child: widget.child,
+      ),
     );
   }
 }

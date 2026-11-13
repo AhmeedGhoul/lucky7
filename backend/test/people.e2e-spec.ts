@@ -73,18 +73,18 @@ describe('People & statements (e2e)', () => {
   let ledger: LedgerService;
   let data: TestData;
   let acc: Record<string, string>;
-  let fm: TestUser;
+  let vp: TestUser;
 
   const http = () => request(app.getHttpServer());
   const post = (path: string, body: Body) =>
-    http().post(path).set(fm.auth).send(body);
+    http().post(path).set(vp.auth).send(body);
   const postOk = async (path: string, body: Body, status = 201) =>
     (await post(path, body).expect(status)).body as Body;
   const statement = async (id: string, query = '') =>
     (
       await http()
         .get(`/people/${id}/statement${query}`)
-        .set(fm.auth)
+        .set(vp.auth)
         .expect(200)
     ).body as Statement;
   const newPerson = async (
@@ -125,9 +125,10 @@ describe('People & statements (e2e)', () => {
     ledger = app.get(LedgerService);
     data = new TestData(app);
     acc = await data.accounts();
-    fm = await data.user(Role.FINANCE_MANAGER);
+    // Acts as VP Finance: a Finance Manager's money actions would wait for approval (V17).
+    vp = await data.user(Role.VP_FINANCE);
     for (const l of ['BANK_1', 'BANK_2', 'PETTY_CASH'] as const)
-      await data.fund(fm, l);
+      await data.fund(vp, l);
   });
 
   afterAll(async () => {
@@ -466,7 +467,7 @@ describe('People & statements (e2e)', () => {
       const t = (
         await http()
           .get(`/treasury/members/${m.id}/balances`)
-          .set(fm.auth)
+          .set(vp.auth)
           .expect(200)
       ).body as Body;
       expect(t).toMatchObject({
@@ -496,7 +497,7 @@ describe('People & statements (e2e)', () => {
       const p = await newPerson('LC_MEMBER');
       await http()
         .patch(`/people/${p.id}`)
-        .set(fm.auth)
+        .set(vp.auth)
         .send({ owedToLc: '5' })
         .expect(400);
       expect((await statement(p.id)).owedToLc.total).toBe('0.000');
@@ -506,17 +507,17 @@ describe('People & statements (e2e)', () => {
       const p = await newPerson('OTHER');
       await http()
         .patch(`/people/${p.id}/statement`)
-        .set(fm.auth)
+        .set(vp.auth)
         .send({ paidToLc: '1' })
         .expect(404);
       await http()
         .put(`/people/${p.id}/statement`)
-        .set(fm.auth)
+        .set(vp.auth)
         .send({})
         .expect(404);
       await http()
         .post(`/people/${p.id}/statement`)
-        .set(fm.auth)
+        .set(vp.auth)
         .send({})
         .expect(404);
     });
@@ -540,7 +541,7 @@ describe('People & statements (e2e)', () => {
       await postOk('/people', { type: 'OTHER', fullName: `Hotel ${tag}` });
 
       const list = async (q: string) =>
-        (await http().get(`/people?${q}`).set(fm.auth).expect(200)).body as {
+        (await http().get(`/people?${q}`).set(vp.auth).expect(200)).body as {
           items: Body[];
           total: number;
         };
@@ -565,10 +566,10 @@ describe('People & statements (e2e)', () => {
       const p = await newPerson('LC_MEMBER', 'Before');
       await http()
         .patch(`/people/${p.id}`)
-        .set(fm.auth)
+        .set(vp.auth)
         .send({ fullName: 'After', email: 'after@lc.tn' })
         .expect(200);
-      const got = (await http().get(`/people/${p.id}`).set(fm.auth).expect(200))
+      const got = (await http().get(`/people/${p.id}`).set(vp.auth).expect(200))
         .body as Body;
       expect(got).toMatchObject({
         fullName: 'After',
@@ -578,7 +579,7 @@ describe('People & statements (e2e)', () => {
       const audit = await prisma.auditLog.findFirstOrThrow({
         where: { entityId: p.id, action: 'person.updated' },
       });
-      expect(audit.actorUserId).toBe(fm.id);
+      expect(audit.actorUserId).toBe(vp.id);
       expect(audit.before).toMatchObject({ fullName: 'Before' });
       expect(audit.after).toMatchObject({
         fullName: 'After',
@@ -588,14 +589,14 @@ describe('People & statements (e2e)', () => {
 
     it('delete only works for a person never used', async () => {
       const unused = await newPerson('OTHER');
-      await http().delete(`/people/${unused.id}`).set(fm.auth).expect(204);
-      await http().get(`/people/${unused.id}`).set(fm.auth).expect(404);
+      await http().delete(`/people/${unused.id}`).set(vp.auth).expect(204);
+      await http().get(`/people/${unused.id}`).set(vp.auth).expect(404);
 
       const used = await newPerson('OTHER');
       await income({ amount: '1', paymentSource: 'BANK_1', payerId: used.id });
       const r = await http()
         .delete(`/people/${used.id}`)
-        .set(fm.auth)
+        .set(vp.auth)
         .expect(409);
       expect((r.body as { message: string }).message).toMatch(
         /deactivate them instead/,
@@ -614,7 +615,7 @@ describe('People & statements (e2e)', () => {
 
       const r = await http()
         .patch(`/people/${m.id}`)
-        .set(fm.auth)
+        .set(vp.auth)
         .send({ isActive: false })
         .expect(409);
       expect((r.body as { message: string }).message).toMatch(
@@ -628,7 +629,7 @@ describe('People & statements (e2e)', () => {
       });
       await http()
         .patch(`/people/${m.id}`)
-        .set(fm.auth)
+        .set(vp.auth)
         .send({ isActive: false })
         .expect(200);
       const tx = await post('/transactions', {
@@ -659,14 +660,14 @@ describe('People & statements (e2e)', () => {
       });
       await http()
         .patch(`/people/${m.id}`)
-        .set(fm.auth)
+        .set(vp.auth)
         .send({ type: 'OTHER' })
         .expect(409);
 
       const fresh = await newPerson('LC_MEMBER');
       await http()
         .patch(`/people/${fresh.id}`)
-        .set(fm.auth)
+        .set(vp.auth)
         .send({ type: 'OTHER' })
         .expect(200);
     });
