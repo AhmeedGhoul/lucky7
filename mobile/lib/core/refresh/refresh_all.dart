@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 
 import '../../features/approvals/data/approvals_api.dart';
+import '../../features/budget/data/budget_api.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/national_committee/data/nc_api.dart';
 import '../../features/notifications/notifications.dart';
@@ -32,6 +33,7 @@ void refreshAllWith(Invalidate invalidate) {
   invalidate(todosProvider);
   invalidate(notificationsProvider);
   invalidate(statisticsProvider);
+  invalidateBudget(invalidate);
 }
 
 void refreshAll(WidgetRef ref) => refreshAllWith(ref.invalidate);

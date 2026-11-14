@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -17,6 +19,9 @@ import 'package:finbardo/features/auth/domain/user.dart';
 import 'package:finbardo/features/auth/presentation/login_screen.dart';
 import 'package:finbardo/features/auth/presentation/session_controller.dart';
 import 'package:finbardo/features/auth/presentation/splash_screen.dart';
+import 'package:finbardo/features/budget/data/budget_api.dart';
+import 'package:finbardo/features/budget/presentation/budget_import_screen.dart';
+import 'package:finbardo/features/budget/presentation/budget_screen.dart';
 import 'package:finbardo/features/export/presentation/export_screen.dart';
 import 'package:finbardo/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:finbardo/features/profile/presentation/users_screen.dart';
@@ -60,6 +65,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../features/attachments/fixtures.dart';
+import '../features/budget/fixtures.dart' show FakeBudgetApi, fig;
 import '../features/planner/fixtures.dart';
 import '../features/operations/fixtures.dart';
 import '../features/people/fixtures.dart';
@@ -254,7 +260,12 @@ List<Override> overridesFor({
   FakeOperationsApi? operations,
   FakeAttachmentsApi? attachments,
   List<Override>? planner,
+  FakeBudgetApi? budget,
 }) => [
+  budgetApiProvider.overrideWithValue(budget ?? FakeBudgetApi()),
+  budgetFilePickerProvider.overrideWithValue(
+    () async => (Uint8List.fromList([1, 2, 3]), 'Semester 1 budget.xlsx'),
+  ),
   attachmentsApiProvider.overrideWithValue(attachments ?? matrixAttachments()),
   receiptPickerProvider.overrideWithValue(
     FakeReceiptPicker(
@@ -830,6 +841,33 @@ void main() {
       ),
     ),
     'Statistics': (const StatisticsScreen(), overrides),
+    'Budget': (const BudgetScreen(), overrides),
+    'Budget (none yet)': (
+      const BudgetScreen(),
+      overridesFor(budget: FakeBudgetApi(hasBudget: false)),
+    ),
+    'Budget import (before a file)': (const BudgetImportScreen(), overrides),
+    'Home (budget)': (
+      const DashboardScreen(),
+      overridesFor(
+        reports: FakeReportsApi(
+          dashboard: {
+            ...dashboardJson(),
+            'budget': {
+              'semesterId': 's-2026-1',
+              'semester': 'Semester 1 2026.27',
+              'elapsedPercent': '43',
+              'revenue': fig('43750.000', '6300.000', '12100.500'),
+              'costs': fig('25587.260', '2394.540', '9600.000'),
+              'net': fig('18162.740', '3905.460', '2500.500'),
+              'alerts': 1,
+              'warnings': 2,
+              'topAdvice': null,
+            },
+          },
+        ),
+      ),
+    ),
     'Home (National Committee and To-Do)': (
       const DashboardScreen(),
       overridesFor(
@@ -860,6 +898,26 @@ void main() {
       const NcMonthScreen(month: '2026-10'),
       overrides: overrides,
       open: tap('nc-pay'),
+    ),
+  );
+  testWidgets(
+    'Budget account sheet: no overflow, no mid-word wrap (all sizes)',
+    (tester) => checkAllVariants(
+      tester,
+      'Budget account sheet',
+      const BudgetScreen(),
+      overrides: overrides,
+      open: tap('budget-account-a-office'),
+    ),
+  );
+  testWidgets(
+    'Budget import preview: no overflow, no mid-word wrap (all sizes)',
+    (tester) => checkAllVariants(
+      tester,
+      'Budget import preview',
+      const BudgetImportScreen(),
+      overrides: overridesFor(budget: FakeBudgetApi(existing: true)),
+      open: tap('budget-pick'),
     ),
   );
   testWidgets(

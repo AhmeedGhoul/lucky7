@@ -57,6 +57,7 @@ class AppNotification {
     'todos' => Routes.todos,
     'operations' => Routes.operations,
     'participant' => Routes.participant(target['id'] as String),
+    'budget' => Routes.budget,
     'transactions' => Routes.transactions,
     'people' => Routes.people,
     _ => null,

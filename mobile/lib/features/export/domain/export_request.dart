@@ -18,7 +18,7 @@ enum ExportSection {
 }
 
 /// Quick period choices; [custom] uses the two dates.
-enum ExportPeriod { thisMonth, lastMonth, thisYear, lastYear, custom }
+enum ExportPeriod { thisMonth, lastMonth, thisTerm, thisYear, lastYear, custom }
 
 /// What to export: a period, the sheets and optional filters. Pure; builds the API query.
 class ExportRequest {
@@ -70,6 +70,11 @@ class ExportRequest {
         ExportPeriod.lastMonth => (
           DateTime(today.year, today.month - 1),
           DateTime(today.year, today.month, 0),
+        ),
+        // The AIESEC term: 1 February to 31 January.
+        ExportPeriod.thisTerm => (
+          DateTime(today.month >= 2 ? today.year : today.year - 1, 2),
+          DateTime(today.month >= 2 ? today.year + 1 : today.year, 1, 31),
         ),
         ExportPeriod.thisYear => (
           DateTime(today.year),

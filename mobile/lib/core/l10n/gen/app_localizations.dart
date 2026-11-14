@@ -5503,6 +5503,491 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Total'**
   String get pnlCashTotal;
+
+  /// No description provided for @budgetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get budgetTitle;
+
+  /// No description provided for @budgetImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a budget'**
+  String get budgetImport;
+
+  /// No description provided for @budgetEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No budget yet'**
+  String get budgetEmptyTitle;
+
+  /// No description provided for @budgetEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Import the semester budget from Excel or PDF. Lucky7 then compares it with what really comes in and goes out.'**
+  String get budgetEmptyBody;
+
+  /// No description provided for @budgetTerm.
+  ///
+  /// In en, this message translates to:
+  /// **'Term {term}'**
+  String budgetTerm(String term);
+
+  /// No description provided for @budgetResultSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Result so far'**
+  String get budgetResultSoFar;
+
+  /// No description provided for @budgetPlannedSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'The plan expected {amount} by now'**
+  String budgetPlannedSoFar(String amount);
+
+  /// No description provided for @budgetAheadOfPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Ahead of plan'**
+  String get budgetAheadOfPlan;
+
+  /// No description provided for @budgetBehindPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Behind plan'**
+  String get budgetBehindPlan;
+
+  /// No description provided for @budgetElapsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of the semester done'**
+  String budgetElapsed(int percent);
+
+  /// No description provided for @budgetRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue'**
+  String get budgetRevenue;
+
+  /// No description provided for @budgetCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Costs'**
+  String get budgetCosts;
+
+  /// No description provided for @budgetOfPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'of {amount} planned'**
+  String budgetOfPlanned(String amount);
+
+  /// No description provided for @budgetRevenueGood.
+  ///
+  /// In en, this message translates to:
+  /// **'On track: the plan expected {amount} by now.'**
+  String budgetRevenueGood(String amount);
+
+  /// No description provided for @budgetRevenueBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Behind: the plan expected {amount} by now.'**
+  String budgetRevenueBad(String amount);
+
+  /// No description provided for @budgetCostsGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good job: under the {amount} planned by now.'**
+  String budgetCostsGood(String amount);
+
+  /// No description provided for @budgetCostsBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Careful: above the {amount} planned by now.'**
+  String budgetCostsBad(String amount);
+
+  /// No description provided for @budgetAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Advice'**
+  String get budgetAdvice;
+
+  /// No description provided for @budgetShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count}'**
+  String budgetShowAll(int count);
+
+  /// No description provided for @budgetShowLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get budgetShowLess;
+
+  /// No description provided for @budgetByMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month by month'**
+  String get budgetByMonth;
+
+  /// No description provided for @budgetPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get budgetPlanned;
+
+  /// No description provided for @budgetActual.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual'**
+  String get budgetActual;
+
+  /// No description provided for @budgetChartSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual against planned by month: {details}'**
+  String budgetChartSemantics(String details);
+
+  /// No description provided for @budgetRevenueAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue accounts'**
+  String get budgetRevenueAccounts;
+
+  /// No description provided for @budgetCostAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost accounts'**
+  String get budgetCostAccounts;
+
+  /// No description provided for @budgetActualOfPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'{actual} of {planned}'**
+  String budgetActualOfPlanned(String actual, String planned);
+
+  /// No description provided for @budgetStatusNoPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'No plan'**
+  String get budgetStatusNoPlan;
+
+  /// No description provided for @budgetStatusOnTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'On track'**
+  String get budgetStatusOnTrack;
+
+  /// No description provided for @budgetStatusAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'Ahead'**
+  String get budgetStatusAhead;
+
+  /// No description provided for @budgetStatusReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Target reached'**
+  String get budgetStatusReached;
+
+  /// No description provided for @budgetStatusBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'Behind'**
+  String get budgetStatusBehind;
+
+  /// No description provided for @budgetStatusNear.
+  ///
+  /// In en, this message translates to:
+  /// **'Close to the limit'**
+  String get budgetStatusNear;
+
+  /// No description provided for @budgetStatusFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending fast'**
+  String get budgetStatusFast;
+
+  /// No description provided for @budgetStatusOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Over budget'**
+  String get budgetStatusOver;
+
+  /// No description provided for @budgetStatusUnplanned.
+  ///
+  /// In en, this message translates to:
+  /// **'No budget'**
+  String get budgetStatusUnplanned;
+
+  /// No description provided for @budgetEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned for {month}'**
+  String budgetEditTitle(String month);
+
+  /// No description provided for @budgetEditReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why is it changing?'**
+  String get budgetEditReason;
+
+  /// No description provided for @budgetEditSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the amount'**
+  String get budgetEditSave;
+
+  /// No description provided for @budgetEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget updated'**
+  String get budgetEdited;
+
+  /// No description provided for @budgetHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get budgetHistory;
+
+  /// No description provided for @budgetHistoryNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No change yet.'**
+  String get budgetHistoryNone;
+
+  /// No description provided for @budgetHistoryImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported'**
+  String get budgetHistoryImport;
+
+  /// No description provided for @budgetImportIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the AIESEC budget template: one row per account, one column per month, in Excel (.xlsx) or a PDF of the same table. Empty cells count as 0.'**
+  String get budgetImportIntro;
+
+  /// No description provided for @budgetImportTerm.
+  ///
+  /// In en, this message translates to:
+  /// **'Which term?'**
+  String get budgetImportTerm;
+
+  /// No description provided for @budgetPickFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the budget file'**
+  String get budgetPickFile;
+
+  /// No description provided for @budgetPickAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another file'**
+  String get budgetPickAnother;
+
+  /// No description provided for @budgetUnmatched.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 row was not recognised} other{{count} rows were not recognised}}'**
+  String budgetUnmatched(int count);
+
+  /// No description provided for @budgetReplaces.
+  ///
+  /// In en, this message translates to:
+  /// **'This replaces the budget of {semester}'**
+  String budgetReplaces(String semester);
+
+  /// No description provided for @budgetReplacesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The old amounts stay in the history.'**
+  String get budgetReplacesBody;
+
+  /// No description provided for @budgetPreviewMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue {revenue} · Costs {costs}'**
+  String budgetPreviewMonth(String revenue, String costs);
+
+  /// No description provided for @budgetPreviewLines.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 account} other{{count} accounts}}'**
+  String budgetPreviewLines(int count);
+
+  /// No description provided for @budgetPreviewMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String budgetPreviewMonths(String from, String to);
+
+  /// No description provided for @budgetPreviewMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 account read} other{{count} accounts read}}'**
+  String budgetPreviewMatched(int count);
+
+  /// No description provided for @budgetSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the budget'**
+  String get budgetSave;
+
+  /// No description provided for @budgetSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget saved'**
+  String get budgetSaved;
+
+  /// No description provided for @dashBudgetNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Import the semester budget'**
+  String get dashBudgetNone;
+
+  /// No description provided for @dashBudgetLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue {revenue} of {revenuePlanned} · Costs {costs} of {costsPlanned}'**
+  String dashBudgetLine(
+    String revenue,
+    String revenuePlanned,
+    String costs,
+    String costsPlanned,
+  );
+
+  /// No description provided for @pnlPeriodTerm.
+  ///
+  /// In en, this message translates to:
+  /// **'Term'**
+  String get pnlPeriodTerm;
+
+  /// No description provided for @exportThisTerm.
+  ///
+  /// In en, this message translates to:
+  /// **'This term'**
+  String get exportThisTerm;
+
+  /// No description provided for @budgetSemesterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Semester budget'**
+  String get budgetSemesterTitle;
+
+  /// No description provided for @budgetMenuHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned against real, with advice'**
+  String get budgetMenuHint;
+
+  /// No description provided for @errAndMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{…and 1 more problem} other{…and {count} more problems}}'**
+  String errAndMore(int count);
+
+  /// No description provided for @budgetSemesterN.
+  ///
+  /// In en, this message translates to:
+  /// **'Semester {number}'**
+  String budgetSemesterN(int number);
+
+  /// No description provided for @budgetNoneFor.
+  ///
+  /// In en, this message translates to:
+  /// **'No budget for {semester}, term {term}'**
+  String budgetNoneFor(String semester, String term);
+
+  /// No description provided for @budgetTermPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous term'**
+  String get budgetTermPrevious;
+
+  /// No description provided for @budgetTermNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next term'**
+  String get budgetTermNext;
+
+  /// No description provided for @budgetTermDates.
+  ///
+  /// In en, this message translates to:
+  /// **'1 Feb {from} to 31 Jan {to}'**
+  String budgetTermDates(int from, int to);
+
+  /// No description provided for @budgetStepWhich.
+  ///
+  /// In en, this message translates to:
+  /// **'Which term and semester?'**
+  String get budgetStepWhich;
+
+  /// No description provided for @budgetStepFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the file (Excel or PDF)'**
+  String get budgetStepFile;
+
+  /// No description provided for @budgetStepCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check what was read, then save'**
+  String get budgetStepCheck;
+
+  /// No description provided for @budgetReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the file…'**
+  String get budgetReading;
+
+  /// No description provided for @budgetReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This file could not be read'**
+  String get budgetReadFailed;
+
+  /// No description provided for @budgetSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The budget was not saved'**
+  String get budgetSaveFailed;
+
+  /// No description provided for @budgetSaveFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as {semester}'**
+  String budgetSaveFor(String semester);
+
+  /// No description provided for @budgetOpenPnl.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the P&L for this semester'**
+  String get budgetOpenPnl;
+
+  /// No description provided for @budgetSeeInPnl.
+  ///
+  /// In en, this message translates to:
+  /// **'See the records in the P&L'**
+  String get budgetSeeInPnl;
+
+  /// No description provided for @budgetWholeSemester.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole semester'**
+  String get budgetWholeSemester;
+
+  /// No description provided for @budgetResultIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Result in {month}'**
+  String budgetResultIn(String month);
+
+  /// No description provided for @budgetMonthElapsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of the month done'**
+  String budgetMonthElapsed(int percent);
 }
 
 class _AppLocalizationsDelegate

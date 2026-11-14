@@ -15,6 +15,7 @@ export type Target =
   | { screen: 'todos' }
   | { screen: 'operations'; filter?: 'unpaid' | 'partial' | 'contract' }
   | { screen: 'participant'; id: string }
+  | { screen: 'budget' }
   | { screen: 'transactions'; filter: 'staleDrafts' | 'stalePending' }
   | { screen: 'people' };
 
@@ -77,6 +78,17 @@ export interface NotificationInput {
   };
   staleDrafts: number;
   stalePending: number;
+  /** V25: the current semester budget's advice (alerts and warnings become notifications). */
+  budget: {
+    semester: string;
+    advice: {
+      id: string;
+      kind: string;
+      tone: 'alert' | 'warning' | 'good';
+      title: string;
+      body: string;
+    }[];
+  } | null;
 }
 
 /** An exchange amount is overdue this many days after the participant's APD / realization. */
@@ -225,6 +237,18 @@ export function buildNotifications(input: NotificationInput): Notification[] {
       body: 'Mark it "Reported to the DM" once it is done.',
       target: { screen: 'participant', id: p.id },
     });
+
+  // ── Semester budget (spec §14.3 "approaching or exceeding plan; revenue below plan") ──
+  for (const a of input.budget?.advice ?? [])
+    if (a.tone !== 'good')
+      out.push({
+        id: a.id,
+        kind: a.kind,
+        severity: a.tone,
+        title: a.title,
+        body: `${input.budget!.semester}: ${a.body}`,
+        target: { screen: 'budget' },
+      });
 
   // ── Member balances (spec §14.3 "unsettled member-held funds, overdue advances") ──
   const mb = input.members;

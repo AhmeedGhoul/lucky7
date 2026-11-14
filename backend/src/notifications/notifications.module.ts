@@ -1,6 +1,7 @@
 import { Controller, Get, Module } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { BudgetModule } from '../budget/budget.module';
 import { NationalCommitteeModule } from '../national-committee/national-committee.module';
 import { TodosModule } from '../todos/todos.module';
 import { TreasuryModule } from '../treasury/treasury.module';
@@ -18,7 +19,7 @@ export class NotificationsController {
 }
 
 @Module({
-  imports: [NationalCommitteeModule, TodosModule, TreasuryModule],
+  imports: [NationalCommitteeModule, TodosModule, TreasuryModule, BudgetModule],
   controllers: [NotificationsController],
   providers: [NotificationsService],
 })

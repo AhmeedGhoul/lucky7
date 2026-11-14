@@ -38,6 +38,10 @@ abstract final class Routes {
   static String todo(String id) => '/dashboard/todos?open=$id';
   static const notifications = '/dashboard/notifications';
   static const statistics = '/dashboard/statistics';
+
+  /// Spec §10: the semester budget against the P&L, and its import.
+  static const budget = '/dashboard/budget';
+  static const budgetImport = '/dashboard/budget/import';
   // Account, Users, sync status and sign out: opened from the avatar in Home's app bar.
   static const profile = '/profile';
   static const users = '/profile/users';

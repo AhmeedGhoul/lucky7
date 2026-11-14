@@ -15,6 +15,9 @@ Event scenarios (§11) and the cash-flow forecast (§13) are dropped (V16). Ever
 
 ---
 
+**Done 2026-11-14 (2):** B2 semester budget with Excel/PDF import, edit history, budget vs actual, advice and
+notifications; terms (V25).
+
 **Done 2026-11-14:** phone notifications (V24, Q12 answered: local + background check), data export to Excel
 (V24), P&L section drill-down and bank/cash card, Lucky7 theme (V23, B7 theme part).
 
@@ -48,7 +51,7 @@ A1 (fixed payment and per-product royalty accounts, as a VP-editable mapping).
 
 ---
 
-## B2. Semester budget (spec §10)
+## B2. Semester budget (spec §10) — DONE (V25)
 
 **Labels:** `backend`, `mobile`, `spec` · **Size:** L
 

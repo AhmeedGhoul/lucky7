@@ -24,6 +24,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { ReportsModule } from './reports/reports.module';
 import { StatisticsModule } from './statistics/statistics.module';
 import { ExportsModule } from './exports/exports.module';
+import { BudgetModule } from './budget/budget.module';
 import { StorageModule } from './storage/storage.module';
 import { SemestersModule } from './semesters/semesters';
 import { TodosModule } from './todos/todos.module';
@@ -65,6 +66,7 @@ import { UsersModule } from './users/users.module';
     NotificationsModule,
     StatisticsModule,
     ExportsModule,
+    BudgetModule,
     StorageModule,
     AttachmentsModule,
     HealthModule,

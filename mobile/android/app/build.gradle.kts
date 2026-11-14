@@ -6,7 +6,9 @@ plugins {
 
 android {
     namespace = "org.aiesec.finbardo"
-    compileSdk = flutter.compileSdkVersion
+    // Phone notifications (flutter_local_notifications 23) need the Android 37 APIs to compile.
+    // Only the compile SDK changes: targetSdk and minSdk stay Flutter's defaults.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

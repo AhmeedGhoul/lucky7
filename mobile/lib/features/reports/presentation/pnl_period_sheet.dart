@@ -44,6 +44,9 @@ class _PnlPeriodSheetState extends ConsumerState<PnlPeriodSheet> {
   late PnlPeriod _year = widget.current.kind == PnlPeriodKind.year
       ? widget.current
       : PnlPeriod.year(_today.year);
+  late PnlPeriod _term = widget.current.kind == PnlPeriodKind.term
+      ? widget.current
+      : PnlPeriod.termOf(_today);
   late Semester? _semester = widget.current.semester;
   late DayRange _range =
       widget.current.range ??
@@ -52,6 +55,7 @@ class _PnlPeriodSheetState extends ConsumerState<PnlPeriodSheet> {
   PnlPeriod? get _selected => switch (_kind) {
     PnlPeriodKind.month => _month,
     PnlPeriodKind.year => _year,
+    PnlPeriodKind.term => _term,
     PnlPeriodKind.semester =>
       _semester == null ? null : PnlPeriod.semester(_semester!),
     PnlPeriodKind.custom => PnlPeriod.custom(_range),
@@ -90,7 +94,13 @@ class _PnlPeriodSheetState extends ConsumerState<PnlPeriodSheet> {
             key: const Key('pnl-period-kind'),
             showIcons: false,
             segments: [
-              for (final k in PnlPeriodKind.values)
+              // The AIESEC year is the term (February to January), so it replaces "Year".
+              for (final k in const [
+                PnlPeriodKind.month,
+                PnlPeriodKind.semester,
+                PnlPeriodKind.term,
+                PnlPeriodKind.custom,
+              ])
                 AppSegment(k, l10n.pnlPeriodKind(k)),
             ],
             selected: _kind,
@@ -105,6 +115,10 @@ class _PnlPeriodSheetState extends ConsumerState<PnlPeriodSheet> {
             PnlPeriodKind.year => _Stepper(
               label: pnlPeriodLabel(_year),
               onStep: (d) => setState(() => _year = _year.step(d)!),
+            ),
+            PnlPeriodKind.term => _Stepper(
+              label: pnlPeriodLabel(_term),
+              onStep: (d) => setState(() => _term = _term.step(d)!),
             ),
             PnlPeriodKind.semester => _SemesterList(
               selectedId: _semester?.id,

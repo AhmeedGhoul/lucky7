@@ -8,6 +8,7 @@ import { Clock } from '../common/clock';
 import { parseDateOnly, todayIn } from '../common/dates';
 import { collectionAmounts } from '../exchange/payment-status';
 import { ApprovalsService } from '../approvals/approvals.service';
+import { BudgetService } from '../budget/budget.service';
 import type { AuthUser } from '../auth/auth.types';
 import { NationalCommitteeService } from '../national-committee/national-committee.service';
 import { TodosService } from '../todos/todos.service';
@@ -42,6 +43,7 @@ export class DashboardService {
     private readonly approvals: ApprovalsService,
     private readonly nc: NationalCommitteeService,
     private readonly todos: TodosService,
+    private readonly budgets: BudgetService,
   ) {}
 
   async summary(user?: AuthUser) {
@@ -77,7 +79,20 @@ export class DashboardService {
     const staleCount = (s: TransactionStatus) =>
       stale.find((g) => g.status === s)?._count._all ?? 0;
 
+    // V25: the current semester's budget at a glance (null when it has none).
+    const budget = await this.budgets.current();
     return {
+      budget: budget && {
+        semesterId: budget.semester.id,
+        semester: budget.semester.label,
+        elapsedPercent: budget.elapsedPercent,
+        revenue: budget.totals.revenue,
+        costs: budget.totals.costs,
+        net: budget.totals.net,
+        alerts: budget.advice.filter((a) => a.tone === 'alert').length,
+        warnings: budget.advice.filter((a) => a.tone === 'warning').length,
+        topAdvice: budget.advice[0] ?? null,
+      },
       // V17: Finance Manager changes waiting for VP Finance.
       approvalsPending: await this.approvals.countPending(),
       treasury: {

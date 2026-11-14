@@ -44,6 +44,7 @@ extension PnlLabels on AppLocalizations {
     PnlPeriodKind.month => pnlPeriodMonth,
     PnlPeriodKind.semester => pnlPeriodSemester,
     PnlPeriodKind.year => pnlPeriodYear,
+    PnlPeriodKind.term => pnlPeriodTerm,
     PnlPeriodKind.custom => pnlPeriodCustom,
   };
 }
@@ -52,6 +53,8 @@ extension PnlLabels on AppLocalizations {
 String pnlPeriodLabel(PnlPeriod p) => switch (p.kind) {
   PnlPeriodKind.month => DateFormat('MMMM yyyy').format(p.month!),
   PnlPeriodKind.year => '${p.year}',
+  PnlPeriodKind.term =>
+    'Term ${p.year}.${((p.year! + 1) % 100).toString().padLeft(2, '0')}',
   PnlPeriodKind.semester => p.semester!.label,
   PnlPeriodKind.custom => formatRange(p.range!.from, p.range!.to),
 };

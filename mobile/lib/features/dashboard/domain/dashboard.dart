@@ -46,12 +46,16 @@ class Dashboard {
   final int todoOverdue;
   final int todoDueToday;
 
+  /// V25: the current semester's budget at a glance (null: no budget for this semester).
+  final DashboardBudget? budget;
+
   const Dashboard({
     this.approvalsPending = 0,
     this.nationalCommittee = const [],
     this.todoOpen = 0,
     this.todoOverdue = 0,
     this.todoDueToday = 0,
+    this.budget,
     required this.locations,
     required this.treasuryTotal,
     required this.memberHeldFunds,
@@ -94,6 +98,9 @@ class Dashboard {
           (j['todos'] as Map<String, dynamic>?)?['overdue'] as int? ?? 0,
       todoDueToday:
           (j['todos'] as Map<String, dynamic>?)?['dueToday'] as int? ?? 0,
+      budget: j['budget'] == null
+          ? null
+          : DashboardBudget.fromJson(j['budget'] as Map<String, dynamic>),
       locations: {
         for (final l in Location.values) l: Money.parse(locs[l.apiValue]),
       },
@@ -175,4 +182,40 @@ class ExchangeSummary {
   /// Unpaid or partially paid (amount due known).
   final int unpaidCount;
   final int needsReviewCount;
+}
+
+/// The current semester's budget on Home (GET /dashboard → budget).
+class DashboardBudget {
+  const DashboardBudget({
+    required this.semesterId,
+    required this.semester,
+    required this.revenueActual,
+    required this.revenuePlanned,
+    required this.costsActual,
+    required this.costsPlanned,
+    required this.alerts,
+    required this.warnings,
+  });
+  factory DashboardBudget.fromJson(Map<String, dynamic> j) {
+    final r = j['revenue'] as Map<String, dynamic>;
+    final c = j['costs'] as Map<String, dynamic>;
+    return DashboardBudget(
+      semesterId: j['semesterId'] as String,
+      semester: j['semester'] as String,
+      revenueActual: Money.parse(r['actual']),
+      revenuePlanned: Money.parse(r['planned']),
+      costsActual: Money.parse(c['actual']),
+      costsPlanned: Money.parse(c['planned']),
+      alerts: j['alerts'] as int? ?? 0,
+      warnings: j['warnings'] as int? ?? 0,
+    );
+  }
+  final String semesterId;
+  final String semester;
+  final Decimal revenueActual;
+  final Decimal revenuePlanned;
+  final Decimal costsActual;
+  final Decimal costsPlanned;
+  final int alerts;
+  final int warnings;
 }

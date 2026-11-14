@@ -74,6 +74,15 @@ class ProfileScreen extends ConsumerWidget {
               // Profile page (root navigator) put the Home page in twice and crashed.
               onTap: () => context.go(Routes.pnl),
             ),
+            AppListTile(
+              key: const Key('profile-budget'),
+              title: l10n.budgetSemesterTitle,
+              subtitle: l10n.budgetMenuHint,
+              leading: const Icon(Icons.savings_outlined),
+              trailing: const Icon(Icons.chevron_right),
+              // go, not push: the budget lives in the Home tab's stack (like the P&L).
+              onTap: () => context.go(Routes.budget),
+            ),
             if (isVp)
               AppListTile(
                 title: l10n.moreUsers,

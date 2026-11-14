@@ -22,6 +22,7 @@ const base: NotificationInput = {
   },
   staleDrafts: 0,
   stalePending: 0,
+  budget: null,
 };
 const kinds = (input: Partial<NotificationInput>) =>
   buildNotifications({ ...base, ...input }).map((n) => n.kind);
@@ -169,9 +170,43 @@ describe('notification rules (spec §14.3)', () => {
     expect(monthLabel('2026-01')).toBe('January 2026');
   });
 
-  it.todo(
-    'Semester expense account approaching or exceeding plan; revenue below plan  [waits for: Semester budget module]',
-  );
+  it('V25: budget alerts and warnings become notifications; good news stays on the budget screen', () => {
+    const out = buildNotifications({
+      ...base,
+      budget: {
+        semester: 'Semester 1 2026.27',
+        advice: [
+          {
+            id: 'budget-over-a',
+            kind: 'BUDGET_OVER',
+            tone: 'alert',
+            title: 'Over budget: Office',
+            body: 'Too much.',
+          },
+          {
+            id: 'budget-behind-b',
+            kind: 'BUDGET_REVENUE_BEHIND',
+            tone: 'warning',
+            title: 'Revenue behind plan: iGV',
+            body: 'Catch up.',
+          },
+          {
+            id: 'budget-costs-good',
+            kind: 'BUDGET_COSTS_GOOD',
+            tone: 'good',
+            title: 'Good job',
+            body: 'Well done.',
+          },
+        ],
+      },
+    });
+    expect(out.map((n) => n.id)).toEqual(['budget-over-a', 'budget-behind-b']);
+    expect(out[0]).toMatchObject({
+      severity: 'alert',
+      body: 'Semester 1 2026.27: Too much.',
+      target: { screen: 'budget' },
+    });
+  });
   it.todo('Event scenario projected deficit  [dropped by VP decision V16]');
   it.todo('Projected cash shortfall  [dropped by VP decision V16]');
   it.todo(

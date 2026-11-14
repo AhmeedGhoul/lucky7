@@ -740,6 +740,27 @@ class _PlannerCard extends ConsumerWidget {
             onTap: () => context.go(Routes.nationalCommittee),
           ),
           row(
+            key: const Key('dash-budget'),
+            icon: Icons.savings_outlined,
+            color: d.budget == null
+                ? c.brand
+                : d.budget!.alerts > 0
+                ? c.error
+                : d.budget!.warnings > 0
+                ? c.warning
+                : c.success,
+            title: l10n.budgetTitle,
+            subtitle: d.budget == null
+                ? l10n.dashBudgetNone
+                : l10n.dashBudgetLine(
+                    Money.format(d.budget!.revenueActual),
+                    Money.format(d.budget!.revenuePlanned),
+                    Money.format(d.budget!.costsActual),
+                    Money.format(d.budget!.costsPlanned),
+                  ),
+            onTap: () => context.go(Routes.budget),
+          ),
+          row(
             key: const Key('dash-stats'),
             icon: Icons.insights_outlined,
             color: c.brand,

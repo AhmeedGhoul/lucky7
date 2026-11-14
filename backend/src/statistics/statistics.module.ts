@@ -2,6 +2,7 @@ import { Controller, Get, Injectable, Module, Query } from '@nestjs/common';
 import { ExchangeDirection, Prisma } from '@prisma/client';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import { monthEnd } from '../budget/term';
 import { Clock } from '../common/clock';
 import { addDays, parseDateOnly, todayIn } from '../common/dates';
 import { lastMonths } from '../dashboard/dashboard-summary';
@@ -50,7 +51,13 @@ export class StatisticsService {
       Promise.all(
         months.map((month) => this.pnl.report({ period: 'month', month })),
       ),
-      this.pnl.report({ period: 'custom', dateFrom: from, dateTo: today }),
+      // The same whole months as the bars, so the totals always equal their sum
+      // (a record dated later this month is in both, never in one only).
+      this.pnl.report({
+        period: 'custom',
+        dateFrom: from,
+        dateTo: monthEnd(months[months.length - 1]),
+      }),
       this.prisma.exchangeParticipant.findMany({
         where: {
           OR: [
@@ -107,7 +114,11 @@ export class StatisticsService {
     );
 
     return {
-      range: { from, to: today, months: q.months },
+      range: {
+        from,
+        to: monthEnd(months[months.length - 1]),
+        months: q.months,
+      },
       monthly,
       averages: averages(monthly),
       ...bestAndWorst(monthly),

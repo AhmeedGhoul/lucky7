@@ -62,8 +62,10 @@ class AuthInterceptor extends Interceptor {
         req.extra[_sentTokenKey] != null;
     if (!eligible) return handler.next(err);
 
-    // Another request may already have refreshed while this one was in flight.
-    final current = tokens.cached?.accessToken;
+    // Another request, or the background notification check (another isolate, same secure
+    // storage), may already have renewed the tokens: read the storage again, never only the
+    // memory copy. Renewing with a retired refresh token would make the server end the session.
+    final current = (await tokens.read())?.accessToken;
     final String? fresh = current != null && current != req.extra[_sentTokenKey]
         ? current
         : await _refreshOnce();
@@ -86,7 +88,8 @@ class AuthInterceptor extends Interceptor {
     unawaited(() async {
       String? result;
       try {
-        final refresh = (tokens.cached ?? await tokens.read())?.refreshToken;
+        // The newest refresh token is the one in storage (see onError).
+        final refresh = (await tokens.read())?.refreshToken;
         if (refresh != null) {
           final res = await refreshClient.post<Map<String, dynamic>>(
             '/auth/refresh',

@@ -102,6 +102,29 @@ void main() {
     expect(backend.refreshCalls, 0);
   });
 
+  test('renewed by the background check (another isolate): the app uses the saved keys and never reuses the retired one', () async {
+    final shared = _SharedStore(
+      const Tokens(accessToken: 'access-1', refreshToken: 'refresh-1'),
+    );
+    dio = createApiClient(
+      baseUrl: Uri.parse('http://test'),
+      tokens: shared,
+      onSessionExpired: () => expiredCalls++,
+      adapter: backend,
+    );
+    expect(await get('/before'), '/before');
+    // The background isolate renews: the server rotates, storage gets the new pair,
+    // this isolate's memory still holds the old one.
+    backend.generation = 2;
+    shared.writeFromAnotherIsolate(
+      const Tokens(accessToken: 'access-2', refreshToken: 'refresh-2'),
+    );
+    expect(await get('/save'), '/save');
+    expect(backend.refreshCalls, 0); // no second renewal with the retired key
+    expect(expiredCalls, 0); // still signed in
+    expect(shared.cached!.accessToken, 'access-2');
+  });
+
   test('5 concurrent 401s trigger exactly ONE refresh, then all are retried and succeed', () async {
     final results = await Future.wait([
       for (var i = 0; i < 5; i++) get('/r$i'),
@@ -203,4 +226,23 @@ class _AlwaysUnauthorized implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+/// Secure storage seen from two isolates: each keeps its own memory copy ([cached]),
+/// [read] goes back to the shared storage.
+class _SharedStore implements TokenStore {
+  _SharedStore(Tokens t) : _storage = t, _memory = t;
+  Tokens? _storage;
+  Tokens? _memory;
+
+  void writeFromAnotherIsolate(Tokens t) => _storage = t;
+
+  @override
+  Tokens? get cached => _memory;
+  @override
+  Future<Tokens?> read() async => _memory = _storage;
+  @override
+  Future<void> write(Tokens t) async => _memory = _storage = t;
+  @override
+  Future<void> clear() async => _memory = _storage = null;
 }

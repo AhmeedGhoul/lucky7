@@ -3177,4 +3177,327 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pnlCashTotal => 'Total';
+
+  @override
+  String get budgetTitle => 'Budget';
+
+  @override
+  String get budgetImport => 'Import a budget';
+
+  @override
+  String get budgetEmptyTitle => 'No budget yet';
+
+  @override
+  String get budgetEmptyBody =>
+      'Import the semester budget from Excel or PDF. Lucky7 then compares it with what really comes in and goes out.';
+
+  @override
+  String budgetTerm(String term) {
+    return 'Term $term';
+  }
+
+  @override
+  String get budgetResultSoFar => 'Result so far';
+
+  @override
+  String budgetPlannedSoFar(String amount) {
+    return 'The plan expected $amount by now';
+  }
+
+  @override
+  String get budgetAheadOfPlan => 'Ahead of plan';
+
+  @override
+  String get budgetBehindPlan => 'Behind plan';
+
+  @override
+  String budgetElapsed(int percent) {
+    return '$percent% of the semester done';
+  }
+
+  @override
+  String get budgetRevenue => 'Revenue';
+
+  @override
+  String get budgetCosts => 'Costs';
+
+  @override
+  String budgetOfPlanned(String amount) {
+    return 'of $amount planned';
+  }
+
+  @override
+  String budgetRevenueGood(String amount) {
+    return 'On track: the plan expected $amount by now.';
+  }
+
+  @override
+  String budgetRevenueBad(String amount) {
+    return 'Behind: the plan expected $amount by now.';
+  }
+
+  @override
+  String budgetCostsGood(String amount) {
+    return 'Good job: under the $amount planned by now.';
+  }
+
+  @override
+  String budgetCostsBad(String amount) {
+    return 'Careful: above the $amount planned by now.';
+  }
+
+  @override
+  String get budgetAdvice => 'Advice';
+
+  @override
+  String budgetShowAll(int count) {
+    return 'Show all $count';
+  }
+
+  @override
+  String get budgetShowLess => 'Show less';
+
+  @override
+  String get budgetByMonth => 'Month by month';
+
+  @override
+  String get budgetPlanned => 'Planned';
+
+  @override
+  String get budgetActual => 'Actual';
+
+  @override
+  String budgetChartSemantics(String details) {
+    return 'Actual against planned by month: $details';
+  }
+
+  @override
+  String get budgetRevenueAccounts => 'Revenue accounts';
+
+  @override
+  String get budgetCostAccounts => 'Cost accounts';
+
+  @override
+  String budgetActualOfPlanned(String actual, String planned) {
+    return '$actual of $planned';
+  }
+
+  @override
+  String get budgetStatusNoPlan => 'No plan';
+
+  @override
+  String get budgetStatusOnTrack => 'On track';
+
+  @override
+  String get budgetStatusAhead => 'Ahead';
+
+  @override
+  String get budgetStatusReached => 'Target reached';
+
+  @override
+  String get budgetStatusBehind => 'Behind';
+
+  @override
+  String get budgetStatusNear => 'Close to the limit';
+
+  @override
+  String get budgetStatusFast => 'Spending fast';
+
+  @override
+  String get budgetStatusOver => 'Over budget';
+
+  @override
+  String get budgetStatusUnplanned => 'No budget';
+
+  @override
+  String budgetEditTitle(String month) {
+    return 'Planned for $month';
+  }
+
+  @override
+  String get budgetEditReason => 'Why is it changing?';
+
+  @override
+  String get budgetEditSave => 'Save the amount';
+
+  @override
+  String get budgetEdited => 'Budget updated';
+
+  @override
+  String get budgetHistory => 'History';
+
+  @override
+  String get budgetHistoryNone => 'No change yet.';
+
+  @override
+  String get budgetHistoryImport => 'Imported';
+
+  @override
+  String get budgetImportIntro =>
+      'Use the AIESEC budget template: one row per account, one column per month, in Excel (.xlsx) or a PDF of the same table. Empty cells count as 0.';
+
+  @override
+  String get budgetImportTerm => 'Which term?';
+
+  @override
+  String get budgetPickFile => 'Choose the budget file';
+
+  @override
+  String get budgetPickAnother => 'Choose another file';
+
+  @override
+  String budgetUnmatched(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rows were not recognised',
+      one: '1 row was not recognised',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String budgetReplaces(String semester) {
+    return 'This replaces the budget of $semester';
+  }
+
+  @override
+  String get budgetReplacesBody => 'The old amounts stay in the history.';
+
+  @override
+  String budgetPreviewMonth(String revenue, String costs) {
+    return 'Revenue $revenue · Costs $costs';
+  }
+
+  @override
+  String budgetPreviewLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count accounts',
+      one: '1 account',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String budgetPreviewMonths(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String budgetPreviewMatched(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count accounts read',
+      one: '1 account read',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get budgetSave => 'Save the budget';
+
+  @override
+  String get budgetSaved => 'Budget saved';
+
+  @override
+  String get dashBudgetNone => 'Import the semester budget';
+
+  @override
+  String dashBudgetLine(
+    String revenue,
+    String revenuePlanned,
+    String costs,
+    String costsPlanned,
+  ) {
+    return 'Revenue $revenue of $revenuePlanned · Costs $costs of $costsPlanned';
+  }
+
+  @override
+  String get pnlPeriodTerm => 'Term';
+
+  @override
+  String get exportThisTerm => 'This term';
+
+  @override
+  String get budgetSemesterTitle => 'Semester budget';
+
+  @override
+  String get budgetMenuHint => 'Planned against real, with advice';
+
+  @override
+  String errAndMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '…and $count more problems',
+      one: '…and 1 more problem',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String budgetSemesterN(int number) {
+    return 'Semester $number';
+  }
+
+  @override
+  String budgetNoneFor(String semester, String term) {
+    return 'No budget for $semester, term $term';
+  }
+
+  @override
+  String get budgetTermPrevious => 'Previous term';
+
+  @override
+  String get budgetTermNext => 'Next term';
+
+  @override
+  String budgetTermDates(int from, int to) {
+    return '1 Feb $from to 31 Jan $to';
+  }
+
+  @override
+  String get budgetStepWhich => 'Which term and semester?';
+
+  @override
+  String get budgetStepFile => 'Choose the file (Excel or PDF)';
+
+  @override
+  String get budgetStepCheck => 'Check what was read, then save';
+
+  @override
+  String get budgetReading => 'Reading the file…';
+
+  @override
+  String get budgetReadFailed => 'This file could not be read';
+
+  @override
+  String get budgetSaveFailed => 'The budget was not saved';
+
+  @override
+  String budgetSaveFor(String semester) {
+    return 'Save as $semester';
+  }
+
+  @override
+  String get budgetOpenPnl => 'Open the P&L for this semester';
+
+  @override
+  String get budgetSeeInPnl => 'See the records in the P&L';
+
+  @override
+  String get budgetWholeSemester => 'Whole semester';
+
+  @override
+  String budgetResultIn(String month) {
+    return 'Result in $month';
+  }
+
+  @override
+  String budgetMonthElapsed(int percent) {
+    return '$percent% of the month done';
+  }
 }

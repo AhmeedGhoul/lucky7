@@ -256,6 +256,11 @@ All checks are green: backend lint, typecheck, unit and e2e (Docker `test` profi
   cash" card shows the balances on the last day of the period (`cash` in `GET /reports/pnl`).
 - Wording: no bracketed asides or jargon in the app; unused strings and widgets removed.
 
+- **Semester budget and terms** (V25, spec §10): `backend/src/budget/` (Excel/PDF reader, budget vs actual and
+  advice as pure functions, `GET/POST/PATCH /budgets…`), migration `20261114100000_semester_budget`; mobile
+  `features/budget/` (Budget screen from Home, import preview, edit with history). Advice feeds notifications and
+  Home. P&L and export have a "Term" period (1 February to 31 January).
+
 ## 6. Next steps
 
 1. The user will resend the full specification: compare it section by section with the code and record the gaps.

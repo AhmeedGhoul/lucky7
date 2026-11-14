@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/approvals/presentation/approvals_screen.dart';
+import '../../features/budget/presentation/budget_import_screen.dart';
+import '../../features/budget/presentation/budget_screen.dart';
 import '../../features/export/presentation/export_screen.dart';
 
 import '../../features/auth/presentation/login_screen.dart';
@@ -130,13 +132,41 @@ final routerProvider = Provider<GoRouter>((ref) {
                         fadeThroughPage(s, const StatisticsScreen()),
                   ),
                   GoRoute(
+                    path: 'budget',
+                    pageBuilder: (_, s) => fadeThroughPage(
+                      s,
+                      BudgetScreen(
+                        initialSemesterId: s.uri.queryParameters['semester'],
+                      ),
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'import',
+                        pageBuilder: (_, s) => fadeThroughPage(
+                          s,
+                          BudgetImportScreen(
+                            initialTerm: int.tryParse(
+                              s.uri.queryParameters['term'] ?? '',
+                            ),
+                            initialSemester: int.tryParse(
+                              s.uri.queryParameters['semester'] ?? '',
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  GoRoute(
                     path: 'pnl',
                     pageBuilder: (_, s) => fadeThroughPage(
                       s,
                       PnlScreen(
-                        initial: PnlPeriod.tryMonth(
-                          s.uri.queryParameters['month'],
-                        ),
+                        // A period passed by another screen (the budget's semester), or a month link.
+                        initial: s.extra is PnlPeriod
+                            ? s.extra! as PnlPeriod
+                            : PnlPeriod.tryMonth(
+                                s.uri.queryParameters['month'],
+                              ),
                       ),
                     ),
                     routes: [

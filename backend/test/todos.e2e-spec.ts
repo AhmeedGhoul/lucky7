@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { Role } from '@prisma/client';
+import { Prisma, Role } from '@prisma/client';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
@@ -224,5 +224,38 @@ describe('To-Do, notifications and statistics (e2e)', () => {
     ]);
     expect(s.averages).toHaveProperty('net');
     await http().get('/statistics?months=2').set(vp.auth).expect(400);
+  });
+
+  it('statistics match the P&L: every month, and the totals of the period', async () => {
+    const s = (
+      await http().get('/statistics?months=6').set(vp.auth).expect(200)
+    ).body as {
+      monthly: {
+        month: string;
+        income: string;
+        expenses: string;
+        net: string;
+      }[];
+      totals: { income: string; expenses: string; net: string };
+    };
+    let income = new Prisma.Decimal(0);
+    let expenses = new Prisma.Decimal(0);
+    for (const m of s.monthly) {
+      const pnl = (
+        await http()
+          .get(`/reports/pnl?period=month&month=${m.month}`)
+          .set(vp.auth)
+          .expect(200)
+      ).body as { netRevenue: string; totalExpenses: string; net: string };
+      expect([m.income, m.expenses, m.net]).toEqual([
+        pnl.netRevenue,
+        pnl.totalExpenses,
+        pnl.net,
+      ]);
+      income = income.plus(m.income);
+      expenses = expenses.plus(m.expenses);
+    }
+    expect(s.totals.income).toBe(income.toFixed(3));
+    expect(s.totals.expenses).toBe(expenses.toFixed(3));
   });
 });

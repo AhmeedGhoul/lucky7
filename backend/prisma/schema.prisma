@@ -140,6 +140,8 @@ model User {
   todosResponsible            TodoItem[]           @relation("TodoResponsible")
   todosCreated                TodoItem[]           @relation("TodoCreator")
   exchangeReapprovals         ExchangeCollection[] @relation("ExchangeReapprovedBy")
+  budgetsCreated              Budget[]             @relation("BudgetCreator")
+  budgetChanges               BudgetChange[]       @relation("BudgetChanger")
 
   @@map("users")
 }
@@ -205,6 +207,8 @@ model ChartOfAccount {
   exchangeCollections ExchangeCollection[]
   ncPayableLines      NcPayableLine[]
   todos               TodoItem[]
+  budgetLines         BudgetLine[]
+  budgetChanges       BudgetChange[]       @relation("BudgetChangeAccount")
 
   @@map("chart_of_accounts")
 }
@@ -465,8 +469,71 @@ model Semester {
   /// Inclusive. Always >= startDate (CHECK constraint).
   endDate   DateTime @db.Date
   createdAt DateTime @default(now())
+  /// Spec §10: at most one budget per semester.
+  budget    Budget?
 
   @@map("semesters")
+}
+
+// ───────────────────────── Semester budget (spec §10, V25) ─────────────────────────
+
+/// How a budget amount changed: from an imported file, or edited by hand.
+enum BudgetChangeSource {
+  IMPORT
+  EDIT
+}
+
+/// One budget per semester. It NEVER posts: actuals come only from the journal (spec §10).
+model Budget {
+  id             String         @id @default(uuid()) @db.Uuid
+  semesterId     String         @unique @db.Uuid
+  semester       Semester       @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  /// The file it was imported from (Excel or PDF), for the record.
+  sourceFileName String?
+  createdById    String         @db.Uuid
+  createdBy      User           @relation("BudgetCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  lines          BudgetLine[]
+  changes        BudgetChange[]
+
+  @@map("budgets")
+}
+
+/// The planned amount of one P&L account for one month of the semester (≥ 0, CHECK constraint).
+model BudgetLine {
+  id        String         @id @default(uuid()) @db.Uuid
+  budgetId  String         @db.Uuid
+  budget    Budget         @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  accountId String         @db.Uuid
+  account   ChartOfAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  /// First day of the month (CHECK constraint).
+  month     DateTime       @db.Date
+  amount    Decimal        @db.Decimal(14, 3)
+
+  @@unique([budgetId, accountId, month])
+  @@index([budgetId])
+  @@map("budget_lines")
+}
+
+/// History of every planned amount: old value, new value, who and when (spec §10). Never edited.
+model BudgetChange {
+  id          String             @id @default(uuid()) @db.Uuid
+  budgetId    String             @db.Uuid
+  budget      Budget             @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  accountId   String             @db.Uuid
+  account     ChartOfAccount     @relation("BudgetChangeAccount", fields: [accountId], references: [id], onDelete: Restrict)
+  month       DateTime           @db.Date
+  oldAmount   Decimal?           @db.Decimal(14, 3)
+  newAmount   Decimal            @db.Decimal(14, 3)
+  reason      String?
+  source      BudgetChangeSource
+  changedById String             @db.Uuid
+  changedBy   User               @relation("BudgetChanger", fields: [changedById], references: [id], onDelete: Restrict)
+  changedAt   DateTime           @default(now())
+
+  @@index([budgetId, accountId])
+  @@map("budget_changes")
 }
 
 // ───────────────────────── Exchange (GIS sync, VP feedback §4–7) ─────────────────────────
@@ -562,31 +629,31 @@ model ExchangeParticipant {
 /// The amount-due record. It NEVER posts to the ledger (spec §7.1).
 /// Paid, outstanding and payment status are computed from payments, never stored.
 model ExchangeCollection {
-  id                     String              @id @default(uuid()) @db.Uuid
-  participantId          String              @unique @db.Uuid
-  participant            ExchangeParticipant @relation(fields: [participantId], references: [id], onDelete: Restrict)
+  id               String              @id @default(uuid()) @db.Uuid
+  participantId    String              @unique @db.Uuid
+  participant      ExchangeParticipant @relation(fields: [participantId], references: [id], onDelete: Restrict)
   /// Null = "to be set" (A3).
-  expectedAmount         Decimal?            @db.Decimal(14, 3)
-  feeRateId              String?             @db.Uuid
-  feeRate                ExchangeFeeRate?    @relation(fields: [feeRateId], references: [id], onDelete: Restrict)
+  expectedAmount   Decimal?            @db.Decimal(14, 3)
+  feeRateId        String?             @db.Uuid
+  feeRate          ExchangeFeeRate?    @relation(fields: [feeRateId], references: [id], onDelete: Restrict)
   /// A2: Partner Fee (incoming) / Program Fee (outgoing). Null when the category is unknown.
-  revenueAccountId       String?             @db.Uuid
-  revenueAccount         ChartOfAccount?     @relation(fields: [revenueAccountId], references: [id], onDelete: Restrict)
-  contractSigned         Boolean?
+  revenueAccountId String?             @db.Uuid
+  revenueAccount   ChartOfAccount?     @relation(fields: [revenueAccountId], references: [id], onDelete: Restrict)
+  contractSigned   Boolean?
   /// Who keeps the signed contract (V10). Only when contractSigned = true (CHECK constraint).
-  contractHolderId       String?             @db.Uuid
-  contractHolder         Person?             @relation("ExchangeContractHolder", fields: [contractHolderId], references: [id], onDelete: Restrict)
+  contractHolderId String?             @db.Uuid
+  contractHolder   Person?             @relation("ExchangeContractHolder", fields: [contractHolderId], references: [id], onDelete: Restrict)
   /// V22: a re-approved OGX participant owes nothing (shown and counted as 0; the stored amount is
   /// kept so "Undo" restores it) and is never counted by the National Committee. Set by Finance only.
-  reapprovedAt           DateTime?
-  reapprovedById         String?             @db.Uuid
-  reapprovedBy           User?               @relation("ExchangeReapprovedBy", fields: [reapprovedById], references: [id], onDelete: Restrict)
+  reapprovedAt     DateTime?
+  reapprovedById   String?             @db.Uuid
+  reapprovedBy     User?               @relation("ExchangeReapprovedBy", fields: [reapprovedById], references: [id], onDelete: Restrict)
   /// V22: Finance told the National Committee about the re-approval. A notification stays until true.
-  reportedToNc           Boolean             @default(false)
-  reportedToNcAt         DateTime?
-  createdAt              DateTime            @default(now())
-  updatedAt              DateTime            @updatedAt
-  payments               ExchangePayment[]
+  reportedToNc     Boolean             @default(false)
+  reportedToNcAt   DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  payments         ExchangePayment[]
 
   @@map("exchange_collections")
 }

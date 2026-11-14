@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { termLabel, termRange, termStartYear } from '../budget/term';
 import {
   formatDateOnly,
   isValidDateOnly,
@@ -6,7 +7,14 @@ import {
   todayIn,
 } from '../common/dates';
 
-export const PNL_PERIODS = ['month', 'semester', 'year', 'custom'] as const;
+/** term = the AIESEC year, 1 February to 31 January (V25); `year` is the year it starts. */
+export const PNL_PERIODS = [
+  'month',
+  'semester',
+  'term',
+  'year',
+  'custom',
+] as const;
 export type PnlPeriod = (typeof PNL_PERIODS)[number];
 
 export interface PnlRangeQuery {
@@ -56,6 +64,7 @@ const MONTH_NAMES = [
 const ALLOWED: Record<PnlPeriod, (keyof PnlRangeQuery)[]> = {
   month: ['month'],
   year: ['year'],
+  term: ['year'],
   semester: ['semesterId'],
   custom: ['dateFrom', 'dateTo'],
 };
@@ -98,6 +107,15 @@ export function resolvePnlRange(
       if (!YEAR_RE.test(year))
         throw new BadRequestException('year must be YYYY');
       return { from: `${year}-01-01`, to: `${year}-12-31`, label: year };
+    }
+    case 'term': {
+      const year = q.year ?? String(termStartYear(today));
+      if (!YEAR_RE.test(year))
+        throw new BadRequestException(
+          'year must be YYYY (the year the term starts)',
+        );
+      const { from, to } = termRange(Number(year));
+      return { from, to, label: `Term ${termLabel(Number(year))}` };
     }
     case 'semester': {
       if (!q.semesterId)

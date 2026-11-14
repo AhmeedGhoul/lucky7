@@ -823,9 +823,49 @@ describe('Spec §18 acceptance table', () => {
 
   // ── Planning ─────────────────────────────────────────────────────
 
-  it.todo(
-    'Semester budget → One semester budget by account; only revenue/expense accounts budgeted  [waits for: Semester budget module]',
-  );
+  it('Semester budget → One semester budget by account; only revenue/expense accounts budgeted', async () => {
+    const entries = await app.get(PrismaService).journalEntry.count();
+    const save = (
+      lines: { accountId: string; month: string; amount: string }[],
+      semester: object,
+    ) =>
+      http()
+        .post('/budgets')
+        .set(vp.auth)
+        .send({ ...semester, lines });
+    const first = await save(
+      [
+        {
+          accountId: acc['LC | Direct Revenue: iGV Partner Fee'],
+          month: '2018-02',
+          amount: '1000',
+        },
+        { accountId: acc['LC | Bank Fees'], month: '2018-03', amount: '50' },
+      ],
+      {
+        newSemester: {
+          label: 'Semester 1 2018.19',
+          startDate: '2018-02-01',
+          endDate: '2018-08-31',
+        },
+      },
+    ).expect(201);
+    const semesterId = (first.body as { semester: { id: string } }).semester.id;
+    // Saving again replaces it: still one budget for the semester.
+    await save(
+      [{ accountId: acc['LC | Bank Fees'], month: '2018-03', amount: '60' }],
+      { semesterId },
+    ).expect(201);
+    expect(
+      await app.get(PrismaService).budget.count({ where: { semesterId } }),
+    ).toBe(1);
+    // Bank and cash accounts (and other control accounts) are never budget lines.
+    await save([{ accountId: acc.BANK_1, month: '2018-03', amount: '1' }], {
+      semesterId,
+    }).expect(400);
+    // A budget is a plan: it never posts.
+    expect(await app.get(PrismaService).journalEntry.count()).toBe(entries);
+  });
   it.todo(
     'Event scenario → Three delegation scenarios each calculate revenue, costs and projected P&L; no actual posting  [dropped by VP decision V16]',
   );

@@ -40,7 +40,15 @@ abstract final class AppSnackbar {
             children: [
               Icon(icon, color: color, semanticLabel: label),
               const SizedBox(width: Space.sm),
-              Expanded(child: Text(message, style: context.text.bodyMedium)),
+              // At most 4 lines: a message never pushes the snackbar off the screen.
+              Expanded(
+                child: Text(
+                  message,
+                  style: context.text.bodyMedium,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ],
           ),
         ),

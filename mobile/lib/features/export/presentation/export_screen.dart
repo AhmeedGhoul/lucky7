@@ -91,6 +91,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     String periodName(ExportPeriod p) => switch (p) {
       ExportPeriod.thisMonth => l10n.exportThisMonth,
       ExportPeriod.lastMonth => l10n.exportLastMonth,
+      ExportPeriod.thisTerm => l10n.exportThisTerm,
       ExportPeriod.thisYear => l10n.exportThisYear,
       ExportPeriod.lastYear => l10n.exportLastYear,
       ExportPeriod.custom => l10n.exportCustom,

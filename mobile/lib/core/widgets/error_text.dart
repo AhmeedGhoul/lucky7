@@ -5,7 +5,12 @@ import '../l10n/l10n.dart';
 /// otherwise our wording for that kind of error.
 String appExceptionMessage(AppLocalizations l10n, Object error) {
   if (error is! AppException) return l10n.errUnknown;
-  if (error.details.isNotEmpty) return error.details.join('\n');
+  // A long list (one line per refused cell…) is never dumped on screen: 3 lines, then a count.
+  if (error.details.isNotEmpty) {
+    final shown = error.details.take(3).join('\n');
+    final more = error.details.length - 3;
+    return more > 0 ? '$shown\n${l10n.errAndMore(more)}' : shown;
+  }
   final server = error.serverMessage;
   if (server != null && error.kind != AppErrorKind.unauthorized) return server;
   return switch (error.kind) {

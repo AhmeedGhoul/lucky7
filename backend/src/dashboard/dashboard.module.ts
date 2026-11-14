@@ -1,6 +1,7 @@
 import { Controller, Get, Module } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { BudgetModule } from '../budget/budget.module';
 import { NationalCommitteeModule } from '../national-committee/national-committee.module';
 import { TodosModule } from '../todos/todos.module';
 import { ReportsModule } from '../reports/reports.module';
@@ -24,6 +25,7 @@ export class DashboardController {
     TreasuryModule,
     NationalCommitteeModule,
     TodosModule,
+    BudgetModule,
   ],
   controllers: [DashboardController],
   providers: [DashboardService],

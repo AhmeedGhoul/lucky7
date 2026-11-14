@@ -172,7 +172,7 @@ void main() {
       expect(api.pnlCalls.last.monthKey, '2026-09');
     });
 
-    testWidgets('sheet: semester and year', (t) async {
+    testWidgets('sheet: semester and term (February to January)', (t) async {
       final api = FakeReportsApi();
       await pumpRouted(t, const PnlScreen(), api: api);
       await tapKey(t, 'pnl-period');
@@ -187,10 +187,10 @@ void main() {
       expect(find.byKey(const Key('pnl-prev')), findsNothing);
 
       await tapKey(t, 'pnl-period');
-      await t.tap(find.text('Year'));
+      await t.tap(find.text('Term'));
       await t.pumpAndSettle();
       await tapKey(t, 'pnl-period-apply');
-      expect(api.pnlCalls.last.toQuery(), {'period': 'year', 'year': '2026'});
+      expect(api.pnlCalls.last.toQuery(), {'period': 'term', 'year': '2026'});
     });
 
     test('custom range query', () {

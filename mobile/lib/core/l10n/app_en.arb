@@ -2047,5 +2047,291 @@
       }
     }
   },
-  "pnlCashTotal": "Total"
+  "pnlCashTotal": "Total",
+  "budgetTitle": "Budget",
+  "budgetImport": "Import a budget",
+  "budgetEmptyTitle": "No budget yet",
+  "budgetEmptyBody": "Import the semester budget from Excel or PDF. Lucky7 then compares it with what really comes in and goes out.",
+  "budgetTerm": "Term {term}",
+  "@budgetTerm": {
+    "placeholders": {
+      "term": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetResultSoFar": "Result so far",
+  "budgetPlannedSoFar": "The plan expected {amount} by now",
+  "@budgetPlannedSoFar": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetAheadOfPlan": "Ahead of plan",
+  "budgetBehindPlan": "Behind plan",
+  "budgetElapsed": "{percent}% of the semester done",
+  "@budgetElapsed": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetRevenue": "Revenue",
+  "budgetCosts": "Costs",
+  "budgetOfPlanned": "of {amount} planned",
+  "@budgetOfPlanned": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetRevenueGood": "On track: the plan expected {amount} by now.",
+  "@budgetRevenueGood": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetRevenueBad": "Behind: the plan expected {amount} by now.",
+  "@budgetRevenueBad": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetCostsGood": "Good job: under the {amount} planned by now.",
+  "@budgetCostsGood": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetCostsBad": "Careful: above the {amount} planned by now.",
+  "@budgetCostsBad": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetAdvice": "Advice",
+  "budgetShowAll": "Show all {count}",
+  "@budgetShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetShowLess": "Show less",
+  "budgetByMonth": "Month by month",
+  "budgetPlanned": "Planned",
+  "budgetActual": "Actual",
+  "budgetChartSemantics": "Actual against planned by month: {details}",
+  "@budgetChartSemantics": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetRevenueAccounts": "Revenue accounts",
+  "budgetCostAccounts": "Cost accounts",
+  "budgetActualOfPlanned": "{actual} of {planned}",
+  "@budgetActualOfPlanned": {
+    "placeholders": {
+      "actual": {
+        "type": "String"
+      },
+      "planned": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetStatusNoPlan": "No plan",
+  "budgetStatusOnTrack": "On track",
+  "budgetStatusAhead": "Ahead",
+  "budgetStatusReached": "Target reached",
+  "budgetStatusBehind": "Behind",
+  "budgetStatusNear": "Close to the limit",
+  "budgetStatusFast": "Spending fast",
+  "budgetStatusOver": "Over budget",
+  "budgetStatusUnplanned": "No budget",
+  "budgetEditTitle": "Planned for {month}",
+  "@budgetEditTitle": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetEditReason": "Why is it changing?",
+  "budgetEditSave": "Save the amount",
+  "budgetEdited": "Budget updated",
+  "budgetHistory": "History",
+  "budgetHistoryNone": "No change yet.",
+  "budgetHistoryImport": "Imported",
+  "budgetImportIntro": "Use the AIESEC budget template: one row per account, one column per month, in Excel (.xlsx) or a PDF of the same table. Empty cells count as 0.",
+  "budgetImportTerm": "Which term?",
+  "budgetPickFile": "Choose the budget file",
+  "budgetPickAnother": "Choose another file",
+  "budgetUnmatched": "{count, plural, =1{1 row was not recognised} other{{count} rows were not recognised}}",
+  "@budgetUnmatched": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetReplaces": "This replaces the budget of {semester}",
+  "@budgetReplaces": {
+    "placeholders": {
+      "semester": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetReplacesBody": "The old amounts stay in the history.",
+  "budgetPreviewMonth": "Revenue {revenue} · Costs {costs}",
+  "@budgetPreviewMonth": {
+    "placeholders": {
+      "revenue": {
+        "type": "String"
+      },
+      "costs": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetPreviewLines": "{count, plural, =1{1 account} other{{count} accounts}}",
+  "@budgetPreviewLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetPreviewMonths": "{from} to {to}",
+  "@budgetPreviewMonths": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetPreviewMatched": "{count, plural, =1{1 account read} other{{count} accounts read}}",
+  "@budgetPreviewMatched": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetSave": "Save the budget",
+  "budgetSaved": "Budget saved",
+  "dashBudgetNone": "Import the semester budget",
+  "dashBudgetLine": "Revenue {revenue} of {revenuePlanned} · Costs {costs} of {costsPlanned}",
+  "@dashBudgetLine": {
+    "placeholders": {
+      "revenue": {
+        "type": "String"
+      },
+      "revenuePlanned": {
+        "type": "String"
+      },
+      "costs": {
+        "type": "String"
+      },
+      "costsPlanned": {
+        "type": "String"
+      }
+    }
+  },
+  "pnlPeriodTerm": "Term",
+  "exportThisTerm": "This term",
+  "budgetSemesterTitle": "Semester budget",
+  "budgetMenuHint": "Planned against real, with advice",
+  "errAndMore": "{count, plural, =1{…and 1 more problem} other{…and {count} more problems}}",
+  "@errAndMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetSemesterN": "Semester {number}",
+  "@budgetSemesterN": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetNoneFor": "No budget for {semester}, term {term}",
+  "@budgetNoneFor": {
+    "placeholders": {
+      "semester": {
+        "type": "String"
+      },
+      "term": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetTermPrevious": "Previous term",
+  "budgetTermNext": "Next term",
+  "budgetTermDates": "1 Feb {from} to 31 Jan {to}",
+  "@budgetTermDates": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetStepWhich": "Which term and semester?",
+  "budgetStepFile": "Choose the file (Excel or PDF)",
+  "budgetStepCheck": "Check what was read, then save",
+  "budgetReading": "Reading the file…",
+  "budgetReadFailed": "This file could not be read",
+  "budgetSaveFailed": "The budget was not saved",
+  "budgetSaveFor": "Save as {semester}",
+  "@budgetSaveFor": {
+    "placeholders": {
+      "semester": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetOpenPnl": "Open the P&L for this semester",
+  "budgetSeeInPnl": "See the records in the P&L",
+  "budgetWholeSemester": "Whole semester",
+  "budgetResultIn": "Result in {month}",
+  "@budgetResultIn": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetMonthElapsed": "{percent}% of the month done",
+  "@budgetMonthElapsed": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

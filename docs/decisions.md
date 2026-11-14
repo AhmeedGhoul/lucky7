@@ -231,6 +231,26 @@ The business logic did not change.
 - **Wording:** no bracketed asides or accounting jargon in the app ("With members", not "With members (not in the
   total)"; "Description", not "Description (optional)").
 
+### V25. Terms and the semester budget (decided 2026-11-14)
+- **Terms:** the AIESEC year runs from 1 February to 31 January ("2026.27"). Each term is reported on its own (P&L
+  period "Term", export "This term", budgets), while banks, cash, people and accounts simply carry on.
+- **One budget per semester** (spec §10): a planned TND amount per P&L account and per month, imported from the AIESEC
+  budget template as Excel (.xlsx) or a PDF of the same table, checked in a preview, then saved. Importing again
+  replaces it. Any amount can be changed in the app; every change keeps old value, new value, who, when and an
+  optional reason. Both finance roles import and edit (a budget is not money: no approval); viewers read it.
+  A budget never posts.
+- **Budget vs actual:** actual amounts come from the P&L (Done records only). "Planned so far" = past months fully +
+  this month up to today. Per account and in total: planned, so far, actual, gap, execution %, month by month.
+- **Advice** (also notifications, alerts and warnings only): over budget, close to the limit (90%), spending faster
+  than planned (15% above the plan so far), spent with no budget, revenue behind plan (under 80% of the plan so far),
+  target reached, "good job: costs under control", "revenue on track", and "beware: heading for a deficit" (the
+  result so far plus what is still planned). Home shows the current budget at a glance.
+- **Month filter (2026-11-14):** the budget shows the whole semester or one month of it (the plan, actuals, statuses
+  and advice of that month only, e.g. iGV Accommodation for February alone). The months add up to the semester.
+- **Term and semester pickers:** any term (no limit), Semester 1 (February–July start) or Semester 2. From a budget,
+  "Open the P&L for this semester" and, per account, "See the records in the P&L" show the same dates; a test checks
+  that the budget's actuals equal the P&L. Statistics are built on the same P&L (tested month by month).
+
 ## Assumed, to confirm
 
 We build on these now so work is not blocked. Each one is configurable: if AIESEC answers
@@ -396,6 +416,12 @@ Found while checking the code line by line against `docs/vp-feedback-2026-11-07.
 **Status: Assumed, to confirm.** Amounts stay exact decimal strings everywhere in the app and the API. Only when the
 export writes the Excel file are they turned into Excel numbers with 3 decimals ("#,##0.000"), so columns can be summed
 in Excel. Excel itself stores numbers as doubles; nothing ever reads these numbers back into the app.
+
+### A37. Semester dates from the budget file (assumed 2026-11-14)
+**Status: Assumed, to confirm.** A budget file's months set its semester: starting February–July = "Semester 1",
+otherwise "Semester 2", from the 1st of its first month to the last day of its last month (the template's first
+semester runs February–August). Month names without a year belong to the chosen term (February–December = its first
+year, January = the next). Thresholds (90%, 15%, 80%) live in `backend/src/budget/budget-report.ts`.
 
 ### A27–A29. Run-only test setup for the VP (decided by the maintainer 2026-11-10)
 Tooling only, no change to the accounting rules. See `CONTRIBUTING.md`.

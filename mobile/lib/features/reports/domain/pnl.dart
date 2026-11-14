@@ -4,7 +4,8 @@ import '../../../core/money/money.dart';
 import '../../transactions/domain/dates.dart';
 
 /// The P&L period kinds of spec §9.1.
-enum PnlPeriodKind { month, semester, year, custom }
+/// [term] = the AIESEC year, 1 February to 31 January ([PnlPeriod.year] is its start year).
+enum PnlPeriodKind { month, semester, term, year, custom }
 
 /// A configured semester (GET /semesters).
 class Semester {
@@ -46,6 +47,14 @@ class PnlPeriod {
       PnlPeriod._(PnlPeriodKind.month, month: DateTime(day.year, day.month));
   factory PnlPeriod.year(int year) =>
       PnlPeriod._(PnlPeriodKind.year, year: year);
+
+  /// The term that starts on 1 February [startYear] ("2026.27").
+  factory PnlPeriod.term(int startYear) =>
+      PnlPeriod._(PnlPeriodKind.term, year: startYear);
+
+  /// The term containing [day].
+  factory PnlPeriod.termOf(DateTime day) =>
+      PnlPeriod.term(day.month >= 2 ? day.year : day.year - 1);
   factory PnlPeriod.semester(Semester s) =>
       PnlPeriod._(PnlPeriodKind.semester, semester: s);
   factory PnlPeriod.custom(DayRange r) =>
@@ -74,6 +83,7 @@ class PnlPeriod {
   Map<String, String> toQuery() => switch (kind) {
     PnlPeriodKind.month => {'period': 'month', 'month': monthKey!},
     PnlPeriodKind.year => {'period': 'year', 'year': '$year'},
+    PnlPeriodKind.term => {'period': 'term', 'year': '$year'},
     PnlPeriodKind.semester => {
       'period': 'semester',
       'semesterId': semester!.id,
@@ -91,6 +101,7 @@ class PnlPeriod {
       DateTime(month!.year, month!.month + delta),
     ),
     PnlPeriodKind.year => PnlPeriod.year(year! + delta),
+    PnlPeriodKind.term => PnlPeriod.term(year! + delta),
     _ => null,
   };
 

@@ -6,6 +6,7 @@ import {
   TransactionStatus,
 } from '@prisma/client';
 import { ApprovalsService } from '../approvals/approvals.service';
+import { BudgetService } from '../budget/budget.service';
 import type { AuthUser } from '../auth/auth.types';
 import { Clock } from '../common/clock';
 import { addDays, parseDateOnly, todayIn } from '../common/dates';
@@ -39,6 +40,7 @@ export class NotificationsService {
     private readonly nc: NationalCommitteeService,
     private readonly todos: TodosService,
     private readonly treasury: TreasuryService,
+    private readonly budgets: BudgetService,
   ) {}
 
   async list(user: AuthUser) {
@@ -57,6 +59,7 @@ export class NotificationsService {
     const isVp = user.role === Role.VP_FINANCE;
     const until = parseDateOnly(staleUntil(today));
 
+    const budget = await this.budgets.current();
     const [waiting, decided, nc, todos, exchange, positions, stale] =
       await Promise.all([
         isVp ? this.approvals.countPending() : Promise.resolve(0),
@@ -116,6 +119,10 @@ export class NotificationsService {
       },
       staleDrafts: staleCount(TransactionStatus.DRAFT),
       stalePending: staleCount(TransactionStatus.PENDING),
+      budget: budget && {
+        semester: budget.semester.label,
+        advice: budget.advice,
+      },
     };
   }
 
