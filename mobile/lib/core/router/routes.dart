@@ -2,6 +2,9 @@
 abstract final class Routes {
   static const splash = '/splash';
   static const login = '/login';
+
+  /// V26: Face ID / fingerprint / passcode before a stored session is used.
+  static const unlock = '/unlock';
   static const dashboard = '/dashboard';
   // The P&L lives under the Dashboard tab (reached from the Dashboard and from More).
   static const pnl = '/dashboard/pnl';

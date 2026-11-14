@@ -251,6 +251,40 @@ The business logic did not change.
   "Open the P&L for this semester" and, per account, "See the records in the P&L" show the same dates; a test checks
   that the budget's actuals equal the P&L. Statistics are built on the same P&L (tested month by month).
 
+### V26. Quick unlock with Face ID / fingerprint / passcode; Lucky7 on the iPhone home screen (decided 2026-11-14)
+- **Stay signed in:** unchanged. The refresh token (30 days, `REFRESH_TOKEN_TTL_DAYS`) is renewed on every use, so
+  the password is needed again only after 30 days without opening the app, or after "Sign out".
+- **Quick unlock (iOS and Android):** optional, per phone, off by default. When on, the app opens on an unlock
+  screen and the system prompt asks for Face ID / Touch ID / fingerprint, falling back to the phone passcode.
+  It only unlocks the session already stored on the phone; the password is never stored and the server login is
+  unchanged. "Use email and password" signs out (refresh token revoked) and goes to the normal login.
+- **Turning it on:** asked once per phone after the first password login ("Turn on quick unlock?"), and a switch in
+  Profile. Turning it on needs one passed check; turning it off needs none. Hidden when the phone has no
+  biometrics and no passcode.
+- **Scope:** the lock is asked when the app starts (cold start), not each time it comes back from the background.
+- **Android:** `MainActivity` is a `FlutterFragmentActivity` (needed by the fingerprint prompt). The launch theme
+  is unchanged; `local_auth` asks for an AppCompat launch theme only on Android 8 and below.
+- **iOS home screen:** the app is named **Lucky7** and its icon is the Lucky7 badge (V23) on white, like Android.
+  The same V23 limit applies: local use only, the logo must be replaced before any public release.
+
+### V27. Online hosting on free plans: Render + Neon (decided 2026-11-14)
+- The backend runs as the existing Docker image on a **Render** free web service; the database is a
+  **Neon** free PostgreSQL project (Frankfurt) and receipts go to a private **Neon Object Storage** bucket.
+  Render's own free PostgreSQL is not used (it is deleted after 30 days).
+- Accepted free-plan limits: the server sleeps after 15 minutes without requests (~50 s wake-up, the hourly
+  GIS sync only runs while awake) and Neon keeps a 6-hour restore window, so weekly manual backups are part
+  of the routine.
+- The code is deployed from the maintainer's own repository (`AhmeedGhoul/lucky7`, `main`); the original
+  repository stays the upstream. No code change was needed.
+- Steps, backups, restore and troubleshooting: `docs/DEPLOYMENT.md`.
+
+### V28. Wait for the sleeping server at start-up (decided 2026-11-14)
+Because the free server sleeps (V27), the app's first screen asks `GET /health` every 3 seconds for up to
+90 seconds before using the stored session. After 2 seconds without an answer it shows "Waking up the
+server…" with a short explanation; after 90 seconds it shows "Can't reach the server" with **Try again**
+and **Continue anyway** (which goes on to the normal start: quick unlock, login or Home). Normal API calls
+keep their 10–20 s timeouts.
+
 ## Assumed, to confirm
 
 We build on these now so work is not blocked. Each one is configurable: if AIESEC answers

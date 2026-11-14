@@ -13,10 +13,14 @@ String? redirectFor(
   switch (session) {
     case SessionUnknown():
       return atSplash ? null : Routes.splash;
+    case Locked():
+      return location == Routes.unlock ? null : Routes.unlock;
     case SignedOut():
       return atLogin ? null : Routes.login;
     case SignedIn(:final user):
-      if (atLogin || atSplash) return Routes.dashboard;
+      if (atLogin || atSplash || location == Routes.unlock) {
+        return Routes.dashboard;
+      }
       // The "More" tab became the profile screen: /more/users → /profile/users.
       if (location == Routes.legacyMore ||
           location.startsWith('${Routes.legacyMore}/')) {

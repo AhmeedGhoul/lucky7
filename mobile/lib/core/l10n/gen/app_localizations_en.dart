@@ -66,6 +66,66 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your session has expired. Please sign in again.';
 
   @override
+  String get splashWakingTitle => 'Waking up the server…';
+
+  @override
+  String get splashWakingBody =>
+      'The free server sleeps when nobody uses it. The first start can take up to a minute.';
+
+  @override
+  String get splashUnreachableTitle => 'Can\'t reach the server';
+
+  @override
+  String get splashUnreachableBody =>
+      'Check your internet connection, then try again.';
+
+  @override
+  String get splashRetry => 'Try again';
+
+  @override
+  String get splashContinue => 'Continue anyway';
+
+  @override
+  String get unlockTitle => 'Welcome back';
+
+  @override
+  String get unlockBody =>
+      'Unlock Lucky7 with Face ID, your fingerprint or your phone passcode.';
+
+  @override
+  String get unlockButton => 'Unlock';
+
+  @override
+  String get unlockUsePassword => 'Use email and password';
+
+  @override
+  String get unlockFailed =>
+      'Not unlocked. Try again, or sign in with your email and password.';
+
+  @override
+  String get unlockReason => 'Unlock Lucky7';
+
+  @override
+  String get quickUnlockTitle => 'Quick unlock';
+
+  @override
+  String get quickUnlockSubtitle =>
+      'Face ID, fingerprint or phone passcode instead of your password';
+
+  @override
+  String get quickUnlockOfferTitle => 'Turn on quick unlock?';
+
+  @override
+  String get quickUnlockOfferBody =>
+      'Next time, open Lucky7 with Face ID, your fingerprint or your phone passcode instead of typing your password. You stay signed in as long as you open the app at least once every 30 days.';
+
+  @override
+  String get quickUnlockOfferYes => 'Turn on';
+
+  @override
+  String get quickUnlockEnableReason => 'Turn on quick unlock for Lucky7';
+
+  @override
   String get errorEmailRequired => 'Enter your email';
 
   @override

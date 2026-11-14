@@ -202,6 +202,114 @@ abstract class AppLocalizations {
   /// **'Your session has expired. Please sign in again.'**
   String get sessionExpired;
 
+  /// No description provided for @splashWakingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking up the server…'**
+  String get splashWakingTitle;
+
+  /// No description provided for @splashWakingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The free server sleeps when nobody uses it. The first start can take up to a minute.'**
+  String get splashWakingBody;
+
+  /// No description provided for @splashUnreachableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the server'**
+  String get splashUnreachableTitle;
+
+  /// No description provided for @splashUnreachableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your internet connection, then try again.'**
+  String get splashUnreachableBody;
+
+  /// No description provided for @splashRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get splashRetry;
+
+  /// No description provided for @splashContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue anyway'**
+  String get splashContinue;
+
+  /// No description provided for @unlockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get unlockTitle;
+
+  /// No description provided for @unlockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock Lucky7 with Face ID, your fingerprint or your phone passcode.'**
+  String get unlockBody;
+
+  /// No description provided for @unlockButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get unlockButton;
+
+  /// No description provided for @unlockUsePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Use email and password'**
+  String get unlockUsePassword;
+
+  /// No description provided for @unlockFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not unlocked. Try again, or sign in with your email and password.'**
+  String get unlockFailed;
+
+  /// No description provided for @unlockReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock Lucky7'**
+  String get unlockReason;
+
+  /// No description provided for @quickUnlockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick unlock'**
+  String get quickUnlockTitle;
+
+  /// No description provided for @quickUnlockSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Face ID, fingerprint or phone passcode instead of your password'**
+  String get quickUnlockSubtitle;
+
+  /// No description provided for @quickUnlockOfferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on quick unlock?'**
+  String get quickUnlockOfferTitle;
+
+  /// No description provided for @quickUnlockOfferBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Next time, open Lucky7 with Face ID, your fingerprint or your phone passcode instead of typing your password. You stay signed in as long as you open the app at least once every 30 days.'**
+  String get quickUnlockOfferBody;
+
+  /// No description provided for @quickUnlockOfferYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get quickUnlockOfferYes;
+
+  /// No description provided for @quickUnlockEnableReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on quick unlock for Lucky7'**
+  String get quickUnlockEnableReason;
+
   /// No description provided for @errorEmailRequired.
   ///
   /// In en, this message translates to:

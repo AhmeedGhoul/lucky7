@@ -89,4 +89,22 @@ void main() {
       expect(r(viewer, Routes.users), Routes.dashboard); // VP only
     },
   );
+
+  test('V26 locked → unlock screen from anywhere, stays on it', () {
+    for (final loc in [
+      Routes.splash,
+      Routes.login,
+      Routes.dashboard,
+      Routes.pnl,
+    ]) {
+      expect(r(const Locked(), loc), Routes.unlock, reason: loc);
+    }
+    expect(r(const Locked(), Routes.unlock), isNull);
+  });
+
+  test('V26 unlock screen is left once signed in or signed out', () {
+    expect(r(vp, Routes.unlock), Routes.dashboard);
+    expect(r(viewer, Routes.unlock), Routes.dashboard);
+    expect(r(const SignedOut(), Routes.unlock), Routes.login);
+  });
 }
