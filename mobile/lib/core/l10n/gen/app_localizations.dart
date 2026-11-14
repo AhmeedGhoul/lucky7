@@ -202,6 +202,42 @@ abstract class AppLocalizations {
   /// **'Your session has expired. Please sign in again.'**
   String get sessionExpired;
 
+  /// No description provided for @splashWakingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking up the server…'**
+  String get splashWakingTitle;
+
+  /// No description provided for @splashWakingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The free server sleeps when nobody uses it. The first start can take up to a minute.'**
+  String get splashWakingBody;
+
+  /// No description provided for @splashUnreachableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the server'**
+  String get splashUnreachableTitle;
+
+  /// No description provided for @splashUnreachableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your internet connection, then try again.'**
+  String get splashUnreachableBody;
+
+  /// No description provided for @splashRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get splashRetry;
+
+  /// No description provided for @splashContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue anyway'**
+  String get splashContinue;
+
   /// No description provided for @unlockTitle.
   ///
   /// In en, this message translates to:

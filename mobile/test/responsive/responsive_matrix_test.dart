@@ -10,6 +10,7 @@ import 'package:finbardo/features/attachments/presentation/image_viewer_screen.d
 import 'package:finbardo/core/config/features.dart';
 import 'package:decimal/decimal.dart';
 import 'package:finbardo/core/api/providers.dart';
+import 'package:finbardo/core/api/server_wake.dart';
 import 'package:finbardo/core/config/server_address.dart';
 import 'package:finbardo/core/l10n/l10n.dart';
 import 'package:finbardo/core/router/app_shell.dart';
@@ -263,10 +264,20 @@ List<Override> overridesFor({
   FakeAttachmentsApi? attachments,
   List<Override>? planner,
   FakeBudgetApi? budget,
+  ServerCheck? serverCheck,
 }) => [
   // V26: the phone has Face ID and the check fails, so Profile shows the quick-unlock
   // switch and the unlock screen shows its longest state (the failure message).
   deviceLockProvider.overrideWithValue(MemoryDeviceLock(succeeds: false)),
+  // V28: the splash's server check answers at once (its slow states have own rows).
+  serverCheckProvider.overrideWithValue(serverCheck ?? (_) async => true),
+  serverWakeConfigProvider.overrideWithValue(
+    const ServerWakeConfig(
+      maxWait: Duration.zero,
+      pause: Duration.zero,
+      messageDelay: Duration.zero,
+    ),
+  ),
   budgetApiProvider.overrideWithValue(budget ?? FakeBudgetApi()),
   budgetFilePickerProvider.overrideWithValue(
     () async => (Uint8List.fromList([1, 2, 3]), 'Semester 1 budget.xlsx'),
@@ -398,6 +409,27 @@ void main() {
           ...overrides,
           lanAddress,
           sessionProvider.overrideWith(() => FakeSession(state)),
+        ],
+      ),
+    );
+  }
+  // V28: splash while the free online server wakes up, and when it can't be reached.
+  for (final MapEntry(key: name, value: check) in <String, ServerCheck>{
+    'Splash (waking the server)': (_) => Completer<bool>().future,
+    'Splash (server unreachable)': (_) async => false,
+  }.entries) {
+    testWidgets(
+      '$name: no overflow, no mid-word wrap (all sizes)',
+      (tester) => checkAllVariants(
+        tester,
+        name,
+        const SplashScreen(),
+        overrides: [
+          ...overridesFor(serverCheck: check),
+          lanAddress,
+          sessionProvider.overrideWith(
+            () => FakeSession(const SessionUnknown()),
+          ),
         ],
       ),
     );

@@ -66,6 +66,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your session has expired. Please sign in again.';
 
   @override
+  String get splashWakingTitle => 'Waking up the server…';
+
+  @override
+  String get splashWakingBody =>
+      'The free server sleeps when nobody uses it. The first start can take up to a minute.';
+
+  @override
+  String get splashUnreachableTitle => 'Can\'t reach the server';
+
+  @override
+  String get splashUnreachableBody =>
+      'Check your internet connection, then try again.';
+
+  @override
+  String get splashRetry => 'Try again';
+
+  @override
+  String get splashContinue => 'Continue anyway';
+
+  @override
   String get unlockTitle => 'Welcome back';
 
   @override

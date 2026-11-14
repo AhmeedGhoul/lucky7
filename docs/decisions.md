@@ -267,6 +267,24 @@ The business logic did not change.
 - **iOS home screen:** the app is named **Lucky7** and its icon is the Lucky7 badge (V23) on white, like Android.
   The same V23 limit applies: local use only, the logo must be replaced before any public release.
 
+### V27. Online hosting on free plans: Render + Neon (decided 2026-11-14)
+- The backend runs as the existing Docker image on a **Render** free web service; the database is a
+  **Neon** free PostgreSQL project (Frankfurt) and receipts go to a private **Neon Object Storage** bucket.
+  Render's own free PostgreSQL is not used (it is deleted after 30 days).
+- Accepted free-plan limits: the server sleeps after 15 minutes without requests (~50 s wake-up, the hourly
+  GIS sync only runs while awake) and Neon keeps a 6-hour restore window, so weekly manual backups are part
+  of the routine.
+- The code is deployed from the maintainer's own repository (`AhmeedGhoul/lucky7`, `main`); the original
+  repository stays the upstream. No code change was needed.
+- Steps, backups, restore and troubleshooting: `docs/DEPLOYMENT.md`.
+
+### V28. Wait for the sleeping server at start-up (decided 2026-11-14)
+Because the free server sleeps (V27), the app's first screen asks `GET /health` every 3 seconds for up to
+90 seconds before using the stored session. After 2 seconds without an answer it shows "Waking up the
+server…" with a short explanation; after 90 seconds it shows "Can't reach the server" with **Try again**
+and **Continue anyway** (which goes on to the normal start: quick unlock, login or Home). Normal API calls
+keep their 10–20 s timeouts.
+
 ## Assumed, to confirm
 
 We build on these now so work is not blocked. Each one is configurable: if AIESEC answers
