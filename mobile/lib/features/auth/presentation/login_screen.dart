@@ -17,6 +17,8 @@ import '../../../core/theme/tokens/dimens.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/error_text.dart';
+import '../../../core/widgets/feedback.dart';
+import '../data/device_lock.dart';
 import '../domain/session.dart';
 import 'server_address_sheet.dart';
 import 'session_controller.dart';
@@ -68,7 +70,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     try {
       await ref
           .read(sessionProvider.notifier)
-          .login(_email.text, _password.text);
+          .login(_email.text, _password.text, beforeEnter: _offerQuickUnlock);
       TextInput.finishAutofillContext();
     } catch (e) {
       if (!mounted) return;
@@ -76,6 +78,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       setState(() => _error = appExceptionMessage(context.l10n, e));
     } finally {
       if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  /// V26: once per phone, after the first password login, offer quick unlock.
+  /// Turning it on needs one successful Face ID / fingerprint / passcode check.
+  Future<void> _offerQuickUnlock() async {
+    final lock = ref.read(deviceLockProvider);
+    if (!mounted ||
+        await lock.isEnabled() ||
+        await lock.wasOffered() ||
+        !await lock.isAvailable()) {
+      return;
+    }
+    await lock.markOffered();
+    if (!mounted) return;
+    final l10n = context.l10n;
+    final yes = await showConfirmSheet(
+      context,
+      title: l10n.quickUnlockOfferTitle,
+      message: l10n.quickUnlockOfferBody,
+      confirmLabel: l10n.quickUnlockOfferYes,
+    );
+    if (yes && await lock.authenticate(l10n.quickUnlockEnableReason)) {
+      await lock.setEnabled(true);
     }
   }
 

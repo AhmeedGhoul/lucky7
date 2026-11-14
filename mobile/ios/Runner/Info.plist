@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>FinBardo</string>
+	<string>Lucky7</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -73,10 +73,12 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>FinBardo uses the camera only when you tap "Take a photo", to attach a picture of a receipt to a transaction or payment.</string>
+	<string>Lucky7 uses the camera only when you tap "Take a photo", to attach a picture of a receipt to a transaction or payment.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>FinBardo opens your photos only when you tap "Choose a picture", to attach a receipt you already photographed.</string>
+	<string>Lucky7 opens your photos only when you tap "Choose a picture", to attach a receipt you already photographed.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>FinBardo connects to the development server on your local network.</string>
+	<string>Lucky7 connects to the development server on your local network.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Lucky7 uses Face ID to unlock the app instead of your password.</string>
 </dict>
 </plist>

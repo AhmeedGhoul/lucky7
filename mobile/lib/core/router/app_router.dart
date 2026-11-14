@@ -11,6 +11,7 @@ import '../../features/export/presentation/export_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/session_controller.dart';
 import '../../features/auth/presentation/splash_screen.dart';
+import '../../features/auth/presentation/unlock_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/operations/presentation/operations_screen.dart';
 import '../../features/operations/presentation/participant_screen.dart';
@@ -70,6 +71,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.login,
         pageBuilder: (_, s) => fadeThroughPage(s, const LoginScreen()),
+      ),
+      GoRoute(
+        path: Routes.unlock,
+        pageBuilder: (_, s) => fadeThroughPage(s, const UnlockScreen()),
       ),
       // Over the shell (no tab): opened from the avatar in Home's app bar.
       GoRoute(

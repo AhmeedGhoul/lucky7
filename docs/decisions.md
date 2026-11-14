@@ -251,6 +251,22 @@ The business logic did not change.
   "Open the P&L for this semester" and, per account, "See the records in the P&L" show the same dates; a test checks
   that the budget's actuals equal the P&L. Statistics are built on the same P&L (tested month by month).
 
+### V26. Quick unlock with Face ID / fingerprint / passcode; Lucky7 on the iPhone home screen (decided 2026-11-14)
+- **Stay signed in:** unchanged. The refresh token (30 days, `REFRESH_TOKEN_TTL_DAYS`) is renewed on every use, so
+  the password is needed again only after 30 days without opening the app, or after "Sign out".
+- **Quick unlock (iOS and Android):** optional, per phone, off by default. When on, the app opens on an unlock
+  screen and the system prompt asks for Face ID / Touch ID / fingerprint, falling back to the phone passcode.
+  It only unlocks the session already stored on the phone; the password is never stored and the server login is
+  unchanged. "Use email and password" signs out (refresh token revoked) and goes to the normal login.
+- **Turning it on:** asked once per phone after the first password login ("Turn on quick unlock?"), and a switch in
+  Profile. Turning it on needs one passed check; turning it off needs none. Hidden when the phone has no
+  biometrics and no passcode.
+- **Scope:** the lock is asked when the app starts (cold start), not each time it comes back from the background.
+- **Android:** `MainActivity` is a `FlutterFragmentActivity` (needed by the fingerprint prompt). The launch theme
+  is unchanged; `local_auth` asks for an AppCompat launch theme only on Android 8 and below.
+- **iOS home screen:** the app is named **Lucky7** and its icon is the Lucky7 badge (V23) on white, like Android.
+  The same V23 limit applies: local use only, the logo must be replaced before any public release.
+
 ## Assumed, to confirm
 
 We build on these now so work is not blocked. Each one is configurable: if AIESEC answers

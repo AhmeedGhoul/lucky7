@@ -14,11 +14,13 @@ import 'package:finbardo/core/config/server_address.dart';
 import 'package:finbardo/core/l10n/l10n.dart';
 import 'package:finbardo/core/router/app_shell.dart';
 import 'package:finbardo/core/widgets/app_navigation_bar.dart';
+import 'package:finbardo/features/auth/data/device_lock.dart';
 import 'package:finbardo/features/auth/domain/session.dart';
 import 'package:finbardo/features/auth/domain/user.dart';
 import 'package:finbardo/features/auth/presentation/login_screen.dart';
 import 'package:finbardo/features/auth/presentation/session_controller.dart';
 import 'package:finbardo/features/auth/presentation/splash_screen.dart';
+import 'package:finbardo/features/auth/presentation/unlock_screen.dart';
 import 'package:finbardo/features/budget/data/budget_api.dart';
 import 'package:finbardo/features/budget/presentation/budget_import_screen.dart';
 import 'package:finbardo/features/budget/presentation/budget_screen.dart';
@@ -262,6 +264,9 @@ List<Override> overridesFor({
   List<Override>? planner,
   FakeBudgetApi? budget,
 }) => [
+  // V26: the phone has Face ID and the check fails, so Profile shows the quick-unlock
+  // switch and the unlock screen shows its longest state (the failure message).
+  deviceLockProvider.overrideWithValue(MemoryDeviceLock(succeeds: false)),
   budgetApiProvider.overrideWithValue(budget ?? FakeBudgetApi()),
   budgetFilePickerProvider.overrideWithValue(
     () async => (Uint8List.fromList([1, 2, 3]), 'Semester 1 budget.xlsx'),
@@ -377,6 +382,10 @@ void main() {
       const SignedOut(expired: true),
     ),
     'Splash': (const SplashScreen(), const SessionUnknown()),
+    'Unlock (quick unlock failed message)': (
+      const UnlockScreen(),
+      const Locked(),
+    ),
   };
   for (final MapEntry(key: name, value: (screen, state)) in auth.entries) {
     testWidgets(

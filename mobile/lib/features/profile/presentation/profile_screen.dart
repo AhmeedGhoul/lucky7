@@ -11,6 +11,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_list_tile.dart';
 import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/feedback.dart';
+import '../../auth/data/device_lock.dart';
 import '../../auth/domain/user.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../operations/presentation/operations_providers.dart';
@@ -108,6 +109,7 @@ class ProfileScreen extends ConsumerWidget {
               onTap: () => context.push(Routes.export),
             ),
             if (isVp) const _SyncTile(),
+            const _QuickUnlockTile(),
             const SizedBox(height: Space.lg),
             AppButton.secondary(
               label: l10n.signOut,
@@ -136,6 +138,69 @@ class ProfileScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// V26: quick unlock on/off for this phone. Hidden when the phone has no Face ID,
+/// fingerprint or passcode. Turning it on needs one successful check.
+class _QuickUnlockTile extends ConsumerStatefulWidget {
+  const _QuickUnlockTile();
+
+  @override
+  ConsumerState<_QuickUnlockTile> createState() => _QuickUnlockTileState();
+}
+
+class _QuickUnlockTileState extends ConsumerState<_QuickUnlockTile> {
+  bool? _available;
+  bool _enabled = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final lock = ref.read(deviceLockProvider);
+    final available = await lock.isAvailable();
+    final enabled = await lock.isEnabled();
+    if (mounted) {
+      setState(() {
+        _available = available;
+        _enabled = enabled;
+      });
+    }
+  }
+
+  Future<void> _toggle(bool on) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final lock = ref.read(deviceLockProvider);
+    final reason = context.l10n.quickUnlockEnableReason;
+    if (!on || await lock.authenticate(reason)) await lock.setEnabled(on);
+    final enabled = await lock.isEnabled();
+    if (mounted) {
+      setState(() {
+        _enabled = enabled;
+        _busy = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_available != true) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    return AppListTile(
+      key: const Key('profile-quick-unlock'),
+      title: l10n.quickUnlockTitle,
+      subtitle: l10n.quickUnlockSubtitle,
+      leading: const Icon(Icons.face_unlock_outlined),
+      semanticLabel: l10n.quickUnlockTitle,
+      trailing: Switch(value: _enabled, onChanged: _busy ? null : _toggle),
+      onTap: _busy ? null : () => _toggle(!_enabled),
     );
   }
 }
