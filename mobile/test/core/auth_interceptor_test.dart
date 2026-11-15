@@ -13,6 +13,9 @@ class FakeBackend implements HttpClientAdapter {
   int generation = 1;
   int refreshCalls = 0;
   bool refreshFails = false;
+
+  /// V29: the refresh never reaches the server (offline, or the server is still asleep).
+  bool refreshUnreachable = false;
   final List<String> seen = [];
 
   String get validAccess => 'access-$generation';
@@ -30,6 +33,12 @@ class FakeBackend implements HttpClientAdapter {
     if (o.path == '/auth/refresh') {
       refreshCalls++;
       await Future<void>.delayed(const Duration(milliseconds: 20));
+      if (refreshUnreachable) {
+        throw DioException.connectionError(
+          requestOptions: o,
+          reason: 'Network is unreachable',
+        );
+      }
       final sent = (o.data as Map)['refreshToken'];
       if (refreshFails || sent != 'refresh-$generation') {
         return _json(401, {'message': 'Invalid refresh token'});
@@ -163,6 +172,28 @@ void main() {
     expect(backend.refreshCalls, 1);
     expect(expiredCalls, 1);
     expect(tokens.cached, isNull);
+  });
+
+  test('V29: a refresh that never reaches the server keeps the session (no sign-out)', () async {
+    backend.refreshUnreachable = true;
+    final results = await Future.wait([
+      for (var i = 0; i < 3; i++)
+        get('/r$i').then<Object?>((v) => v, onError: (Object e) => e),
+    ]);
+    for (final r in results) {
+      expect(
+        r,
+        isA<AppException>().having((e) => e.kind, 'kind', AppErrorKind.network),
+      );
+    }
+    expect(backend.refreshCalls, 1);
+    expect(expiredCalls, 0);
+    expect(tokens.cached?.refreshToken, 'refresh-1');
+
+    // Back online: the same tokens renew normally.
+    backend.refreshUnreachable = false;
+    expect(await get('/after'), '/after');
+    expect(expiredCalls, 0);
   });
 
   test('a 401 from /auth/login never triggers a refresh', () async {

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:finbardo/core/offline/outbox.dart';
 import 'package:finbardo/core/api/app_exception.dart';
 import 'package:finbardo/features/attachments/data/attachments_api.dart';
 import 'package:finbardo/features/attachments/data/receipt_picker.dart';
@@ -41,6 +42,29 @@ class FakeAttachmentsApi implements AttachmentsApi {
 
   /// When set, an upload reports 40% and waits for it.
   Completer<void>? uploadGate;
+
+  /// V29: receipts sent by the outbox (kept on the phone first).
+  final queuedUploads = <OutboxEntry>[];
+
+  /// The outbox's sender for receipts: answers like the upload endpoint.
+  Future<Map<String, dynamic>?> send(OutboxEntry e) async {
+    uploads++;
+    queuedUploads.add(e);
+    if (failNext.isNotEmpty) throw failNext.removeAt(0);
+    final parts = e.path.split('/');
+    final parent = parts[1] == 'transactions'
+        ? TransactionParent(parts[2]) as AttachmentParent
+        : ExchangePaymentParent(parts[3]);
+    final file = e.body![outboxFileKey] as Map<String, dynamic>;
+    final j = attachmentJson(
+      id: 'up-$uploads',
+      fileName: file['name'] as String,
+      mimeType: file['mime'] as String? ?? 'image/jpeg',
+      canDelete: parent is TransactionParent,
+    );
+    (files[parent] ??= []).add(Attachment.fromJson(j));
+    return j;
+  }
 
   @override
   Future<List<Attachment>> list(AttachmentParent parent) async =>

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/offline/outbox_controller.dart';
+import '../data/treasury_actions.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/money/money.dart';
@@ -138,9 +140,17 @@ class _ReimbursementFormState extends ConsumerState<ReimbursementFormScreen> {
     if (!confirmed || !mounted) return;
     setState(() => _sending = true);
     try {
-      final m = await ref.read(treasuryApiProvider).submit(draft);
+      // V29: sent at once when the server answers; otherwise kept on this phone.
+      final result = await ref.read(treasuryActionsProvider).submit(draft);
       if (!mounted) return;
       refreshTreasury(ref);
+      if (result is SavedOnPhone) {
+        AppSnackbar.show(context, context.l10n.syncSavedOnPhone);
+        context.pop();
+        return;
+      }
+      final json = (result as SentNow).json!;
+      final m = json['approval'] != null ? null : Movement.fromJson(json);
       if (m == null) {
         // V17: a Finance Manager's operation waits for VP Finance.
         AppSnackbar.success(context, context.l10n.apprSent);

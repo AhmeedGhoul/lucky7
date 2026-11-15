@@ -3,6 +3,10 @@ import 'dart:typed_data';
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:finbardo/core/offline/outbox.dart';
+import 'package:finbardo/core/offline/sync_screen.dart';
+import 'package:finbardo/core/offline/connection_banner.dart';
+import 'package:finbardo/core/offline/network_health.dart';
 import 'package:finbardo/features/attachments/data/attachments_api.dart';
 import 'package:finbardo/features/attachments/data/receipt_picker.dart';
 import 'package:finbardo/features/attachments/domain/attachment.dart';
@@ -269,6 +273,10 @@ List<Override> overridesFor({
   // V26: the phone has Face ID and the check fails, so Profile shows the quick-unlock
   // switch and the unlock screen shows its longest state (the failure message).
   deviceLockProvider.overrideWithValue(MemoryDeviceLock(succeeds: false)),
+  // V29: no Wi-Fi / mobile-data plugin in widget tests.
+  networkHealthConfigProvider.overrideWithValue(
+    const NetworkHealthConfig(watchConnectivity: false),
+  ),
   // V28: the splash's server check answers at once (its slow states have own rows).
   serverCheckProvider.overrideWithValue(serverCheck ?? (_) async => true),
   serverWakeConfigProvider.overrideWithValue(
@@ -349,13 +357,116 @@ List<Override> overridesFor({
 ];
 
 /// A session that stays in [initial] and never touches storage or the network.
+/// V29: a phone outbox with one change in each state, long names and a long refusal.
+MemoryOutboxStore matrixOutbox() {
+  OutboxEntry e(
+    String id,
+    String method,
+    String entityId,
+    OutboxState state, {
+    Map<String, dynamic>? preview,
+    String? error,
+  }) => OutboxEntry(
+    id: id,
+    userId: vp.id,
+    method: method,
+    path: method == 'POST' ? '/todos' : '/todos/$entityId',
+    entity: 'todo',
+    entityId: entityId,
+    preview: preview,
+    label: method == 'POST'
+        ? 'New To-Do: Collect the remaining participation fees from the incoming exchange participants'
+        : 'Edit To-Do: Book the room for the general assembly at the faculty',
+    createdAt: DateTime(2026, 11, 3, 18, 45),
+    state: state,
+    error: error,
+  );
+  return MemoryOutboxStore()
+    ..entries.addAll([
+      e(
+        'm1',
+        'POST',
+        'local-00000000-0000-4000-8000-000000000001',
+        OutboxState.pending,
+        preview: todoJson(
+          'local-00000000-0000-4000-8000-000000000001',
+          'Collect the remaining participation fees from the incoming exchange participants',
+          due: '2026-11-06',
+        ),
+      ),
+      e(
+        'm2',
+        'PATCH',
+        't-3',
+        OutboxState.refused,
+        preview: todoJson('t-3', 'Book the room for the general assembly'),
+        error: 'Only VP Finance can change the responsible user of an item that someone else created',
+      ),
+      e('m3', 'PATCH', 't-4', OutboxState.conflict),
+    ]);
+}
+
+const matrixLocalTx = 'local-00000000-0000-4000-8000-0000000000aa';
+
+/// V29: a Done expense made offline, a refused edit of the matrix's draft (long reason) and a
+/// waiting transfer.
+MemoryOutboxStore matrixMoneyOutbox() => MemoryOutboxStore()
+  ..entries.addAll([
+    OutboxEntry(
+      id: 'mo1',
+      userId: vp.id,
+      method: 'POST',
+      path: '/transactions',
+      entity: 'transaction',
+      entityId: matrixLocalTx,
+      preview: txJson(
+        id: matrixLocalTx,
+        status: 'DONE',
+        amount: '12480.250',
+        description: 'Catering for the national conference delegates and the local committee team',
+      ),
+      label: 'New expense: Catering for the national conference delegates, 12480.250 TND',
+      createdAt: DateTime(2026, 11, 5, 9, 30),
+    ),
+    OutboxEntry(
+      id: 'mo2',
+      userId: vp.id,
+      method: 'PATCH',
+      path: '/transactions/draft',
+      entity: 'transaction',
+      entityId: 'draft',
+      preview: txJson(id: 'draft', status: 'DONE'),
+      label: 'Done expense: Printer paper, 50.000 TND',
+      createdAt: DateTime(2026, 11, 5, 9, 31),
+      state: OutboxState.refused,
+      error: 'Not enough money in Bank 1: the book shows 10.000 TND, and this needs 50.000 TND',
+    ),
+    OutboxEntry(
+      id: 'mo3',
+      userId: vp.id,
+      method: 'POST',
+      path: '/treasury/transfers',
+      entity: 'movement',
+      label: 'Transfer 200.000 TND · Bank 1 → Bank 2',
+      createdAt: DateTime(2026, 11, 5, 9, 32),
+    ),
+  ]);
+
+/// V29: a connection state that stays put (no timers, no server checks).
+class FixedHealth extends NetworkHealthMonitor {
+  FixedHealth(this.fixed);
+  final NetworkHealth fixed;
+  @override
+  NetworkHealth build() => fixed;
+}
+
 class FakeSession extends SessionController {
   FakeSession(this.initial);
   final SessionState initial;
   @override
   SessionState build() => initial;
   @override
-  Future<void> restore() async {}
+  Future<bool> restore({bool waitForServer = true}) async => true;
 }
 
 void main() {
@@ -430,6 +541,37 @@ void main() {
           sessionProvider.overrideWith(
             () => FakeSession(const SessionUnknown()),
           ),
+        ],
+      ),
+    );
+  }
+  // V29: the bar above the tabs while the phone shows its saved copy.
+  for (final MapEntry(key: name, value: health) in <String, NetworkHealth>{
+    'connection bar (offline, saved on another day)': NetworkHealth(
+      Reachability.offline,
+      showingSavedSince: DateTime(2026, 11, 12, 9, 30),
+    ),
+    'connection bar (server waking up)': NetworkHealth(
+      Reachability.serverUnreachable,
+      showingSavedSince: DateTime.now(),
+    ),
+  }.entries) {
+    testWidgets(
+      '$name: no overflow, no mid-word wrap (all sizes)',
+      (tester) => checkAllVariants(
+        tester,
+        name,
+        const Scaffold(
+          body: Column(
+            children: [
+              Expanded(child: SizedBox()),
+              ConnectionBanner(),
+            ],
+          ),
+        ),
+        overrides: [
+          ...overrides,
+          networkHealthProvider.overrideWith(() => FixedHealth(health)),
         ],
       ),
     );
@@ -830,6 +972,27 @@ void main() {
   // V15 / V17: users, approvals, and Home with changes waiting for the VP.
   final roles = <String, (Widget, List<Override>)>{
     'Approvals (VP)': (const ApprovalsScreen(), overrides),
+    // V29: a decision kept on this phone (no buttons, "Waiting to sync").
+    'Approvals (decided on this phone)': (
+      const ApprovalsScreen(),
+      overridesFor(
+        planner: plannerOverrides(
+          outbox: MemoryOutboxStore()
+            ..entries.add(
+              OutboxEntry(
+                id: 'ma1',
+                userId: vp.id,
+                method: 'POST',
+                path: '/approvals/ap-1/approve',
+                entity: 'approval',
+                entityId: 'ap-1',
+                label: 'Approve: Transfer 25.000 TND Bank Account 1 → Bank Account 2',
+                createdAt: DateTime(2026, 11, 5, 9, 30),
+              ),
+            ),
+        ),
+      ),
+    ),
     'Approvals (Finance Manager)': (
       const ApprovalsScreen(),
       overridesFor(user: fm),
@@ -868,6 +1031,93 @@ void main() {
       overridesFor(user: viewer),
     ),
     'To-Do list': (const TodosScreen(), overrides),
+    // V29: waiting, refused and conflicting changes, with long titles.
+    'To-Do list (changes on this phone)': (
+      const TodosScreen(),
+      overridesFor(planner: plannerOverrides(outbox: matrixOutbox())),
+    ),
+    'Changes on this phone': (
+      const SyncScreen(),
+      overridesFor(planner: plannerOverrides(outbox: matrixOutbox())),
+    ),
+    'Changes on this phone (all sent)': (const SyncScreen(), overrides),
+    // V29 step 4: waiting money changes (never counted), with long texts.
+    'transaction list (changes on this phone)': (
+      const TransactionsScreen(),
+      overridesFor(planner: plannerOverrides(outbox: matrixMoneyOutbox())),
+    ),
+    'detail (only on this phone)': (
+      const TransactionDetailScreen(id: matrixLocalTx),
+      overridesFor(planner: plannerOverrides(outbox: matrixMoneyOutbox())),
+    ),
+    'detail (receipts waiting on this phone)': (
+      const TransactionDetailScreen(id: 'draft'),
+      overridesFor(
+        planner: plannerOverrides(
+          outbox: MemoryOutboxStore()
+            ..entries.addAll([
+              for (final (id, name, mime, state) in [
+                (
+                  'mr1',
+                  'IMG_20261105_093015_taxi_receipt.jpg',
+                  'image/jpeg',
+                  OutboxState.pending,
+                ),
+                (
+                  'mr2',
+                  'Facture_Librairie_Al_Kitab_Novembre_2026.pdf',
+                  'application/pdf',
+                  OutboxState.refused,
+                ),
+              ])
+                OutboxEntry(
+                  id: id,
+                  userId: vp.id,
+                  method: 'POST',
+                  path: '/transactions/draft/attachments',
+                  entity: 'attachment',
+                  entityId: 'draft',
+                  body: {
+                    outboxFileKey: {
+                      'path': 'mem/$id',
+                      'name': name,
+                      'mime': mime,
+                    },
+                  },
+                  label: 'Receipt: $name',
+                  createdAt: DateTime(2026, 11, 5, 9, 30),
+                  state: state,
+                  error: state == OutboxState.refused
+                      ? 'This file is larger than 10 MB'
+                      : null,
+                ),
+            ]),
+        ),
+      ),
+    ),
+    'detail (change refused)': (
+      const TransactionDetailScreen(id: 'draft'),
+      overridesFor(planner: plannerOverrides(outbox: matrixMoneyOutbox())),
+    ),
+    'Treasury (changes not counted yet)': (
+      const TreasuryScreen(),
+      overridesFor(planner: plannerOverrides(outbox: matrixMoneyOutbox())),
+    ),
+    'Dashboard (changes not counted yet)': (
+      const DashboardScreen(),
+      overridesFor(planner: plannerOverrides(outbox: matrixMoneyOutbox())),
+    ),
+    'outbox bar (needs attention)': (
+      const Scaffold(
+        body: Column(
+          children: [
+            Expanded(child: SizedBox()),
+            OutboxBar(),
+          ],
+        ),
+      ),
+      overridesFor(planner: plannerOverrides(outbox: matrixOutbox())),
+    ),
     'To-Do list (empty)': (
       const TodosScreen(),
       overridesFor(planner: plannerOverrides(todos: FakeTodosApi(empty: true))),

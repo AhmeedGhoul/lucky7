@@ -1,3 +1,5 @@
+import '../offline/sync_screen.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -96,6 +98,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'export',
             parentNavigatorKey: _rootKey,
             pageBuilder: (_, s) => fadeThroughPage(s, const ExportScreen()),
+          ),
+          GoRoute(
+            path: 'outbox',
+            parentNavigatorKey: _rootKey,
+            pageBuilder: (_, s) => fadeThroughPage(s, const SyncScreen()),
           ),
         ],
       ),

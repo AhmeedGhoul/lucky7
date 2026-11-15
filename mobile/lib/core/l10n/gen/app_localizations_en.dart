@@ -66,6 +66,152 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your session has expired. Please sign in again.';
 
   @override
+  String get syncSavedOnPhone =>
+      'Saved on this phone. It will be sent when the server answers.';
+
+  @override
+  String get syncTxWaitingBody =>
+      'Not on the server yet: it is not counted in any total or balance until the server accepts it.';
+
+  @override
+  String get syncTxReviewBody =>
+      'This change is kept on this phone until you decide what to do with it.';
+
+  @override
+  String syncNotCounted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes waiting to sync are',
+      one: '1 change waiting to sync is',
+    );
+    return '$_temp0 not counted here yet.';
+  }
+
+  @override
+  String get syncWaiting => 'Waiting to sync';
+
+  @override
+  String get syncRefused => 'Not saved';
+
+  @override
+  String get syncConflict => 'Changed elsewhere';
+
+  @override
+  String syncBarWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes waiting to sync',
+      one: '1 change waiting to sync',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncBarAttention(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes need your attention',
+      one: '1 change needs your attention',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncBarOpen => 'Review';
+
+  @override
+  String get syncScreenTitle => 'Changes on this phone';
+
+  @override
+  String get syncScreenEmpty => 'Everything is saved on the server.';
+
+  @override
+  String get syncScreenIntro =>
+      'These changes are kept on this phone and sent in order as soon as the server answers.';
+
+  @override
+  String get syncSendNow => 'Send now';
+
+  @override
+  String get syncRetry => 'Send again';
+
+  @override
+  String get syncDiscard => 'Discard';
+
+  @override
+  String get syncDiscardConfirmTitle => 'Discard this change?';
+
+  @override
+  String get syncDiscardConfirmBody =>
+      'It is deleted from this phone and never sent. This can\'t be undone.';
+
+  @override
+  String get syncKeepServer => 'Keep their version';
+
+  @override
+  String get syncApplyMine => 'Apply mine again';
+
+  @override
+  String get syncConflictBody =>
+      'Someone changed this record on the server after you opened it. Their version is kept until you choose.';
+
+  @override
+  String syncRefusedBody(String reason) {
+    return 'The server didn\'t accept it: $reason';
+  }
+
+  @override
+  String get syncRefusedNoReason => 'The server didn\'t accept it.';
+
+  @override
+  String syncSaved(String time) {
+    return 'Saved $time';
+  }
+
+  @override
+  String get signOutPendingTitle => 'Changes not sent yet';
+
+  @override
+  String signOutPendingBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes on this phone have',
+      one: '1 change on this phone has',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'them',
+      one: 'it',
+    );
+    return '$_temp0 not reached the server yet. Signing out deletes $_temp1.';
+  }
+
+  @override
+  String get netOfflineTitle => 'You\'re offline';
+
+  @override
+  String get netWakingTitle => 'Server is waking up';
+
+  @override
+  String get netSavedData => 'Showing data saved on this phone.';
+
+  @override
+  String netSavedAt(String time) {
+    return 'Saved $time.';
+  }
+
+  @override
+  String get netBackOnline => 'Back online. Data is up to date.';
+
+  @override
+  String get netRetry => 'Retry';
+
+  @override
   String get splashWakingTitle => 'Waking up the server…';
 
   @override

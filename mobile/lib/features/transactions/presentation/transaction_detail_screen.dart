@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/offline/outbox.dart';
+import '../../../core/offline/outbox_controller.dart';
+import '../../../core/offline/sync_ui.dart';
+import '../../../core/router/routes.dart';
+import '../data/transaction_actions.dart';
 import '../../approvals/presentation/approvals_screen.dart';
 
 import 'package:go_router/go_router.dart';
@@ -87,14 +92,16 @@ Future<void> _markDone(
   );
   if (!ok || !context.mounted) return;
   try {
-    final saved = await ref.read(transactionsApiProvider).update(tx.id, {
-      'status': 'DONE',
-    });
+    final result = await ref.read(transactionActionsProvider).markDone(tx);
     if (!context.mounted) return;
     refreshTransactions(ref, tx.id);
-    AppSnackbar.success(
+    showSubmitResult(
       context,
-      saved.approvals.isNotEmpty ? l10n.apprSent : l10n.txMarkedDone,
+      result,
+      result is SentNow &&
+              Transaction.fromJson(result.json!).approvals.isNotEmpty
+          ? l10n.apprSent
+          : l10n.txMarkedDone,
     );
   } catch (e) {
     if (context.mounted) AppSnackbar.error(context, e);
@@ -116,13 +123,17 @@ Future<void> _reverse(
   if (reason == null || !context.mounted) return;
   try {
     final result = await ref
-        .read(transactionsApiProvider)
-        .reverse(tx.id, reason);
+        .read(transactionActionsProvider)
+        .reverse(tx, reason);
     if (!context.mounted) return;
     refreshTransactions(ref, tx.id);
-    AppSnackbar.success(
+    showSubmitResult(
       context,
-      result.approvals.isNotEmpty ? l10n.apprSent : l10n.txReversedDone,
+      result,
+      result is SentNow &&
+              Transaction.fromJson(result.json!).approvals.isNotEmpty
+          ? l10n.apprSent
+          : l10n.txReversedDone,
     );
   } catch (e) {
     if (context.mounted) AppSnackbar.error(context, e);
@@ -142,6 +153,19 @@ class _ActionBar extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final l10n = context.l10n;
+    // V29: a change the server refused (or that clashed) is decided on the sync page.
+    if (tx.syncState == OutboxState.refused ||
+        tx.syncState == OutboxState.conflict) {
+      return StickyActionBar(
+        children: [
+          AppButton(
+            key: const Key('tx-review-sync'),
+            label: l10n.syncBarOpen,
+            onPressed: () => context.push(Routes.outbox),
+          ),
+        ],
+      );
+    }
     // Tight width or big font: labels only, so they never wrap.
     final icons = !context.isCompact && !context.largeText;
     final missing = tx.isEditable
@@ -164,7 +188,8 @@ class _ActionBar extends ConsumerWidget {
           onPressed: missing.isEmpty ? () => _markDone(context, ref, tx) : null,
         ),
       ],
-      if (tx.status == RecordStatus.done)
+      // Only a record the server has posted can be reversed.
+      if (tx.status == RecordStatus.done && tx.syncState == null)
         AppButton.destructive(
           key: const Key('tx-reverse'),
           label: l10n.txReverse,
@@ -238,6 +263,7 @@ class _Body extends StatelessWidget {
       padding: EdgeInsets.all(context.gutter),
       children: [
         _HeroHeader(tx),
+        if (tx.syncState != null) ...[gap, _SyncBanner(tx.syncState!)],
         if (reversal != null) ...[gap, _ReversalBanner(reversal)],
         if (tx.approvals.isNotEmpty) ...[
           gap,
@@ -249,6 +275,7 @@ class _Body extends StatelessWidget {
         _DetailsCard(tx),
         gap,
         // Receipts: removable on Draft / Pending; on Done (and reversed) records add-only.
+        // V29: on a record only on this phone, receipts wait on the phone and are sent after it.
         AttachmentsSection(
           parent: TransactionParent(tx.id),
           addOnlyNote: !tx.isEditable,
@@ -258,6 +285,45 @@ class _Body extends StatelessWidget {
         if (tx.journalEntries.isNotEmpty) ...[gap, _AccountingSection(tx)],
         gap,
       ],
+    );
+  }
+}
+
+/// V29: the record (or a change to it) is only on this phone so far.
+class _SyncBanner extends StatelessWidget {
+  const _SyncBanner(this.state);
+  final OutboxState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final c = context.colors;
+    final (icon, color, title, body) = switch (state) {
+      OutboxState.pending => (
+        Icons.cloud_upload_outlined,
+        c.info,
+        l10n.syncWaiting,
+        l10n.syncTxWaitingBody,
+      ),
+      OutboxState.refused => (
+        Icons.error_outline,
+        c.error,
+        l10n.syncRefused,
+        l10n.syncTxReviewBody,
+      ),
+      OutboxState.conflict => (
+        Icons.sync_problem_outlined,
+        c.warning,
+        l10n.syncConflict,
+        l10n.syncTxReviewBody,
+      ),
+    };
+    return NoticeBanner(
+      key: const Key('tx-sync-banner'),
+      icon: icon,
+      title: title,
+      color: color,
+      lines: [Text(body, style: context.text.bodyMedium)],
     );
   }
 }

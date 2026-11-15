@@ -25,6 +25,7 @@ import {
 } from '../approvals/approvals.service';
 import { AuditService } from '../audit/audit.service';
 import { redact } from '../audit/redact';
+import { assertVersion, StaleVersionException } from '../common/stale-version';
 import { Clock } from '../common/clock';
 import {
   DateRange,
@@ -210,12 +211,15 @@ export class TransactionsService implements OnModuleInit {
     );
   }
 
+  /** [expectedVersion]: the `updatedAt` the edit was based on (V29 `If-Match`); refused if it moved on. */
   async update(
     id: string,
     dto: UpdateTransactionDto,
     actor: Actor,
+    expectedVersion?: Date,
   ): Promise<TransactionResult> {
     const existing = await this.findRow(id);
+    assertVersion(existing.updatedAt, expectedVersion, 'transaction');
     if (!EDITABLE.includes(existing.status)) {
       throw new ConflictException(
         `${existing.status} transactions cannot be edited; reverse it instead`,
@@ -266,10 +270,16 @@ export class TransactionsService implements OnModuleInit {
     const after = await this.prisma.$transaction(async (tx) => {
       // Conditional update: if two requests race (e.g. both mark it Done), only one wins.
       const { count } = await tx.financialEvent.updateMany({
-        where: { id, status: { in: EDITABLE } },
+        where: {
+          id,
+          status: { in: EDITABLE },
+          // V29: with If-Match, also lose the race to an edit saved since it was read.
+          ...(expectedVersion ? { updatedAt: existing.updatedAt } : {}),
+        },
         data: { ...toDbFields(state), status: saved, responsibleUserId },
       });
       if (count === 0) {
+        if (expectedVersion) throw new StaleVersionException('transaction');
         throw new ConflictException(
           'This transaction was changed by someone else; reload it',
         );

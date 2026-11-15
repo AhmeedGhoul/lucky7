@@ -1,3 +1,7 @@
+import '../../../core/offline/outbox.dart';
+import '../../../core/offline/outbox_controller.dart';
+import '../../auth/presentation/session_controller.dart';
+
 import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,6 +35,7 @@ class Approval {
     required this.createdAt,
     this.decidedBy,
     this.note,
+    this.syncState,
   });
 
   factory Approval.fromJson(Map<String, dynamic> j) => Approval(
@@ -60,6 +65,23 @@ class Approval {
   final DateTime createdAt;
   final String? decidedBy;
   final String? note;
+
+  /// V29: a decision on it is kept on this phone, not yet sent.
+  final OutboxState? syncState;
+
+  Approval withSync(OutboxState? s) => Approval(
+    id: id,
+    kind: kind,
+    status: status,
+    summary: summary,
+    amount: amount,
+    requestedBy: requestedBy,
+    requestedById: requestedById,
+    createdAt: createdAt,
+    decidedBy: decidedBy,
+    note: note,
+    syncState: s,
+  );
 }
 
 /// The waiting requests a write answer or a record carries (`approval` / `pendingApprovals`).
@@ -101,12 +123,54 @@ final approvalsApiProvider = Provider<ApprovalsApi>(
   (ref) => ApprovalsApi(ref.watch(dioProvider)),
 );
 
-/// Waiting (pending) or decided requests.
+/// Waiting (pending) or decided requests. V29: a request decided on this phone but not yet sent is
+/// marked (its buttons give way to "Waiting to sync").
 final approvalsProvider = FutureProvider.autoDispose
     .family<List<Approval>, bool>((ref, waiting) async {
       final all = await ref.watch(approvalsApiProvider).list();
+      final outbox = ref.watch(outboxProvider);
+      final decided = {
+        for (final e in outbox.of(approvalEntity)) e.entityId: e.state,
+      };
       return [
         for (final a in all)
-          if ((a.status == ApprovalStatus.pending) == waiting) a,
+          if ((a.status == ApprovalStatus.pending) == waiting)
+            decided.containsKey(a.id) ? a.withSync(decided[a.id]) : a,
       ];
     });
+
+const approvalEntity = 'approval';
+
+/// V29: approve, reject and cancel go through the phone's outbox (sent at once when the server
+/// answers). The record they apply to changes only when the server accepts the decision.
+class ApprovalActions {
+  ApprovalActions(this._ref);
+  final Ref _ref;
+
+  Future<SubmitResult> _decide(
+    Approval a,
+    String action,
+    String label, [
+    Map<String, dynamic>? body,
+  ]) => _ref
+      .read(outboxProvider.notifier)
+      .submit(
+        OutboxEntry.create(
+          userId: _ref.read(currentUserProvider)!.id,
+          method: 'POST',
+          path: '/approvals/${a.id}/$action',
+          entity: approvalEntity,
+          entityId: a.id,
+          body: body,
+          label: '$label: ${a.summary}',
+        ),
+      );
+
+  Future<SubmitResult> approve(Approval a) => _decide(a, 'approve', 'Approve');
+  Future<SubmitResult> reject(Approval a, String note) =>
+      _decide(a, 'reject', 'Reject', {'note': note});
+  Future<SubmitResult> cancel(Approval a) =>
+      _decide(a, 'cancel', 'Cancel request');
+}
+
+final approvalActionsProvider = Provider<ApprovalActions>(ApprovalActions.new);

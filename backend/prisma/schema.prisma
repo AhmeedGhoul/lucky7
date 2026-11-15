@@ -906,3 +906,28 @@ model TodoItem {
   @@index([responsibleUserId])
   @@map("todo_items")
 }
+
+/// V29: one row per `Idempotency-Key` a user sent with a write. A change sent again after a lost
+/// connection is answered from the stored result, so it is never saved, posted or audited twice.
+/// Rows older than 30 days are deleted (they only guard retries of the phone's outbox).
+model IdempotencyKey {
+  userId         String            @db.Uuid
+  key            String
+  method         String
+  path           String
+  requestHash    String
+  status         IdempotencyStatus @default(IN_PROGRESS)
+  responseStatus Int?
+  responseBody   Json?
+  createdAt      DateTime          @default(now())
+  completedAt    DateTime?
+
+  @@id([userId, key])
+  @@index([createdAt])
+  @@map("idempotency_keys")
+}
+
+enum IdempotencyStatus {
+  IN_PROGRESS
+  COMPLETED
+}

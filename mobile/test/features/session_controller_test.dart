@@ -1,5 +1,7 @@
 import 'package:finbardo/core/api/app_exception.dart';
 import 'package:finbardo/core/api/providers.dart';
+import 'package:finbardo/core/offline/offline_providers.dart';
+import 'package:finbardo/core/offline/response_cache.dart';
 import 'package:finbardo/features/auth/data/auth_api.dart';
 import 'package:finbardo/features/auth/data/device_lock.dart';
 import 'package:finbardo/features/auth/data/token_store.dart';
@@ -24,8 +26,10 @@ void main() {
   late MemoryTokenStore store;
   late ProviderContainer c;
   late MemoryDeviceLock lock;
+  late MemoryResponseCache saved;
 
   setUp(() {
+    saved = MemoryResponseCache();
     api = MockAuthApi();
     store = MemoryTokenStore(const Tokens(accessToken: 'a', refreshToken: 'r'));
     lock = MemoryDeviceLock();
@@ -34,9 +38,58 @@ void main() {
         authApiProvider.overrideWithValue(api),
         tokenStoreProvider.overrideWithValue(store),
         deviceLockProvider.overrideWithValue(lock),
+        responseCacheProvider.overrideWithValue(saved),
       ],
     );
     addTearDown(c.dispose);
+  });
+
+  group('V29 offline', () {
+    final copy = CachedResponse(
+      status: 200,
+      body: '{}',
+      savedAt: DateTime(2026, 11, 15),
+    );
+
+    test('server out of reach and nothing saved: stays unknown, tokens kept, so the splash waits', () async {
+      when(() => api.me()).thenThrow(const AppException(AppErrorKind.network));
+      final opened = await c.read(sessionProvider.notifier).restore();
+      expect(opened, isFalse);
+      expect(c.read(sessionProvider), isA<SessionUnknown>());
+      expect(store.cached, isNotNull);
+    });
+
+    test('"Continue anyway": goes to the login but keeps the tokens', () async {
+      when(() => api.me()).thenThrow(const AppException(AppErrorKind.timeout));
+      final opened = await c
+          .read(sessionProvider.notifier)
+          .restore(waitForServer: false);
+      expect(opened, isTrue);
+      expect(c.read(sessionProvider), isA<SignedOut>());
+      expect(store.cached, isNotNull);
+    });
+
+    test('sign-out deletes the saved copy', () async {
+      when(() => api.me()).thenAnswer((_) async => fm);
+      when(() => api.logout(any())).thenAnswer((_) async {});
+      await saved.write('k', copy);
+      await c.read(sessionProvider.notifier).restore();
+      await c.read(sessionProvider.notifier).logout();
+      expect(saved.entries, isEmpty);
+    });
+
+    test("a new login never shows the previous session's saved copy", () async {
+      await saved.write('k', copy);
+      when(() => api.login(any(), any())).thenAnswer(
+        (_) async => const LoginResult(
+          Tokens(accessToken: 'a2', refreshToken: 'r2'),
+          fm,
+        ),
+      );
+      await c.read(sessionProvider.notifier).login('fm@x.org', 'pw');
+      expect(saved.entries, isEmpty);
+      expect(c.read(sessionProvider), isA<SignedIn>());
+    });
   });
 
   test('restore with a stored token calls /me and signs in', () async {

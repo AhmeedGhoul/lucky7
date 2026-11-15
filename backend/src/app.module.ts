@@ -16,6 +16,7 @@ import { validateEnv } from './config/env.validation';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { ExchangeModule } from './exchange/exchange.module';
 import { HealthModule } from './health/health.module';
+import { IdempotencyInterceptor } from './idempotency/idempotency.interceptor';
 import { LedgerModule } from './ledger/ledger.module';
 import { NationalCommitteeModule } from './national-committee/national-committee.module';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -77,6 +78,9 @@ import { UsersModule } from './users/users.module';
     { provide: APP_GUARD, useClass: ApiThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    // V29: answers a write sent again from its stored result. Before the audit interceptor
+    // (interceptors run in this order), so a replay is never audited twice.
+    { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
     // Records every successful write in the audit log.
     { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
   ],

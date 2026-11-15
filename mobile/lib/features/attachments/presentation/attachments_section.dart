@@ -2,11 +2,19 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../auth/presentation/session_controller.dart';
 
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/api/app_exception.dart';
+import '../../../core/offline/network_health.dart';
+import '../../../core/offline/outbox.dart';
+import '../../../core/offline/outbox_controller.dart';
+import '../../../core/offline/outbox_files.dart';
+import '../../../core/offline/sync_ui.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/dimens.dart';
@@ -71,7 +79,36 @@ class _AttachmentsSectionState extends ConsumerState<AttachmentsSection> {
   Future<void> _add() async {
     final file = await pickReceipt(context, ref);
     if (file == null || !mounted) return;
+    // V29: no server to upload to right now (or the record is only on this phone): keep it.
+    if (isLocalId(widget.parent.id) ||
+        !ref.read(networkHealthProvider).isOnline) {
+      await _queue(file);
+      return;
+    }
     await _upload(UploadState(file));
+  }
+
+  /// Kept on the phone and sent by the outbox (after its record, if that is waiting too).
+  Future<void> _queue(PickedReceipt file) async {
+    final l10n = context.l10n;
+    try {
+      final result = await ref
+          .read(receiptActionsProvider)
+          .queue(widget.parent, file);
+      if (!mounted) return;
+      if (result is SentNow) {
+        ref.invalidate(attachmentsProvider(widget.parent));
+      }
+      showSubmitResult(context, result, l10n.attUploaded);
+    } catch (e) {
+      if (mounted) {
+        AppSnackbar.show(
+          context,
+          uploadErrorText(l10n, e),
+          kind: SnackKind.error,
+        );
+      }
+    }
   }
 
   Future<void> _upload(UploadState start) async {
@@ -104,6 +141,15 @@ class _AttachmentsSectionState extends ConsumerState<AttachmentsSection> {
       ref.invalidate(attachmentsProvider(widget.parent));
       AppSnackbar.success(context, l10n.attUploaded);
     } catch (e) {
+      // V29: the connection dropped: keep the receipt on the phone instead of losing it.
+      if (e is AppException &&
+          (e.kind == AppErrorKind.network || e.kind == AppErrorKind.timeout) &&
+          mounted) {
+        setState(() => _uploads.remove(current));
+        ref.read(networkHealthProvider.notifier).reportUnreachable();
+        await _queue(start.file);
+        return;
+      }
       replace(current.withError(e));
     }
   }
@@ -142,7 +188,10 @@ class _AttachmentsSectionState extends ConsumerState<AttachmentsSection> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           switch (files) {
-            AsyncData(:final value) when value.isEmpty && _uploads.isEmpty =>
+            AsyncData(:final value)
+                when value.isEmpty &&
+                    _uploads.isEmpty &&
+                    !_hasWaiting(ref, widget.parent) =>
               Text(
                 l10n.attNone,
                 key: const Key('attachments-none'),
@@ -168,6 +217,8 @@ class _AttachmentsSectionState extends ConsumerState<AttachmentsSection> {
             ),
             _ => const LinearProgressIndicator(),
           },
+          // V29: receipts kept on this phone, waiting to be sent.
+          WaitingReceipts(parent: widget.parent),
           for (final u in _uploads) ...[
             const SizedBox(height: Space.sm),
             UploadRow(
@@ -196,6 +247,110 @@ class _AttachmentsSectionState extends ConsumerState<AttachmentsSection> {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+bool _hasWaiting(WidgetRef ref, AttachmentParent parent) =>
+    waitingReceiptsFor(ref.watch(outboxProvider), parent).isNotEmpty;
+
+/// The outbox's receipts for [parent] (by its id, or the server id it got).
+List<OutboxEntry> waitingReceiptsFor(
+  OutboxStatus outbox,
+  AttachmentParent parent,
+) => [
+  for (final e in outbox.of(receiptEntity))
+    if (e.path == parent.path ||
+        e.entityId == parent.id ||
+        outbox.serverIds[e.entityId] == parent.id)
+      e,
+];
+
+/// V29: receipts kept on this phone: their preview (from the phone), "Waiting to sync" or
+/// "Not saved" (e.g. too big for the server), tap to review.
+class WaitingReceipts extends ConsumerWidget {
+  const WaitingReceipts({super.key, required this.parent});
+  final AttachmentParent parent;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final waiting = waitingReceiptsFor(ref.watch(outboxProvider), parent);
+    if (waiting.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.sm),
+      child: Wrap(
+        spacing: Space.xs,
+        runSpacing: Space.xs,
+        children: [for (final e in waiting) _WaitingReceipt(e)],
+      ),
+    );
+  }
+}
+
+class _WaitingReceipt extends ConsumerWidget {
+  const _WaitingReceipt(this.entry);
+  final OutboxEntry entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final file = entry.body![outboxFileKey] as Map<String, dynamic>;
+    final name = file['name'] as String? ?? '';
+    final isPdf = (file['mime'] as String?) == 'application/pdf';
+    final fallback = Center(
+      child: Icon(
+        isPdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined,
+        color: c.textSecondary,
+        size: Sizes.icon,
+      ),
+    );
+    return SizedBox(
+      key: Key('waiting-receipt-${entry.id}'),
+      width: AttachmentThumb.size,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Material(
+            color: c.surfaceContainer,
+            borderRadius: BorderRadius.circular(Radii.sm),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => context.push(Routes.outbox),
+              child: SizedBox.square(
+                dimension: AttachmentThumb.size,
+                child: isPdf
+                    ? fallback
+                    : FutureBuilder(
+                        future: ref
+                            .read(outboxFilesProvider)
+                            .read(file['path'] as String),
+                        builder: (_, snap) => snap.data == null
+                            ? fallback
+                            : Image.memory(
+                                snap.data!,
+                                fit: BoxFit.cover,
+                                cacheWidth: 264,
+                                errorBuilder: (_, _, _) => fallback,
+                              ),
+                      ),
+              ),
+            ),
+          ),
+          const SizedBox(height: Space.xxs),
+          Text(
+            name,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.bodySmall?.copyWith(color: c.textSecondary),
+          ),
+          const SizedBox(height: Space.xxs),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: SyncChip(entry.state),
+          ),
         ],
       ),
     );

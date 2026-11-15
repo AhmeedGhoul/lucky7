@@ -205,8 +205,11 @@ void main() {
       await t.enterText(find.byKey(const Key('todo-amount')), '250');
       t.widget<AppButton>(find.byKey(const Key('todo-save'))).onPressed!();
       await t.pumpAndSettle();
-      expect(api.created.single.title, 'Collect 250 TND from Sami');
-      expect(api.created.single.expectedAmount, Decimal.parse('250'));
+      expect(api.created.single['title'], 'Collect 250 TND from Sami');
+      expect(
+        api.created.single['expectedAmount'],
+        '250.000',
+      ); // money as a decimal string
     });
 
     testWidgets('a viewer cannot add or tick', (t) async {

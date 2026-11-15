@@ -18,3 +18,6 @@ coverage/
 docs/Task2.txt
 *-ORIGINAL.txt
 .neon
+
+# Gradle build output (reports are regenerated on every build)
+mobile/android/build/

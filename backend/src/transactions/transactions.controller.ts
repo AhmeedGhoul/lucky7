@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Ip,
@@ -12,6 +13,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { AuditedInService } from '../audit/audit.decorator';
+import { parseIfMatch } from '../common/stale-version';
 import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ListTransactionsQueryDto } from './dto/list-transactions.dto';
@@ -56,8 +58,14 @@ export class TransactionsController {
     @Body() dto: UpdateTransactionDto,
     @CurrentUser() user: AuthUser,
     @Ip() ip: string,
+    @Headers('if-match') ifMatch?: string,
   ) {
-    return this.transactions.update(id, dto, { user, ip });
+    return this.transactions.update(
+      id,
+      dto,
+      { user, ip },
+      parseIfMatch(ifMatch),
+    );
   }
 
   @Post(':id/reverse')

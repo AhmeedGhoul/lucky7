@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Ip,
@@ -12,6 +13,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { parseIfMatch } from '../common/stale-version';
 import { AuditedInService } from '../audit/audit.decorator';
 import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -56,8 +58,9 @@ export class TodosController {
     @Body() dto: UpdateTodoDto,
     @CurrentUser() user: AuthUser,
     @Ip() ip: string,
+    @Headers('if-match') ifMatch?: string,
   ) {
-    return this.todos.update(id, dto, { user, ip });
+    return this.todos.update(id, dto, { user, ip }, parseIfMatch(ifMatch));
   }
 
   @Delete(':id')

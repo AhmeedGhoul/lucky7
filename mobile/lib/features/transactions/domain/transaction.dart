@@ -3,6 +3,7 @@ import 'package:decimal/decimal.dart';
 import '../../approvals/data/approvals_api.dart';
 
 import '../../../core/money/money.dart';
+import '../../../core/offline/outbox.dart';
 import '../../../core/widgets/status_chip.dart';
 import 'dates.dart';
 
@@ -93,6 +94,12 @@ class PersonRef {
   final String id;
   final String fullName;
   final bool? isMember;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'fullName': fullName,
+    if (isMember != null) 'type': isMember! ? 'LC_MEMBER' : 'OTHER',
+  };
 }
 
 class UserRef {
@@ -117,6 +124,12 @@ class AccountRef {
   final String id;
   final String name;
   final String classification;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'classification': classification,
+  };
 
   /// Contra-revenue = refund / discount (decision D1).
   bool get isRefund => classification == 'CONTRA_REVENUE';
@@ -247,6 +260,8 @@ class Transaction {
     this.hasProof = false,
     this.journalEntries = const [],
     this.auditHistory = const [],
+    this.updatedAt,
+    this.syncState,
   });
 
   factory Transaction.fromJson(Map<String, dynamic> j) {
@@ -279,8 +294,54 @@ class Transaction {
       auditHistory: ((j['auditHistory'] as List<dynamic>?) ?? const [])
           .map((e) => AuditItem.fromJson(e as Map<String, dynamic>))
           .toList(),
+      updatedAt: j['updatedAt'] as String?,
     );
   }
+
+  /// V29: the record as the phone shows it until the server answers (the API's JSON shape;
+  /// no journal: nothing posts on the phone).
+  Map<String, dynamic> toPreviewJson() {
+    final income = type == TxType.income;
+    return {
+      'id': id,
+      'type': type.apiValue,
+      'amount': Money.toApi(amount),
+      'date': toApiDate(date),
+      'account': account.toJson(),
+      'status': status.apiValue,
+      'responsibleUser': {
+        'id': responsibleUser.id,
+        'fullName': responsibleUser.fullName,
+      },
+      'description': description,
+      'paymentSource': paymentSource?.apiValue,
+      income ? 'payer' : 'payee': counterparty?.toJson(),
+      income ? 'receivedBy' : 'paidBy': member?.toJson(),
+      'hasProof': hasProof,
+      'updatedAt': updatedAt,
+    };
+  }
+
+  /// The same record marked as not yet accepted by the server ([s] null: as on the server).
+  Transaction withSync(OutboxState? s) => Transaction(
+    approvals: approvals,
+    id: id,
+    type: type,
+    amount: amount,
+    date: date,
+    account: account,
+    status: status,
+    responsibleUser: responsibleUser,
+    description: description,
+    paymentSource: paymentSource,
+    counterparty: counterparty,
+    member: member,
+    hasProof: hasProof,
+    journalEntries: journalEntries,
+    auditHistory: auditHistory,
+    updatedAt: updatedAt,
+    syncState: s,
+  );
 
   final String id;
   final TxType type;
@@ -296,6 +357,15 @@ class Transaction {
   final bool hasProof;
   final List<JournalEntry> journalEntries;
   final List<AuditItem> auditHistory;
+
+  /// The server's version, sent back as `If-Match` when editing (V29).
+  final String? updatedAt;
+
+  /// V29: a change to it is kept on this phone, not yet accepted by the server.
+  final OutboxState? syncState;
+
+  /// Created on this phone and not yet on the server.
+  bool get isLocal => isLocalId(id);
 
   bool get isRefund => type == TxType.income && account.isRefund;
 

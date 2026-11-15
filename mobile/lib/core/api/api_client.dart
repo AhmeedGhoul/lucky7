@@ -4,6 +4,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../features/auth/data/token_store.dart';
+import '../offline/caching_adapter.dart';
+import '../offline/network_health.dart';
+import '../offline/response_cache.dart';
 import 'auth_interceptor.dart';
 import 'error_mapper.dart';
 
@@ -17,17 +20,28 @@ BaseOptions _options(Uri baseUrl) => BaseOptions(
 );
 
 /// Builds the app's dio client: auth (with refresh), error mapping, safe debug logging.
+/// With [cache] and [health] (V29), reads are answered from the phone's saved copy when the
+/// server is offline or slow (see [CachingAdapter]).
 Dio createApiClient({
   required Uri baseUrl,
   required TokenStore tokens,
   required FutureOr<void> Function() onSessionExpired,
   HttpClientAdapter? adapter,
+  ResponseCache? cache,
+  ReachabilityReporter? health,
 }) {
   final dio = Dio(_options(baseUrl));
   final refreshClient = Dio(_options(baseUrl));
   if (adapter != null) {
     dio.httpClientAdapter = adapter;
     refreshClient.httpClientAdapter = adapter;
+  }
+  if (cache != null && health != null) {
+    dio.httpClientAdapter = CachingAdapter(
+      inner: dio.httpClientAdapter,
+      cache: cache,
+      health: health,
+    );
   }
   dio.interceptors.add(
     AuthInterceptor(

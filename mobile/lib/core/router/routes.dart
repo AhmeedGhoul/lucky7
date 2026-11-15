@@ -52,6 +52,9 @@ abstract final class Routes {
   /// V17: changes waiting for VP Finance (a Finance Manager sees their own).
   static const approvals = '/profile/approvals';
 
+  /// V29: the changes kept on this phone, waiting for the server.
+  static const outbox = '/profile/outbox';
+
   /// Export data to an Excel file, shared by email.
   static const export = '/profile/export';
 

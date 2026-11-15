@@ -285,6 +285,56 @@ server…" with a short explanation; after 90 seconds it shows "Can't reach the 
 and **Continue anyway** (which goes on to the normal start: quick unlock, login or Home). Normal API calls
 keep their 10–20 s timeouts.
 
+### V29. Offline-first app: data kept on the phone, changes sent through an outbox (decided 2026-11-15)
+Replaces the start-up wait of V28: the app never waits for the server to show data or accept a change.
+- **Reading:** the phone keeps a copy of the data it has loaded (a local database). Screens show that copy at
+  once and refresh it in the background; an "Offline" or "Server waking up" banner says when the copy may be
+  old. Signing out clears the copy.
+- **Writing offline:** transactions (create, edit, status change, reversal request), treasury movements, to-dos,
+  approval decisions and receipt uploads are saved on the phone first, in an outbox, and sent in order as soon
+  as the server answers. Users, export, GIS sync and settings stay online-only.
+- **Pending badge:** a change not yet accepted is shown with "Waiting to sync". Balances, totals and the P&L
+  stay the server's: they never include a waiting change, and a note above them says how many changes are not
+  counted yet (decided 2026-11-15 instead of "estimated" totals: the phone never computes money, so nothing can
+  be counted twice). A Done record waiting on the phone is drawn like a draft and cannot be reversed until the
+  server has posted it. The ledger is still written only by the server, inside one database transaction, when it
+  accepts a Done record; the phone never posts anything.
+- **Refused changes:** if the server refuses a change (role, validation, budget rule), the phone keeps it and
+  shows why, so it can be fixed and sent again, or discarded.
+- **Never twice:** every queued change carries a unique key (`Idempotency-Key`). The server stores the key with
+  its answer, so a change sent again after a lost connection is answered from the stored result and is never
+  saved, posted or audited twice.
+- **Conflicts — the server wins, the user reviews:** an edit carries the version it was based on. If the record
+  changed on the server in the meantime, the server refuses it (409) and the phone shows both versions; the
+  user chooses to keep the server version or re-apply theirs.
+- **Order and chains:** changes are sent one at a time, oldest first. A refused or conflicting change
+  holds back later changes to the same record until the user decides; other records keep going. A record
+  created offline gets its server id when accepted, and later offline edits of it are sent with that id and
+  with the version the server gave the previous change (so a chain of offline edits is not a conflict).
+- **On the phone:** a save waits up to 4 seconds for the server; refused within that time, the form shows
+  the server's message as before. Otherwise the change shows at once with "Waiting to sync", a bar above the
+  tabs counts waiting changes and those needing a decision, and "Changes on this phone" (Profile) lists them
+  with Send again / Discard / Apply mine again / Keep their version. Sign-out warns when changes are unsent
+  and deletes them; an expired session keeps them for the same user.
+- **Rollout:** To-Dos (step 3); transactions — create, edit, Mark as Done, reversal — and treasury operations
+  and their reversals (step 4); approval decisions (approve, reject, cancel) and background sending (step 5);
+  receipts (step 6).
+- **Receipts:** while the server answers, a receipt uploads live with its progress bar, as before. Offline, when
+  the connection drops during an upload, or on a record only on this phone, the picked file (already checked:
+  JPG, PNG or PDF, at most 10 MB) is kept in the app's private folder and queued; it is sent as the same upload,
+  after its record, and its file is deleted once sent, discarded, or at sign-out. A receipt the server refuses
+  stays on "Changes on this phone" with the reason. A transaction created offline opens from the phone;
+  its receipts are added from its page once the server has it.
+- **Background sending:** Android sends the outbox with WorkManager as soon as the phone has a network, even
+  with the app closed or after a restart, retrying with a growing pause; the 15-minute notification check sends
+  it too. iOS does not allow apps to keep running: when the app is left with changes waiting it uses the extra
+  time iOS gives (about 30 s), and iOS background refresh (`lucky7.outboxRefresh`) sends more when iOS allows it
+  (not after the app was swiped away); otherwise the outbox is sent the next time the app opens. The background
+  task sends only the changes of the user signed in on the phone (the outbox owner, cleared at sign-out), with
+  their stored session; if it and the open app send the same change, its Idempotency-Key makes the server save
+  it once. After a server error (5xx, rate limit) the outbox pauses until its retry instead of retrying each new
+  change. Queued changes are never lost.
+
 ## Assumed, to confirm
 
 We build on these now so work is not blocked. Each one is configurable: if AIESEC answers

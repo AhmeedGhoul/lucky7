@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/offline/outbox_controller.dart';
+import '../data/treasury_actions.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/router/routes.dart';
@@ -93,11 +95,16 @@ class _ActionBar extends ConsumerWidget {
             );
             if (reason == null || !context.mounted) return;
             try {
-              final now = await ref
-                  .read(treasuryApiProvider)
-                  .reverseMovement(m.id, reason);
+              final result = await ref
+                  .read(treasuryActionsProvider)
+                  .reverse(m.id, reason);
               if (!context.mounted) return;
               refreshTreasury(ref);
+              if (result is SavedOnPhone) {
+                AppSnackbar.show(context, l10n.syncSavedOnPhone);
+                return;
+              }
+              final now = (result as SentNow).json?['approval'] == null;
               AppSnackbar.success(
                 context,
                 now ? l10n.mvReversed : l10n.apprSent,

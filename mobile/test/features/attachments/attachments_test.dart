@@ -1,6 +1,11 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:finbardo/core/api/app_exception.dart';
+import 'package:finbardo/core/offline/network_health.dart';
+import 'package:finbardo/core/offline/outbox.dart';
+import 'package:finbardo/core/offline/outbox_controller.dart';
+import 'package:finbardo/core/offline/outbox_files.dart';
 import 'package:finbardo/features/attachments/data/attachments_api.dart';
 import 'package:finbardo/features/attachments/data/receipt_picker.dart';
 import 'package:finbardo/features/attachments/domain/attachment.dart';
@@ -28,6 +33,7 @@ Future<(FakeAttachmentsApi, FakeReceiptPicker)> pumpSection(
   Object? pickError,
   AttachmentParent parent = tx,
   FakeAttachmentsApi? api,
+  Reachability start = Reachability.online,
 }) async {
   tester.view.physicalSize = const Size(800, 2400);
   tester.view.devicePixelRatio = 1;
@@ -46,6 +52,11 @@ Future<(FakeAttachmentsApi, FakeReceiptPicker)> pumpSection(
         currentUserProvider.overrideWithValue(fm),
         attachmentsApiProvider.overrideWithValue(fakeApi),
         receiptPickerProvider.overrideWithValue(picker),
+        // V29: receipts that can't be sent now are kept on the phone (in memory here).
+        outboxStoreProvider.overrideWithValue(MemoryOutboxStore()),
+        outboxFilesProvider.overrideWithValue(MemoryOutboxFiles()),
+        outboxTransportProvider.overrideWithValue(fakeApi.send),
+        networkHealthProvider.overrideWith(() => TestHealth(start)),
       ],
       child: wrap(
         SingleChildScrollView(
@@ -152,7 +163,8 @@ void main() {
     });
 
     testWidgets('a failed upload can be retried', (t) async {
-      final api = FakeAttachmentsApi()..failNext.add(networkError);
+      final api = FakeAttachmentsApi()
+        ..failNext.add(const AppException(AppErrorKind.server));
       await pumpSection(
         t,
         api: api,
@@ -169,6 +181,73 @@ void main() {
       expect(find.byKey(const Key('upload-failed')), findsNothing);
       expect(find.byKey(const Key('attachment-up-2')), findsOneWidget);
     });
+
+    testWidgets(
+      'V29: the connection drops: the receipt is kept on the phone, then sent',
+      (t) async {
+        final api = FakeAttachmentsApi()..failNext.add(networkError);
+        await pumpSection(
+          t,
+          api: api,
+          pick: PickedReceipt(name: 'taxi.jpg', bytes: jpgBytes),
+        );
+        await openPicker(t);
+        await t.tap(find.byKey(const Key('pick-gallery')));
+        await t.pumpAndSettle();
+        expect(find.byKey(const Key('upload-failed')), findsNothing);
+        expect(
+          find.text(
+            'Saved on this phone. It will be sent when the server answers.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('sync-chip-pending')), findsOneWidget);
+        expect(find.text('taxi.jpg'), findsOneWidget);
+
+        health(t).online();
+        await t.pumpAndSettle();
+        expect(api.queuedUploads.single.path, '/transactions/tx-1/attachments');
+        expect(find.byKey(const Key('sync-chip-pending')), findsNothing);
+      },
+    );
+
+    testWidgets('V29: offline: kept on the phone without trying to upload', (
+      t,
+    ) async {
+      final api = FakeAttachmentsApi();
+      await pumpSection(
+        t,
+        api: api,
+        start: Reachability.offline,
+        pick: PickedReceipt(name: 'r.pdf', bytes: pdfBytes),
+      );
+      await openPicker(t);
+      await t.tap(find.byKey(const Key('pick-pdf')));
+      await t.pumpAndSettle();
+      expect(api.uploads, 0);
+      expect(find.byKey(const Key('sync-chip-pending')), findsOneWidget);
+    });
+
+    testWidgets(
+      'V29: a record only on this phone: its receipts wait, no server list asked',
+      (t) async {
+        final api = FakeAttachmentsApi();
+        await pumpSection(
+          t,
+          api: api,
+          parent: const TransactionParent(
+            'local-00000000-0000-4000-8000-000000000001',
+          ),
+          pick: PickedReceipt(name: 'r.jpg', bytes: jpgBytes),
+        );
+        expect(find.byKey(const Key('attachments-none')), findsOneWidget);
+        await openPicker(t);
+        await t.tap(find.byKey(const Key('pick-gallery')));
+        await t.pumpAndSettle();
+        expect(api.uploads, 0); // waits for its record to reach the server
+        expect(find.byKey(const Key('sync-chip-pending')), findsOneWidget);
+      },
+    );
 
     testWidgets('server 413 / 415 get the clear messages', (t) async {
       final api = FakeAttachmentsApi()
@@ -326,3 +405,21 @@ void main() {
     );
   });
 }
+
+class TestHealth extends NetworkHealthMonitor {
+  TestHealth(this.start);
+  final Reachability start;
+  @override
+  NetworkHealth build() => NetworkHealth(start);
+  void online() => state = const NetworkHealth(Reachability.online);
+
+  // No retry timers in widget tests.
+  @override
+  void reportUnreachable() =>
+      state = const NetworkHealth(Reachability.serverUnreachable);
+}
+
+TestHealth health(WidgetTester t) =>
+    ProviderScope.containerOf(t.element(find.byType(AttachmentsSection)))
+            .read(networkHealthProvider.notifier)
+        as TestHealth;

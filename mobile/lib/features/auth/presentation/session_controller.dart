@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/app_exception.dart';
 import '../../../core/api/providers.dart';
+import '../../../core/offline/offline_providers.dart';
+import '../../../core/offline/outbox_controller.dart';
+import '../../../core/offline/outbox_files.dart';
 import '../data/auth_api.dart';
 import '../data/device_lock.dart';
 import '../domain/session.dart';
@@ -36,17 +39,21 @@ class SessionController extends Notifier<SessionState> {
 
   /// Splash: restores the session from the stored token (refreshing it if needed).
   /// V26: with quick unlock on, the session waits behind [Locked] until [unlock].
-  Future<void> restore() async {
+  ///
+  /// V29: returns false when the server couldn't be reached and nothing is saved on the phone to
+  /// open with; the state then stays [SessionUnknown] (tokens kept) so the splash can wait for the
+  /// server and try again. With [waitForServer] false ("Continue anyway") it goes to the login.
+  Future<bool> restore({bool waitForServer = true}) async {
     final tokens = await ref.read(tokenStoreProvider).read();
     if (tokens == null) {
       state = const SignedOut();
-      return;
+      return true;
     }
     if (await ref.read(deviceLockProvider).isEnabled()) {
       state = const Locked();
-      return;
+      return true;
     }
-    await _resume();
+    return _resume(waitForServer: waitForServer);
   }
 
   /// V26: Face ID / fingerprint / passcode, then the stored session is used.
@@ -58,15 +65,21 @@ class SessionController extends Notifier<SessionState> {
     return true;
   }
 
-  Future<void> _resume() async {
+  Future<bool> _resume({bool waitForServer = false}) async {
     final store = ref.read(tokenStoreProvider);
     try {
       state = SignedIn(await ref.read(authApiProvider).me());
+      return true;
     } on AppException catch (e) {
-      // Offline etc.: keep the tokens, but we can't prove the session; ask to log in
-      // only if the server said no. For network errors we still go to login (no offline mode yet).
-      if (e.kind == AppErrorKind.unauthorized) await store.clear();
+      // Only the server saying no ends the session. V29: offline or a sleeping server, the
+      // saved copy of /auth/me answers (no wait); with no saved copy yet the tokens are kept.
+      if (e.kind == AppErrorKind.unauthorized) {
+        await store.clear();
+      } else if (waitForServer && state is SessionUnknown) {
+        return false;
+      }
       state = const SignedOut();
+      return true;
     }
   }
 
@@ -79,6 +92,8 @@ class SessionController extends Notifier<SessionState> {
     Future<void> Function()? beforeEnter,
   }) async {
     final result = await ref.read(authApiProvider).login(email, password);
+    // V29: a new session starts from live data, never another user's saved copy.
+    await _clearSavedData();
     await ref.read(tokenStoreProvider).write(result.tokens);
     if (beforeEnter != null) await beforeEnter();
     state = SignedIn(result.user);
@@ -96,7 +111,25 @@ class SessionController extends Notifier<SessionState> {
       // Ignore: the refresh token expires on its own; local sign-out must always work.
     } finally {
       await store.clear();
+      await _clearSavedData();
+      // V29: changes not sent yet are deleted too (Profile warns before signing out). The outbox
+      // itself empties when the user is gone.
+      try {
+        await ref.read(outboxStoreProvider).clear();
+        await ref.read(outboxFilesProvider).clear();
+      } catch (_) {
+        // No phone database: nothing was kept.
+      }
       state = const SignedOut();
+    }
+  }
+
+  /// V29: nothing of the signed-out user's data stays on the phone.
+  Future<void> _clearSavedData() async {
+    try {
+      await ref.read(responseCacheProvider).clear();
+    } catch (_) {
+      // The phone's database couldn't be opened: there is nothing saved to clear.
     }
   }
 

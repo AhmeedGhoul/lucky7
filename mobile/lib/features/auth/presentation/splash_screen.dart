@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api/providers.dart';
 import '../../../core/api/server_wake.dart';
 import '../../../core/config/server_address.dart';
 import '../../../core/l10n/l10n.dart';
@@ -16,8 +17,8 @@ import 'session_controller.dart';
 
 enum _Phase { checking, waking, unreachable }
 
-/// Waits for the server to answer (V28: the free online server may be asleep),
-/// then restores the session from the stored token; the router then moves on.
+/// V29: signed in on this phone, the session is restored at once (the saved copy answers while
+/// the free server wakes up). Signed out, it waits for the server first (V28): signing in needs it.
 /// Lucky7: the badge drops onto the board while two dice roll.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -47,6 +48,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     setState(() => _phase = _Phase.checking);
     final base = ref.read(serverAddressProvider).effective;
     if (base == null) return _restore(); // debug build without an address
+    // Signed in on this phone: open at once. Only when nothing is saved yet to open with (first
+    // start after an update) and the server doesn't answer, wait for it like a signed-out start.
+    if (await ref.read(tokenStoreProvider).read() != null &&
+        await ref.read(sessionProvider.notifier).restore()) {
+      return;
+    }
+    if (!mounted) return;
     final config = ref.read(serverWakeConfigProvider);
     _messageTimer?.cancel();
     _messageTimer = Timer(config.messageDelay, () {
@@ -65,7 +73,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     setState(() => _phase = _Phase.unreachable);
   }
 
-  Future<void> _restore() => ref.read(sessionProvider.notifier).restore();
+  Future<void> _restore() =>
+      ref.read(sessionProvider.notifier).restore(waitForServer: false);
 
   @override
   Widget build(BuildContext context) {

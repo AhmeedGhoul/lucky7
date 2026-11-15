@@ -39,7 +39,7 @@ Future<FakeTreasuryApi> pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        treasuryApiProvider.overrideWithValue(fake),
+        ...treasuryOverrides(fake),
         currentUserProvider.overrideWithValue(user),
         isVpProvider.overrideWithValue(user.isVp),
         clockProvider.overrideWithValue(() => DateTime(2026, 11, 5, 10)),
@@ -437,7 +437,7 @@ void main() {
           await t.enterText(find.byKey(const Key('op-amount')), '40');
           await tapKey(t, 'op-continue');
           await tapKey(t, 'op-confirm');
-          expect(api.submitted.single.toBody(), {
+          expect(api.submitted.single, {
             'date': '2026-11-05',
             'amount': '40.000',
             'location': 'BANK_1',

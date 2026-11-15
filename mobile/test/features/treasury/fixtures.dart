@@ -1,5 +1,8 @@
 import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:finbardo/core/offline/outbox.dart';
+import 'package:finbardo/core/offline/outbox_controller.dart';
 import 'package:finbardo/core/api/page.dart';
 import 'package:finbardo/features/treasury/data/treasury_api.dart';
 import 'package:finbardo/features/treasury/domain/operation.dart';
@@ -183,7 +186,22 @@ class FakeTreasuryApi extends TreasuryApi {
 
   final Map<String, dynamic> _balances;
   final Object? submitError;
-  final submitted = <OperationDraft>[];
+
+  /// V29: the bodies that reached the "server" through the outbox.
+  final submitted = <Map<String, dynamic>>[];
+  final reversed = <String, String>{};
+
+  /// The outbox's sender for treasury operations: records, fails with [submitError], answers
+  /// like the API.
+  Future<Map<String, dynamic>?> send(OutboxEntry e) async {
+    if (e.path.endsWith('/reverse')) {
+      reversed[e.path.split('/')[3]] = e.body!['reason'] as String;
+      return {'approval': null};
+    }
+    submitted.add(e.body!);
+    if (submitError != null) throw submitError!;
+    return movementJson();
+  }
 
   @override
   Future<TreasuryBalances> balances() async =>
@@ -231,7 +249,7 @@ class FakeTreasuryApi extends TreasuryApi {
 
   @override
   Future<Movement> submit(OperationDraft d) async {
-    submitted.add(d);
+    submitted.add(d.toBody());
     if (submitError != null) throw submitError!;
     return Movement.fromJson(movementJson());
   }
@@ -257,3 +275,11 @@ class FakeTreasuryApi extends TreasuryApi {
         ),
       );
 }
+
+/// V29: treasury reads from [api]; operations go through a phone outbox in memory and reach
+/// [api] at once (the server answers).
+List<Override> treasuryOverrides(FakeTreasuryApi api) => [
+  treasuryApiProvider.overrideWithValue(api),
+  outboxStoreProvider.overrideWithValue(MemoryOutboxStore()),
+  outboxTransportProvider.overrideWithValue(api.send),
+];

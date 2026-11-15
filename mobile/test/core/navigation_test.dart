@@ -28,7 +28,7 @@ class _Session extends SessionController {
   @override
   SessionState build() => SignedIn(user);
   @override
-  Future<void> restore() async {}
+  Future<bool> restore({bool waitForServer = true}) async => true;
 }
 
 Future<GoRouter> pumpApp(WidgetTester t, {User user = fm}) async {

@@ -19,6 +19,7 @@ class AppException implements Exception {
     this.serverMessage,
     this.details = const [],
     this.statusCode,
+    this.code,
   });
 
   final AppErrorKind kind;
@@ -29,6 +30,9 @@ class AppException implements Exception {
   /// The backend's `details` (validation messages, one per problem).
   final List<String> details;
   final int? statusCode;
+
+  /// The backend's machine-readable `code`, e.g. `STALE_VERSION` (V29).
+  final String? code;
 
   @override
   String toString() => 'AppException($kind, $statusCode, $serverMessage)';

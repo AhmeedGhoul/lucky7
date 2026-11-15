@@ -1,5 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api/app_exception.dart';
+import '../../../core/offline/outbox.dart';
+import '../../../core/offline/outbox_controller.dart';
+import '../data/transaction_actions.dart';
+
 import '../../../core/refresh/refresh_all.dart';
 
 import '../../../core/config/features.dart';
@@ -80,10 +85,43 @@ final transactionListProvider = paginatedProvider<Transaction>((
   return PageResult(items: result.page.items, next: result.page.next);
 });
 
+/// One record. V29: a record created on this phone (local id) is shown from the phone until the
+/// server has it; a record with waiting changes shows them on top of the server's version; offline
+/// with no saved copy, the phone's own version is shown when there is one.
 final transactionDetailProvider = FutureProvider.autoDispose
-    .family<Transaction, String>(
-      (ref, id) => ref.read(transactionsApiProvider).get(id),
-    );
+    .family<Transaction, String>((ref, id) async {
+      final outbox = ref.watch(outboxProvider);
+      final serverId = isLocalId(id) ? outbox.serverIds[id] : id;
+      final mine = outbox
+          .of(transactionEntity)
+          .where((e) => e.entityId == id || e.entityId == serverId)
+          .toList();
+      Transaction? fromPhone() {
+        for (final e in mine.reversed) {
+          final p = e.preview;
+          if (p != null) return Transaction.fromJson(p).withSync(e.state);
+        }
+        return null;
+      }
+
+      if (serverId == null) {
+        return fromPhone() ?? (throw const AppException(AppErrorKind.notFound));
+      }
+      Transaction base;
+      try {
+        base = await ref.read(transactionsApiProvider).get(serverId);
+      } on AppException catch (e) {
+        final local = fromPhone();
+        if (local == null ||
+            !(e.kind == AppErrorKind.network ||
+                e.kind == AppErrorKind.timeout)) {
+          rethrow;
+        }
+        return local;
+      }
+      if (mine.isEmpty) return base;
+      return withOutbox([base], outbox).firstOrNull ?? base;
+    });
 
 /// Call after any write so the list and the detail show fresh data.
 void refreshTransactions(WidgetRef ref, [String? id]) => refreshAll(ref);

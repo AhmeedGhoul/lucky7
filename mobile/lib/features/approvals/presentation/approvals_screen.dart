@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/offline/outbox_controller.dart' show SubmitResult;
+import '../../../core/offline/sync_ui.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/refresh/refresh_all.dart';
@@ -114,13 +116,13 @@ class ApprovalCard extends ConsumerWidget {
   Future<void> _run(
     BuildContext context,
     WidgetRef ref,
-    Future<void> Function() call,
+    Future<SubmitResult> Function() call,
     String done,
   ) async {
     try {
-      await call();
+      final result = await call();
       refreshAll(ref);
-      if (context.mounted) AppSnackbar.success(context, done);
+      if (context.mounted) showSubmitResult(context, result, done);
     } catch (e) {
       if (context.mounted) AppSnackbar.error(context, e);
     }
@@ -132,8 +134,9 @@ class ApprovalCard extends ConsumerWidget {
     final c = context.colors;
     final isVp = ref.watch(isVpProvider);
     final me = ref.watch(currentUserProvider)?.id;
-    final api = ref.read(approvalsApiProvider);
-    final waiting = a.status == ApprovalStatus.pending;
+    final api = ref.read(approvalActionsProvider);
+    // V29: decided on this phone, not yet sent: no buttons, the decision is shown as waiting.
+    final waiting = a.status == ApprovalStatus.pending && a.syncState == null;
     final when = DateFormat('d MMM yyyy, HH:mm').format(a.createdAt);
     final status = switch (a.status) {
       ApprovalStatus.pending => l10n.apprStatusWaiting,
@@ -158,6 +161,7 @@ class ApprovalCard extends ConsumerWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               TonalChip(label: status, color: color, compact: true),
+              if (a.syncState != null) SyncChip(a.syncState!),
               if (a.amount != null)
                 MoneyText(a.amount!, style: context.text.titleMedium),
             ],
@@ -182,12 +186,7 @@ class ApprovalCard extends ConsumerWidget {
               icon: context.largeText ? null : Icons.check,
               expand: true,
               onPressed: () => unawaited(
-                _run(
-                  context,
-                  ref,
-                  () => api.approve(a.id),
-                  l10n.apprDoneApproved,
-                ),
+                _run(context, ref, () => api.approve(a), l10n.apprDoneApproved),
               ),
             ),
             const SizedBox(height: Space.xs),
@@ -207,7 +206,7 @@ class ApprovalCard extends ConsumerWidget {
                 await _run(
                   context,
                   ref,
-                  () => api.reject(a.id, note),
+                  () => api.reject(a, note),
                   l10n.apprDoneRejected,
                 );
               },
@@ -220,12 +219,7 @@ class ApprovalCard extends ConsumerWidget {
               label: l10n.apprCancel,
               expand: true,
               onPressed: () => unawaited(
-                _run(
-                  context,
-                  ref,
-                  () => api.cancel(a.id),
-                  l10n.apprDoneCancelled,
-                ),
+                _run(context, ref, () => api.cancel(a), l10n.apprDoneCancelled),
               ),
             ),
           ],

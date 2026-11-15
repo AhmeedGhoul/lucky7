@@ -1,5 +1,8 @@
 import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:finbardo/core/offline/outbox.dart';
+import 'package:finbardo/core/offline/outbox_controller.dart';
 import 'package:finbardo/features/approvals/data/approvals_api.dart';
 import 'package:finbardo/features/auth/domain/user.dart';
 import 'package:finbardo/features/profile/data/users_api.dart';
@@ -62,6 +65,27 @@ class FakeApprovalsApi extends ApprovalsApi {
   final approved = <String>[];
   final rejected = <(String, String)>[];
   final cancelled = <String>[];
+
+  /// V29: the outbox's sender for approval decisions.
+  Future<Map<String, dynamic>?> send(OutboxEntry e) async {
+    final parts = e.path.split('/'); // /approvals/:id/:action
+    switch (parts[3]) {
+      case 'approve':
+        approved.add(parts[2]);
+      case 'reject':
+        rejected.add((parts[2], e.body!['note'] as String));
+      case 'cancel':
+        cancelled.add(parts[2]);
+    }
+    return {'id': parts[2]};
+  }
+
+  /// Reads from this fake; decisions go through a phone outbox in memory and reach it at once.
+  List<Override> overrides() => [
+    approvalsApiProvider.overrideWithValue(this),
+    outboxStoreProvider.overrideWithValue(MemoryOutboxStore()),
+    outboxTransportProvider.overrideWithValue(send),
+  ];
 
   @override
   Future<List<Approval>> list({ApprovalStatus? status}) async => [

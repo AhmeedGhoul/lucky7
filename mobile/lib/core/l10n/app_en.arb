@@ -18,6 +18,57 @@
   "signOutConfirmTitle": "Sign out?",
   "signOutConfirmBody": "You will need your email and password to sign in again.",
   "sessionExpired": "Your session has expired. Please sign in again.",
+  "syncSavedOnPhone": "Saved on this phone. It will be sent when the server answers.",
+  "syncTxWaitingBody": "Not on the server yet: it is not counted in any total or balance until the server accepts it.",
+  "syncTxReviewBody": "This change is kept on this phone until you decide what to do with it.",
+  "syncNotCounted": "{count, plural, =1{1 change waiting to sync is} other{{count} changes waiting to sync are}} not counted here yet.",
+  "@syncNotCounted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncWaiting": "Waiting to sync",
+  "syncRefused": "Not saved",
+  "syncConflict": "Changed elsewhere",
+  "syncBarWaiting": "{count, plural, =1{1 change waiting to sync} other{{count} changes waiting to sync}}",
+  "@syncBarWaiting": {"placeholders": {"count": {"type": "int"}}},
+  "syncBarAttention": "{count, plural, =1{1 change needs your attention} other{{count} changes need your attention}}",
+  "@syncBarAttention": {"placeholders": {"count": {"type": "int"}}},
+  "syncBarOpen": "Review",
+  "syncScreenTitle": "Changes on this phone",
+  "syncScreenEmpty": "Everything is saved on the server.",
+  "syncScreenIntro": "These changes are kept on this phone and sent in order as soon as the server answers.",
+  "syncSendNow": "Send now",
+  "syncRetry": "Send again",
+  "syncDiscard": "Discard",
+  "syncDiscardConfirmTitle": "Discard this change?",
+  "syncDiscardConfirmBody": "It is deleted from this phone and never sent. This can't be undone.",
+  "syncKeepServer": "Keep their version",
+  "syncApplyMine": "Apply mine again",
+  "syncConflictBody": "Someone changed this record on the server after you opened it. Their version is kept until you choose.",
+  "syncRefusedBody": "The server didn't accept it: {reason}",
+  "@syncRefusedBody": {"placeholders": {"reason": {"type": "String"}}},
+  "syncRefusedNoReason": "The server didn't accept it.",
+  "syncSaved": "Saved {time}",
+  "@syncSaved": {"placeholders": {"time": {"type": "String"}}},
+  "signOutPendingTitle": "Changes not sent yet",
+  "signOutPendingBody": "{count, plural, =1{1 change on this phone has} other{{count} changes on this phone have}} not reached the server yet. Signing out deletes {count, plural, =1{it} other{them}}.",
+  "@signOutPendingBody": {"placeholders": {"count": {"type": "int"}}},
+  "netOfflineTitle": "You're offline",
+  "netWakingTitle": "Server is waking up",
+  "netSavedData": "Showing data saved on this phone.",
+  "netSavedAt": "Saved {time}.",
+  "@netSavedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "netBackOnline": "Back online. Data is up to date.",
+  "netRetry": "Retry",
   "splashWakingTitle": "Waking up the server…",
   "splashWakingBody": "The free server sleeps when nobody uses it. The first start can take up to a minute.",
   "splashUnreachableTitle": "Can't reach the server",

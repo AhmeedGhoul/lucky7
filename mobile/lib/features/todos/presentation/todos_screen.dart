@@ -3,11 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/api/app_exception.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/money/money.dart';
+import '../../../core/offline/outbox.dart' show OutboxState;
+import '../../../core/offline/sync_ui.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/refresh/refresh_all.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/dimens.dart';
@@ -28,6 +32,7 @@ import '../../transactions/domain/transaction.dart';
 import '../../transactions/presentation/pickers.dart';
 import '../../transactions/presentation/transaction_providers.dart';
 import '../../transactions/presentation/tx_labels.dart';
+import '../../../core/offline/outbox_controller.dart' show SubmitResult;
 import '../data/todos_api.dart';
 
 /// Spec §12: things to remember (a purchase to make, money to collect, a task). Ticking one
@@ -208,7 +213,12 @@ class TodoRow extends ConsumerWidget {
     ].join(' · ');
     return AppCard(
       key: Key('todo-${t.id}'),
-      onTap: canEdit ? () => showTodoSheet(context, item: t) : null,
+      // V29: a change the server didn't take (or that clashed) is decided on the sync screen.
+      onTap: !canEdit
+          ? null
+          : t.syncState != null && t.syncState != OutboxState.pending
+          ? () => context.push(Routes.outbox)
+          : () => showTodoSheet(context, item: t),
       padding: const EdgeInsets.fromLTRB(
         Space.xs,
         Space.sm,
@@ -226,10 +236,11 @@ class TodoRow extends ConsumerWidget {
                 : (v) async {
                     unawaited(HapticFeedback.selectionClick());
                     try {
+                      // V29: ticked at once; sent now, or when the server answers.
                       await ref
-                          .read(todosApiProvider)
+                          .read(todoActionsProvider)
                           .setStatus(
-                            t.id,
+                            t,
                             v == true ? TodoStatus.done : TodoStatus.todo,
                           );
                       refreshAll(ref);
@@ -262,6 +273,7 @@ class TodoRow extends ConsumerWidget {
                   runSpacing: Space.xxs,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    if (t.syncState != null) SyncChip(t.syncState!),
                     if (t.priority == TodoPriority.high)
                       TonalChip(
                         label: l10n.todoPriorityHigh,
@@ -363,20 +375,40 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
       _error = null;
     });
     try {
-      final api = ref.read(todosApiProvider);
+      final actions = ref.read(todoActionsProvider);
+      final user = ref.read(currentUserProvider)!;
+      // V29: the item as the lists show it until the server answers.
+      final preview = TodoItem(
+        id: widget.item?.id ?? '',
+        title: input.title.trim(),
+        description: input.description?.trim().isEmpty ?? true
+            ? null
+            : input.description!.trim(),
+        dueDate: _due,
+        priority: _priority,
+        status: _editing ? _status : TodoStatus.todo,
+        responsible: _responsible ?? NamedRef(user.id, user.fullName),
+        expectedAmount: amount,
+        suggestedAccount: widget.item?.suggestedAccount,
+        person: _person == null
+            ? null
+            : NamedRef(_person!.id, _person!.fullName),
+        updatedAt: widget.item?.updatedAt,
+      );
+      final SubmitResult result;
       if (_editing) {
         final body = input.toUpdate();
         // Only VP Finance may reassign: send it only when it changed.
         if (_responsible?.id == widget.item!.responsible.id) {
           body.remove('responsibleUserId');
         }
-        await api.update(widget.item!.id, body);
+        result = await actions.update(widget.item!, body, preview);
       } else {
-        await api.create(input);
+        result = await actions.create(input, preview);
       }
       if (!mounted) return;
       refreshAll(ref);
-      AppSnackbar.success(context, context.l10n.todoSaved);
+      showSubmitResult(context, result, context.l10n.todoSaved);
       Navigator.pop(context);
     } on AppException catch (e) {
       if (!mounted) return;
@@ -389,10 +421,10 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
 
   Future<void> _delete() async {
     try {
-      await ref.read(todosApiProvider).delete(widget.item!.id);
+      final result = await ref.read(todoActionsProvider).delete(widget.item!);
       if (!mounted) return;
       refreshAll(ref);
-      AppSnackbar.success(context, context.l10n.todoDeleted);
+      showSubmitResult(context, result, context.l10n.todoDeleted);
       Navigator.pop(context);
     } catch (e) {
       if (mounted) AppSnackbar.error(context, e);

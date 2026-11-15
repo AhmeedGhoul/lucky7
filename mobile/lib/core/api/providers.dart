@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/auth/data/token_store.dart';
 import '../../features/auth/presentation/session_controller.dart';
 import '../config/server_address.dart';
+import '../offline/network_health.dart';
+import '../offline/offline_providers.dart';
 import 'api_client.dart';
 
 /// Where the API lives: the address chosen on the login screen (debug builds only),
@@ -25,5 +27,7 @@ final dioProvider = Provider<Dio>((ref) {
     baseUrl: ref.watch(apiBaseUrlProvider),
     tokens: ref.watch(tokenStoreProvider),
     onSessionExpired: () => ref.read(sessionProvider.notifier).sessionExpired(),
+    cache: ref.watch(responseCacheProvider),
+    health: ref.read(networkHealthProvider.notifier),
   );
 });

@@ -1,3 +1,4 @@
+import 'package:finbardo/core/offline/network_health.dart';
 import 'package:finbardo/core/widgets/app_button.dart';
 import 'package:finbardo/features/approvals/data/approvals_api.dart';
 import 'package:finbardo/features/approvals/presentation/approvals_screen.dart';
@@ -142,12 +143,7 @@ void main() {
   group('V17: Approvals', () {
     Future<FakeApprovalsApi> pumpApprovals(WidgetTester t, User user) async {
       final api = FakeApprovalsApi();
-      await pumpAs(
-        t,
-        const ApprovalsScreen(),
-        user,
-        more: [approvalsApiProvider.overrideWithValue(api)],
-      );
+      await pumpAs(t, const ApprovalsScreen(), user, more: api.overrides());
       return api;
     }
 
@@ -160,6 +156,42 @@ void main() {
       await tapKey(t, 'approve-ap-1');
       expect(api.approved, ['ap-1']);
     });
+
+    testWidgets(
+      'V29: approved offline: marked waiting, no buttons, sent when the server answers',
+      (t) async {
+        final api = FakeApprovalsApi();
+        await pumpAs(
+          t,
+          const ApprovalsScreen(),
+          vp,
+          more: [
+            ...api.overrides(),
+            networkHealthProvider.overrideWith(
+              () => _Health(Reachability.offline),
+            ),
+          ],
+        );
+        await tapKey(t, 'approve-ap-1');
+        expect(api.approved, isEmpty);
+        expect(
+          find.text(
+            'Saved on this phone. It will be sent when the server answers.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('sync-chip-pending')), findsOneWidget);
+        expect(find.byKey(const Key('approve-ap-1')), findsNothing);
+        expect(find.byKey(const Key('reject-ap-1')), findsNothing);
+
+        final health = ProviderScope.containerOf(
+          t.element(find.byType(ApprovalsScreen)),
+        ).read(networkHealthProvider.notifier) as _Health;
+        health.online();
+        await t.pumpAndSettle();
+        expect(api.approved, ['ap-1']);
+      },
+    );
 
     testWidgets('VP Finance rejects with a note', (t) async {
       final api = await pumpApprovals(t, vp);
@@ -182,12 +214,7 @@ void main() {
       t,
     ) async {
       final api = FakeApprovalsApi();
-      await pumpAs(
-        t,
-        const ApprovalsScreen(),
-        fm,
-        more: [approvalsApiProvider.overrideWithValue(api)],
-      );
+      await pumpAs(t, const ApprovalsScreen(), fm, more: api.overrides());
       expect(find.byKey(const Key('approve-ap-1')), findsNothing);
       await tapKey(t, 'cancel-ap-1');
       expect(api.cancelled, ['ap-1']);
@@ -213,4 +240,12 @@ Future<void> tap(WidgetTester t, Finder f) async {
   await t.ensureVisible(f);
   await t.tap(f);
   await t.pumpAndSettle();
+}
+
+class _Health extends NetworkHealthMonitor {
+  _Health(this.start);
+  final Reachability start;
+  @override
+  NetworkHealth build() => NetworkHealth(start);
+  void online() => state = const NetworkHealth(Reachability.online);
 }

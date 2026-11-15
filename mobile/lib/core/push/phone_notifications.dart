@@ -14,6 +14,7 @@ import '../../features/notifications/notifications.dart';
 import '../api/api_client.dart';
 import '../config/env.dart';
 import '../config/server_address.dart';
+import '../offline/background_sync.dart';
 
 /// Phone notifications (VP decision V24, answers Q12): the same server notifications as the
 /// bell, shown by the phone itself, as pop-ups and in the notification shade, even when the
@@ -201,20 +202,33 @@ abstract final class PhoneNotifications {
   }
 }
 
-/// The background check (WorkManager runs it in its own isolate, about every 15 minutes).
+/// Background work (WorkManager runs it in its own isolate): the ~15-minute notification check
+/// (Android), and V29 sending the outbox (Android when a network is back; iOS in the time iOS
+/// gives after the app is left, and in background refresh).
 @pragma('vm:entry-point')
 void lucky7BackgroundDispatcher() {
   Workmanager().executeTask((task, input) async {
     WidgetsFlutterBinding.ensureInitialized();
+    final base =
+        (kDebugMode
+            ? await loadSavedServerAddress(SecureServerAddressStore())
+            : null) ??
+        Env.defaultApiBaseUrl();
+    if (base == null) return true;
+    var sent = true;
+    try {
+      sent = await sendOutboxInBackground(base: base);
+    } catch (e) {
+      debugPrint('[outbox] background send failed: $e');
+    }
+    if (task == BackgroundTasks.sendOutbox ||
+        task == BackgroundTasks.outboxRefresh) {
+      return sent; // false: Android tries again when it can
+    }
     try {
       await PhoneNotifications.init();
-      final base =
-          (kDebugMode
-              ? await loadSavedServerAddress(SecureServerAddressStore())
-              : null) ??
-          Env.defaultApiBaseUrl();
       final tokens = SecureTokenStore();
-      if (base == null || await tokens.read() == null) return true;
+      if (await tokens.read() == null) return true;
       final dio = createApiClient(
         baseUrl: base,
         tokens: tokens,

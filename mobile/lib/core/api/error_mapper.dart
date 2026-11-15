@@ -33,8 +33,11 @@ AppException _fromResponse(Response<dynamic>? response) {
   final status = response?.statusCode;
   final body = response?.data;
   String? message;
+  String? code;
   var details = const <String>[];
   if (body is Map) {
+    final c = body['code'];
+    if (c is String && c.isNotEmpty) code = c;
     final m = body['message'];
     if (m is String && m.trim().isNotEmpty) message = m;
     if (m is List) details = m.whereType<String>().toList();
@@ -60,5 +63,6 @@ AppException _fromResponse(Response<dynamic>? response) {
     serverMessage: message,
     details: details,
     statusCode: status,
+    code: code,
   );
 }

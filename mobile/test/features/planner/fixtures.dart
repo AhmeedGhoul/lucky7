@@ -1,5 +1,7 @@
 import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
+import 'package:finbardo/core/offline/outbox.dart';
+import 'package:finbardo/core/offline/outbox_controller.dart';
 import 'package:finbardo/features/national_committee/data/nc_api.dart';
 import 'package:finbardo/features/notifications/notifications.dart';
 import 'package:finbardo/features/statistics/statistics_screen.dart';
@@ -202,8 +204,28 @@ Map<String, dynamic> todoJson(
 class FakeTodosApi extends TodosApi {
   FakeTodosApi({this.empty = false}) : super(Dio());
   final bool empty;
-  final created = <TodoInput>[];
+
+  /// V29: what reached the "server" through the outbox (bodies as sent).
+  final created = <Map<String, dynamic>>[];
   final statuses = <(String, TodoStatus)>[];
+  final deleted = <String>[];
+
+  /// The outbox's sender for To-Dos: records what was sent, answers like the API.
+  Future<Map<String, dynamic>?> send(OutboxEntry e) async {
+    final items = await list();
+    if (e.method == 'POST' && e.path == '/todos') {
+      created.add(e.body!);
+      return {...items.first.toJson(), 'id': 'new-${created.length}'};
+    }
+    final id = e.path.split('/').last;
+    if (e.method == 'PATCH') {
+      final status = e.body?['status'];
+      if (status != null) statuses.add((id, TodoStatus.fromApi(status)));
+      return items.firstWhere((t) => t.id == id).toJson();
+    }
+    if (e.method == 'DELETE') deleted.add(id);
+    return null;
+  }
 
   @override
   Future<List<TodoItem>> list({bool mine = false}) async => empty
@@ -237,7 +259,7 @@ class FakeTodosApi extends TodosApi {
 
   @override
   Future<TodoItem> create(TodoInput input) async {
-    created.add(input);
+    created.add(input.toCreate());
     return (await list()).first;
   }
 
@@ -376,11 +398,20 @@ List<Override> plannerOverrides({
   FakeNcApi? nc,
   FakeTodosApi? todos,
   FakeNotificationsApi? notifications,
+  OutboxStore? outbox,
 }) => [
   ncApiProvider.overrideWithValue(nc ?? FakeNcApi()),
-  todosApiProvider.overrideWithValue(todos ?? FakeTodosApi()),
+  ...todoOverrides(todos ?? FakeTodosApi(), store: outbox),
   notificationsApiProvider.overrideWithValue(
     notifications ?? FakeNotificationsApi(),
   ),
   statisticsApiProvider.overrideWithValue(FakeStatisticsApi()),
+];
+
+/// V29: To-Do reads from [api]; changes go through a phone outbox kept in memory and sent to
+/// [api] at once (the server answers).
+List<Override> todoOverrides(FakeTodosApi api, {OutboxStore? store}) => [
+  todosApiProvider.overrideWithValue(api),
+  outboxStoreProvider.overrideWithValue(store ?? MemoryOutboxStore()),
+  outboxTransportProvider.overrideWithValue(api.send),
 ];

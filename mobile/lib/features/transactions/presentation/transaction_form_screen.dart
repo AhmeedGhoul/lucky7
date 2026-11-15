@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/offline/outbox_controller.dart';
+import '../../auth/domain/user.dart';
+import '../data/transaction_actions.dart';
 import '../../attachments/data/attachments_api.dart';
 import '../../attachments/domain/attachment.dart';
 import '../../attachments/presentation/attachments_section.dart';
@@ -271,31 +274,56 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
     }
 
     setState(() => _saving = true);
-    final api = ref.read(transactionsApiProvider);
+    final actions = ref.read(transactionActionsProvider);
     final me = ref.read(currentUserProvider);
+    final body = _body(me?.id);
     try {
-      final saved = _editing
-          ? await api.update(widget.initial!.id, _body(me?.id))
-          : await api.create(_body(me?.id));
-      final failedUploads = _editing ? 0 : await _uploadQueued(saved.id);
+      // V29: sent at once when the server answers; otherwise kept on this phone and shown as
+      // "Waiting to sync" (a Done one posts nothing until the server accepts it).
+      final preview = _preview(me);
+      final result = _editing
+          ? await actions.update(widget.initial!, body, preview)
+          : await actions.create(body, preview);
       if (!mounted) return;
-      refreshTransactions(ref, saved.id);
-      if (failedUploads > 0) {
-        AppSnackbar.show(
-          context,
-          l10n.attSavedUploadFailed(failedUploads),
-          kind: SnackKind.error,
-        );
-      } else {
-        AppSnackbar.success(
-          context,
-          saved.approvals.isNotEmpty ? l10n.apprSent : l10n.txSaved,
-        );
-      }
-      if (_editing) {
-        context.pop();
-      } else {
-        context.pushReplacement(Routes.transaction(saved.id));
+      switch (result) {
+        case SentNow(:final json):
+          final saved = Transaction.fromJson(json!);
+          final failedUploads = _editing ? 0 : await _uploadQueued(saved.id);
+          if (!mounted) return;
+          refreshTransactions(ref, saved.id);
+          if (failedUploads > 0) {
+            AppSnackbar.show(
+              context,
+              l10n.attSavedUploadFailed(failedUploads),
+              kind: SnackKind.error,
+            );
+          } else {
+            AppSnackbar.success(
+              context,
+              saved.approvals.isNotEmpty ? l10n.apprSent : l10n.txSaved,
+            );
+          }
+          if (_editing) {
+            context.pop();
+          } else {
+            context.pushReplacement(Routes.transaction(saved.id));
+          }
+        case SavedOnPhone(:final entry):
+          // Its receipts wait on the phone too, and are sent right after it.
+          if (!_editing) {
+            final receipts = ref.read(receiptActionsProvider);
+            for (final f in _queued) {
+              await receipts.queue(TransactionParent(entry.entityId!), f);
+            }
+          }
+          if (!mounted) return;
+          refreshTransactions(ref);
+          AppSnackbar.show(context, l10n.syncSavedOnPhone);
+          if (_editing) {
+            context.pop();
+          } else {
+            context.pushReplacement(Routes.transaction(entry.entityId!));
+          }
       }
     } catch (e) {
       if (!mounted) return;
@@ -304,6 +332,36 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
         _serverError = appExceptionMessage(l10n, e);
       });
     }
+  }
+
+  /// V29: the record as the lists and its page show it until the server answers.
+  Transaction _preview(User? me) {
+    final initial = widget.initial;
+    final responsible =
+        _responsible ??
+        initial?.responsibleUser ??
+        UserRef(id: me?.id ?? '', fullName: me?.fullName ?? '');
+    final amount = Money.tryParseInput(_amount.text)!;
+    final source = _source;
+    return Transaction(
+      id: initial?.id ?? '',
+      type: _type,
+      amount: amount,
+      date: _date,
+      account: _account!,
+      // A Finance Manager's Done goes to VP Finance (V17): the server decides; the phone shows
+      // what was asked.
+      status: _status,
+      responsibleUser: responsible,
+      description: _description.text.trim().isEmpty
+          ? null
+          : _description.text.trim(),
+      paymentSource: source,
+      counterparty: _counterparty,
+      member: source?.needsMember ?? false ? _member : null,
+      hasProof: initial?.hasProof ?? false,
+      updatedAt: initial?.updatedAt,
+    );
   }
 
   Future<void> _pickDate() async {

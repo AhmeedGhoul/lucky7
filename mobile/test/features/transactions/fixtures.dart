@@ -1,4 +1,7 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:finbardo/core/offline/outbox.dart';
+import 'package:finbardo/core/offline/outbox_controller.dart';
 import 'package:finbardo/core/api/page.dart';
 import 'package:finbardo/features/transactions/domain/account_node.dart';
 import 'package:finbardo/features/transactions/domain/daily_groups.dart';
@@ -200,6 +203,40 @@ class FakeTransactionsApi extends TransactionsApi {
   @override
   Future<Transaction> get(String id) async => byId[id]!;
 
+  /// Reversal reasons sent, by record id.
+  final reversals = <String, String>{};
+
+  /// When set, every change sent through the outbox is refused with this message (409).
+  String? refuseWith;
+
+  /// V29: the outbox's sender for transactions; answers like the API.
+  Future<Map<String, dynamic>?> send(OutboxEntry e) async {
+    final parts = e.path.split('/');
+    final refusal = refuseWith;
+    if (refusal != null) {
+      throw DioException(
+        requestOptions: RequestOptions(path: e.path),
+        type: DioExceptionType.badResponse,
+        response: Response(
+          requestOptions: RequestOptions(path: e.path),
+          statusCode: 409,
+          data: {'statusCode': 409, 'message': refusal},
+        ),
+      );
+    }
+    if (e.method == 'POST' && e.path == '/transactions') {
+      return (await create(e.body!)).toPreviewJson();
+    }
+    if (e.method == 'PATCH') {
+      return (await update(parts[2], e.body!)).toPreviewJson();
+    }
+    if (e.method == 'POST' && e.path.endsWith('/reverse')) {
+      reversals[parts[2]] = e.body!['reason'] as String;
+      return (byId[parts[2]] ?? tx(id: parts[2])).toPreviewJson();
+    }
+    return null;
+  }
+
   @override
   Future<Transaction> create(Map<String, dynamic> body) async {
     writes.add(body);
@@ -212,3 +249,11 @@ class FakeTransactionsApi extends TransactionsApi {
     return byId[id] ?? tx(id: id);
   }
 }
+
+/// V29: transaction reads from [api]; changes go through a phone outbox in memory and reach
+/// [api] at once (the server answers).
+List<Override> transactionOverrides(FakeTransactionsApi api) => [
+  transactionsApiProvider.overrideWithValue(api),
+  outboxStoreProvider.overrideWithValue(MemoryOutboxStore()),
+  outboxTransportProvider.overrideWithValue(api.send),
+];

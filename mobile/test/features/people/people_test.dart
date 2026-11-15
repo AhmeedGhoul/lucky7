@@ -56,7 +56,7 @@ class _SignedInSession extends SessionController {
   @override
   SessionState build() => const SignedIn(fm);
   @override
-  Future<void> restore() async {}
+  Future<bool> restore({bool waitForServer = true}) async => true;
 }
 
 /// The real app router, signed in, opened on a person profile.

@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../l10n/l10n.dart';
 import '../layout/breakpoints.dart';
+import '../offline/connection_banner.dart';
+import '../offline/sync_screen.dart';
 import '../refresh/refresh_all.dart';
 import '../widgets/app_navigation_bar.dart';
 
@@ -83,11 +85,26 @@ class AppShell extends StatelessWidget {
                       ],
                     ),
                     const VerticalDivider(width: 1),
-                    Expanded(child: shell),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          Expanded(child: shell),
+                          const ConnectionBanner(),
+                          const OutboxBar(),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               )
-            : shell,
+            // V29: the offline / waking-up bar sits just above the tabs.
+            : Column(
+                children: [
+                  Expanded(child: shell),
+                  const ConnectionBanner(),
+                  const OutboxBar(),
+                ],
+              ),
         bottomNavigationBar: rail
             ? null
             : AppNavigationBar(

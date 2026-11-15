@@ -3,9 +3,13 @@ import 'package:decimal/decimal.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show mergeSort;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/offline/outbox_controller.dart';
+import '../../../core/offline/sync_ui.dart';
+import '../data/transaction_actions.dart';
 import '../../auth/presentation/session_controller.dart';
 
 import '../../../core/api/paginated.dart';
@@ -356,11 +360,23 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final f = ref.watch(transactionFiltersProvider);
-    final items = ref.watch(
+    final serverItems = ref.watch(
       transactionListProvider.select(
         (PaginatedState<Transaction> s) => s.items,
       ),
     );
+    // V29: this phone's waiting changes on top; new ones placed by their date.
+    final outbox = ref.watch(outboxProvider);
+    final items = withOutbox(serverItems, outbox);
+    if (items.length != serverItems.length &&
+        (f.sort == TxSort.dateDesc || f.sort == TxSort.dateAsc)) {
+      mergeSort(
+        items,
+        compare: (a, b) => f.sort == TxSort.dateDesc
+            ? b.date.compareTo(a.date)
+            : a.date.compareTo(b.date),
+      );
+    }
     final animate = !_entered && items.isNotEmpty;
     if (animate) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _entered = true);
@@ -404,9 +420,25 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
       padding: EdgeInsets.only(
         bottom: listBottomPadding + MediaQuery.paddingOf(context).bottom,
       ),
-      header: periodTotals == null
+      header: periodTotals == null && outbox.isEmpty
           ? null
-          : PeriodSummary(periodTotals, pending: pendingTotals),
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // V29: waiting changes are in the list but not in these totals.
+                NotCountedNote(
+                  entities: const {transactionEntity},
+                  padding: EdgeInsets.fromLTRB(
+                    context.gutter,
+                    Space.sm,
+                    context.gutter,
+                    0,
+                  ),
+                ),
+                if (periodTotals != null)
+                  PeriodSummary(periodTotals, pending: pendingTotals),
+              ],
+            ),
       // No transactions but exchange payments on those days: show them instead.
       empty: items.isEmpty && entries.isNotEmpty
           ? ListView(
@@ -664,7 +696,9 @@ class TransactionRow extends StatelessWidget {
     final subtitle = [?who, tx.account.shortName].join(' · ');
     final reversed = tx.isReversed;
     // Done is the normal case: only Draft / Pending / Reversed get a chip.
-    final Widget? chip = reversed
+    final Widget? chip = tx.syncState != null
+        ? SyncChip(tx.syncState!)
+        : reversed
         ? TonalChip(
             label: l10n.txReversed,
             icon: Icons.undo,

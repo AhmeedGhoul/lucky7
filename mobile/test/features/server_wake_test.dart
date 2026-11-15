@@ -1,8 +1,10 @@
 // V28: wait for the sleeping online server before using the session.
 import 'dart:async';
 
+import 'package:finbardo/core/api/providers.dart';
 import 'package:finbardo/core/api/server_wake.dart';
 import 'package:finbardo/core/config/server_address.dart';
+import 'package:finbardo/features/auth/data/token_store.dart';
 import 'package:finbardo/features/auth/domain/session.dart';
 import 'package:finbardo/features/auth/presentation/session_controller.dart';
 import 'package:finbardo/features/auth/presentation/splash_screen.dart';
@@ -14,11 +16,20 @@ import '../helpers.dart';
 
 /// Counts restore() calls instead of reading tokens.
 class CountingSession extends SessionController {
+  CountingSession({this.opensAtOnce = true});
+
+  /// What restore() answers while waiting is allowed: false = nothing saved to open with.
+  final bool opensAtOnce;
   int restores = 0;
+  final waits = <bool>[];
   @override
   SessionState build() => const SessionUnknown();
   @override
-  Future<void> restore() async => restores++;
+  Future<bool> restore({bool waitForServer = true}) async {
+    restores++;
+    waits.add(waitForServer);
+    return !waitForServer || opensAtOnce;
+  }
 }
 
 final base = Uri.parse('https://lucky7.example.com');
@@ -92,12 +103,15 @@ void main() {
         pause: Duration.zero,
         messageDelay: Duration.zero,
       ),
+      Tokens? stored,
+      bool opensAtOnce = true,
     }) async {
-      session = CountingSession();
+      session = CountingSession(opensAtOnce: opensAtOnce);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             sessionProvider.overrideWith(() => session),
+            tokenStoreProvider.overrideWithValue(MemoryTokenStore(stored)),
             defaultServerAddressProvider.overrideWithValue(base),
             serverAddressStoreProvider.overrideWithValue(
               MemoryServerAddressStore(),
@@ -160,6 +174,53 @@ void main() {
       await tester.tap(find.byKey(const Key('splash.continue')));
       await tester.pump();
       expect(session.restores, 1);
+    });
+
+    group('V29 signed in on this phone', () {
+      const tokens = Tokens(accessToken: 'a', refreshToken: 'r');
+
+      testWidgets(
+        'opens at once from the saved copy: no server check, no wait',
+        (tester) async {
+          var checks = 0;
+          await pump(
+            tester,
+            stored: tokens,
+            check: (_) async {
+              checks++;
+              return false;
+            },
+          );
+          await tester.pump();
+          await tester.pump();
+          expect(session.restores, 1);
+          expect(checks, 0);
+          expect(find.text('Waking up the server…'), findsNothing);
+          expect(find.text("Can't reach the server"), findsNothing);
+        },
+      );
+
+      testWidgets(
+        'nothing saved yet and no answer: waits for the server, then tries again',
+        (tester) async {
+          final answer = Completer<bool>();
+          await pump(
+            tester,
+            stored: tokens,
+            opensAtOnce: false,
+            check: (_) => answer.future,
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 1));
+          expect(find.text('Waking up the server…'), findsOneWidget);
+          expect(session.waits, [true]);
+
+          answer.complete(true);
+          await tester.pump();
+          await tester.pump();
+          expect(session.waits, [true, false]);
+        },
+      );
     });
   });
 }

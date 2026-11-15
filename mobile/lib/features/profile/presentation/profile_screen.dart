@@ -11,13 +11,15 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_list_tile.dart';
 import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/feedback.dart';
+import '../../../core/offline/outbox_controller.dart';
 import '../../auth/data/device_lock.dart';
 import '../../auth/domain/user.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../operations/presentation/operations_providers.dart';
 import '../../operations/presentation/operations_widgets.dart';
 
-const appVersion = '0.1.0';
+/// Keep equal to `version:` in pubspec.yaml (without the build number).
+const appVersion = '1.1.0';
 
 String roleLabel(AppLocalizations l10n, Role role) => switch (role) {
   Role.vpFinance => l10n.roleVpFinance,
@@ -109,6 +111,7 @@ class ProfileScreen extends ConsumerWidget {
               onTap: () => context.push(Routes.export),
             ),
             if (isVp) const _SyncTile(),
+            const _OutboxTile(),
             const _QuickUnlockTile(),
             const SizedBox(height: Space.lg),
             AppButton.secondary(
@@ -116,10 +119,16 @@ class ProfileScreen extends ConsumerWidget {
               icon: Icons.logout,
               expand: true,
               onPressed: () async {
+                // V29: say so when changes on this phone would be lost.
+                final unsent = ref.read(outboxProvider).entries.length;
                 final ok = await showConfirmSheet(
                   context,
-                  title: l10n.signOutConfirmTitle,
-                  message: l10n.signOutConfirmBody,
+                  title: unsent > 0
+                      ? l10n.signOutPendingTitle
+                      : l10n.signOutConfirmTitle,
+                  message: unsent > 0
+                      ? l10n.signOutPendingBody(unsent)
+                      : l10n.signOutConfirmBody,
                   confirmLabel: l10n.signOut,
                   destructive: true,
                 );
@@ -201,6 +210,28 @@ class _QuickUnlockTileState extends ConsumerState<_QuickUnlockTile> {
       semanticLabel: l10n.quickUnlockTitle,
       trailing: Switch(value: _enabled, onChanged: _busy ? null : _toggle),
       onTap: _busy ? null : () => _toggle(!_enabled),
+    );
+  }
+}
+
+/// V29: the changes kept on this phone (shown only when there are some).
+class _OutboxTile extends ConsumerWidget {
+  const _OutboxTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final outbox = ref.watch(outboxProvider);
+    if (outbox.isEmpty) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    return AppListTile(
+      key: const Key('profile-outbox'),
+      title: l10n.syncScreenTitle,
+      subtitle: outbox.needAttention > 0
+          ? l10n.syncBarAttention(outbox.needAttention)
+          : l10n.syncBarWaiting(outbox.waiting),
+      leading: const Icon(Icons.cloud_upload_outlined),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push(Routes.outbox),
     );
   }
 }

@@ -30,6 +30,7 @@ void refreshAllWith(Invalidate invalidate) {
   invalidate(approvalsProvider);
   invalidate(ncYearProvider);
   invalidate(ncMonthProvider);
+  invalidate(todosServerProvider);
   invalidate(todosProvider);
   invalidate(notificationsProvider);
   invalidate(statisticsProvider);

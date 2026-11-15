@@ -202,6 +202,198 @@ abstract class AppLocalizations {
   /// **'Your session has expired. Please sign in again.'**
   String get sessionExpired;
 
+  /// No description provided for @syncSavedOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. It will be sent when the server answers.'**
+  String get syncSavedOnPhone;
+
+  /// No description provided for @syncTxWaitingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on the server yet: it is not counted in any total or balance until the server accepts it.'**
+  String get syncTxWaitingBody;
+
+  /// No description provided for @syncTxReviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This change is kept on this phone until you decide what to do with it.'**
+  String get syncTxReviewBody;
+
+  /// No description provided for @syncNotCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change waiting to sync is} other{{count} changes waiting to sync are}} not counted here yet.'**
+  String syncNotCounted(int count);
+
+  /// No description provided for @syncWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to sync'**
+  String get syncWaiting;
+
+  /// No description provided for @syncRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved'**
+  String get syncRefused;
+
+  /// No description provided for @syncConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed elsewhere'**
+  String get syncConflict;
+
+  /// No description provided for @syncBarWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change waiting to sync} other{{count} changes waiting to sync}}'**
+  String syncBarWaiting(int count);
+
+  /// No description provided for @syncBarAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change needs your attention} other{{count} changes need your attention}}'**
+  String syncBarAttention(int count);
+
+  /// No description provided for @syncBarOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get syncBarOpen;
+
+  /// No description provided for @syncScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes on this phone'**
+  String get syncScreenTitle;
+
+  /// No description provided for @syncScreenEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is saved on the server.'**
+  String get syncScreenEmpty;
+
+  /// No description provided for @syncScreenIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'These changes are kept on this phone and sent in order as soon as the server answers.'**
+  String get syncScreenIntro;
+
+  /// No description provided for @syncSendNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Send now'**
+  String get syncSendNow;
+
+  /// No description provided for @syncRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again'**
+  String get syncRetry;
+
+  /// No description provided for @syncDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get syncDiscard;
+
+  /// No description provided for @syncDiscardConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this change?'**
+  String get syncDiscardConfirmTitle;
+
+  /// No description provided for @syncDiscardConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is deleted from this phone and never sent. This can\'t be undone.'**
+  String get syncDiscardConfirmBody;
+
+  /// No description provided for @syncKeepServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep their version'**
+  String get syncKeepServer;
+
+  /// No description provided for @syncApplyMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply mine again'**
+  String get syncApplyMine;
+
+  /// No description provided for @syncConflictBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone changed this record on the server after you opened it. Their version is kept until you choose.'**
+  String get syncConflictBody;
+
+  /// No description provided for @syncRefusedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The server didn\'t accept it: {reason}'**
+  String syncRefusedBody(String reason);
+
+  /// No description provided for @syncRefusedNoReason.
+  ///
+  /// In en, this message translates to:
+  /// **'The server didn\'t accept it.'**
+  String get syncRefusedNoReason;
+
+  /// No description provided for @syncSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {time}'**
+  String syncSaved(String time);
+
+  /// No description provided for @signOutPendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes not sent yet'**
+  String get signOutPendingTitle;
+
+  /// No description provided for @signOutPendingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change on this phone has} other{{count} changes on this phone have}} not reached the server yet. Signing out deletes {count, plural, =1{it} other{them}}.'**
+  String signOutPendingBody(int count);
+
+  /// No description provided for @netOfflineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get netOfflineTitle;
+
+  /// No description provided for @netWakingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server is waking up'**
+  String get netWakingTitle;
+
+  /// No description provided for @netSavedData.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing data saved on this phone.'**
+  String get netSavedData;
+
+  /// No description provided for @netSavedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {time}.'**
+  String netSavedAt(String time);
+
+  /// No description provided for @netBackOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Back online. Data is up to date.'**
+  String get netBackOnline;
+
+  /// No description provided for @netRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get netRetry;
+
   /// No description provided for @splashWakingTitle.
   ///
   /// In en, this message translates to:

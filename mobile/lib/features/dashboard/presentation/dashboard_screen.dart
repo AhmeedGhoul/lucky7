@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/offline/sync_ui.dart';
+import '../../transactions/data/transaction_actions.dart';
+import '../../treasury/data/treasury_actions.dart';
 import '../../../core/config/features.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/breakpoints.dart';
@@ -85,6 +88,11 @@ class DashboardScreen extends ConsumerWidget {
             children: [
               const _Greeting(),
               const SizedBox(height: Space.md),
+              // V29: Home's numbers are the server's: waiting changes aren't in them yet.
+              const NotCountedNote(
+                entities: {movementEntity, transactionEntity},
+                padding: EdgeInsets.only(bottom: Space.md),
+              ),
               ...async.when(
                 loading: () => [
                   const SkeletonCard(lines: 3),

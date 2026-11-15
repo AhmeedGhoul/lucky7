@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/offline/sync_ui.dart';
+import '../../transactions/data/transaction_actions.dart';
+import '../data/treasury_actions.dart';
 import '../../auth/presentation/session_controller.dart';
 
 import '../../../core/config/features.dart';
@@ -91,6 +94,11 @@ class _Body extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.all(context.gutter),
       children: [
+        // V29: balances are the server's: waiting operations and transactions aren't in them.
+        const NotCountedNote(
+          entities: {movementEntity, transactionEntity},
+          padding: EdgeInsets.only(bottom: Space.md),
+        ),
         if (_empty) ...[
           NoticeBanner(
             key: const Key('treasury-empty'),

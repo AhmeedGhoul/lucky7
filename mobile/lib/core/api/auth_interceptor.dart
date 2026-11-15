@@ -32,7 +32,9 @@ class AuthInterceptor extends Interceptor {
   static const _sentTokenKey = 'auth.sentToken';
   static const _noAuthPaths = {'/auth/login', '/auth/refresh'};
 
-  Completer<String?>? _refreshing;
+  /// The running refresh: a new access token, null when the session is over, or the
+  /// [DioException] when the server couldn't be reached (V29: offline never signs out).
+  Completer<Object?>? _refreshing;
 
   @override
   Future<void> onRequest(
@@ -66,10 +68,13 @@ class AuthInterceptor extends Interceptor {
     // storage), may already have renewed the tokens: read the storage again, never only the
     // memory copy. Renewing with a retired refresh token would make the server end the session.
     final current = (await tokens.read())?.accessToken;
-    final String? fresh = current != null && current != req.extra[_sentTokenKey]
+    final Object? outcome =
+        current != null && current != req.extra[_sentTokenKey]
         ? current
         : await _refreshOnce();
-    if (fresh == null) return handler.next(err);
+    if (outcome is DioException) return handler.next(outcome);
+    if (outcome is! String) return handler.next(err);
+    final fresh = outcome;
 
     try {
       req.extra[_retriedKey] = true;
@@ -80,13 +85,15 @@ class AuthInterceptor extends Interceptor {
     }
   }
 
-  /// Single-flight refresh. Returns the new access token, or null if the session is over.
-  Future<String?> _refreshOnce() {
+  /// Single-flight refresh. Returns the new access token, null if the session is over, or the
+  /// network error when the server couldn't be reached: then the tokens are kept (V29), so a
+  /// phone that is offline or waiting for the sleeping server is never signed out.
+  Future<Object?> _refreshOnce() {
     final running = _refreshing;
     if (running != null) return running.future;
-    final completer = _refreshing = Completer<String?>();
+    final completer = _refreshing = Completer<Object?>();
     unawaited(() async {
-      String? result;
+      Object? result;
       try {
         // The newest refresh token is the one in storage (see onError).
         final refresh = (await tokens.read())?.refreshToken;
@@ -103,6 +110,9 @@ class AuthInterceptor extends Interceptor {
           await tokens.write(next);
           result = next.accessToken;
         }
+      } on DioException catch (e) {
+        // Only an answer from the server ends the session; no answer keeps it.
+        result = e.response == null ? e : null;
       } catch (_) {
         result = null;
       }

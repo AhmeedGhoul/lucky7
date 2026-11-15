@@ -18,7 +18,9 @@ extension TxVisuals on Transaction {
       isRefund ? c.warning : (type == TxType.income ? c.income : c.expense);
 
   /// Done: the only status with a financial effect.
-  bool get isPosted => status == RecordStatus.done;
+  /// Done and accepted by the server: a Done record still waiting on the phone has not posted
+  /// anything yet (V29), so it is drawn like a draft.
+  bool get isPosted => status == RecordStatus.done && syncState == null;
 
   /// The type color when Done, secondary text otherwise (Draft, Pending, reversed).
   Color typeColorIfPosted(AppColors c) =>

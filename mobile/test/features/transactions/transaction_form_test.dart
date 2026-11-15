@@ -36,7 +36,7 @@ Future<FakeTransactionsApi> pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        transactionsApiProvider.overrideWithValue(api),
+        ...transactionOverrides(api),
         currentUserProvider.overrideWithValue(user),
         isVpProvider.overrideWithValue(user.isVp),
         clockProvider.overrideWithValue(() => DateTime(2026, 11, 5, 10)),

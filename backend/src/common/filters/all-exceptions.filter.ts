@@ -25,6 +25,8 @@ export interface ErrorResponse {
   error: string;
   message: string;
   details?: string[];
+  /** Machine-readable reason when the client must react to it (e.g. STALE_VERSION, V29). */
+  code?: string;
   path: string;
   timestamp: string;
 }
@@ -76,7 +78,16 @@ export class AllExceptionsFilter implements ExceptionFilter {
             timestamp,
           };
         }
-        return { statusCode, error, message: String(msg), path, timestamp };
+        const code =
+          'code' in res && typeof res.code === 'string' ? res.code : undefined;
+        return {
+          statusCode,
+          error,
+          message: String(msg),
+          ...(code ? { code } : {}),
+          path,
+          timestamp,
+        };
       }
       const message = typeof res === 'string' ? res : exception.message;
       return { statusCode, error, message, path, timestamp };

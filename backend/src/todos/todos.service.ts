@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { assertVersion, StaleVersionException } from '../common/stale-version';
 import {
   AccountClassification,
   Prisma,
@@ -169,9 +170,16 @@ export class TodosService {
     return this.get(created.id);
   }
 
-  async update(id: string, dto: UpdateTodoDto, actor: Actor) {
+  /** [expectedVersion]: the `updatedAt` the edit was based on (V29 `If-Match`); refused if it moved on. */
+  async update(
+    id: string,
+    dto: UpdateTodoDto,
+    actor: Actor,
+    expectedVersion?: Date,
+  ) {
     const before = await this.prisma.todoItem.findUnique({ where: { id } });
     if (!before) throw new NotFoundException('To-Do item not found');
+    assertVersion(before.updatedAt, expectedVersion, 'To-Do item');
     const responsibleUserId =
       dto.responsibleUserId === undefined
         ? undefined
@@ -209,7 +217,17 @@ export class TodosService {
       throw new BadRequestException('Nothing to update');
 
     await this.prisma.$transaction(async (tx) => {
-      const after = await tx.todoItem.update({ where: { id }, data });
+      if (expectedVersion) {
+        // V29: lose the race to an edit saved since `before` was read.
+        const { count } = await tx.todoItem.updateMany({
+          where: { id, updatedAt: before.updatedAt },
+          data,
+        });
+        if (count === 0) throw new StaleVersionException('To-Do item');
+      }
+      const after = expectedVersion
+        ? await tx.todoItem.findUniqueOrThrow({ where: { id } })
+        : await tx.todoItem.update({ where: { id }, data });
       await this.audit.record(
         {
           actorUserId: actor.user.id,

@@ -1,8 +1,13 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/providers.dart';
+import '../../../core/offline/outbox.dart';
+import '../../../core/offline/outbox_controller.dart';
+import '../../../core/offline/outbox_files.dart';
+import '../../auth/presentation/session_controller.dart';
 import '../domain/attachment.dart';
 
 /// Receipts / proof on the backend (R3). Tests replace it with a fake.
@@ -66,7 +71,51 @@ final attachmentsApiProvider = Provider<AttachmentsApi>(
 );
 
 /// The files of one record. Invalidate after an upload or delete.
+/// V29: a record only on this phone has no files on the server yet.
 final attachmentsProvider = FutureProvider.autoDispose
     .family<List<Attachment>, AttachmentParent>(
-      (ref, parent) => ref.watch(attachmentsApiProvider).list(parent),
+      (ref, parent) async => isLocalId(parent.id)
+          ? const <Attachment>[]
+          : ref.watch(attachmentsApiProvider).list(parent),
     );
+
+const receiptEntity = 'attachment';
+
+/// V29: a receipt that can't be sent now (offline, the free server waking up, or a record that
+/// is only on this phone) is kept on the phone and sent by the outbox, after its record.
+class ReceiptActions {
+  ReceiptActions(this._ref);
+  final Ref _ref;
+
+  Future<SubmitResult> queue(
+    AttachmentParent parent,
+    PickedReceipt file,
+  ) async {
+    final id = const Uuid().v4();
+    final path = await _ref
+        .read(outboxFilesProvider)
+        .save(id, file.bytes, file.name);
+    return _ref
+        .read(outboxProvider.notifier)
+        .submit(
+          OutboxEntry.create(
+            id: id,
+            userId: _ref.read(currentUserProvider)!.id,
+            method: 'POST',
+            path: parent.path,
+            entity: receiptEntity,
+            entityId: parent.id,
+            body: {
+              outboxFileKey: {
+                'path': path,
+                'name': file.name,
+                'mime': file.type?.mime,
+              },
+            },
+            label: 'Receipt: ${file.name}',
+          ),
+        );
+  }
+}
+
+final receiptActionsProvider = Provider<ReceiptActions>(ReceiptActions.new);
