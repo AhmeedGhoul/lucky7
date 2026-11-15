@@ -383,6 +383,41 @@ Replaces the start-up wait of V28: the app never waits for the server to show da
 - Secrets are in Google Secret Manager, never in the image; `.gcloudignore` keeps `.env` files on the Mac.
 - The hourly GIS sync is off on Cloud Run while Render runs, so two servers never sync the same data at once.
 
+### V33. Deleting transactions (decided 2026-11-15)
+- **Draft / Pending** (nothing posted): both finance roles may delete, after a confirmation. **Done or reversed:
+  VP Finance only, with a reason.** Viewers never.
+- Deleting a Done transaction keeps the books right: it is **reversed first** (a balanced reversal entry), so balances
+  and the P&L are exactly as if it never existed; then the record is removed from every list. The journal keeps both
+  entries (posted rows are never erased, so the ledger rule still holds) and the audit log keeps a copy of the deleted
+  record, who deleted it and why.
+- Refused while money depends on it: a reimbursement of that expense, a treasury movement linked to it, or a
+  correction. Its waiting approval requests are cancelled. Its receipts are removed (rows and files) — this answers Q10
+  for this one case only: a receipt of a Done record disappears only when VP Finance deletes the record.
+- Offline it goes through the outbox like any change; a record that never reached the server is simply forgotten.
+- **VP Finance has full access** to every transaction, whoever made it: edit any field (dates included) and set any
+  status on Draft / Pending ones, mark Done, reverse, delete, and **correct a Done one**. A correction keeps the
+  accounting rule: in one database transaction the Done record is reversed (with the reason) and the corrected record
+  is posted, linked to it (`correctsEventId`); balances and the P&L show only the corrected figures, the journal and
+  audit log keep both. Finance Managers keep their V17 limits.
+- **VP Finance acting directly settles a manager's waiting request** on that record: marking it Done answers a
+  "Mark Done" request (approved by them); another status change, a reversal, a correction or a delete cancels it. The
+  VP's buttons are never hidden by a waiting request (a manager's are).
+- **An approval the server can't apply** (it is applied as the manager would, money checks included — e.g. a bank with
+  no money yet because no opening balance is set) stays waiting, and the app says why in a "Not applied" sheet.
+
+### V34. One-off clean-up of the online database (decided 2026-11-15)
+- Before real use, everything that varies is removed and the set-up kept, by `src/maintenance/clean-variable-data.ts`
+  (dry run by default; `--yes` to delete, in one database transaction).
+- **Kept:** users (their link to a person is cleared) and their sessions, Chart of Accounts, semesters, budgets and
+  budget lines, exchange fee rates, the migration history.
+- **Removed:** transactions, treasury movements (including opening balances: set them again), reconciliations,
+  reimbursements, the journal, receipts (rows and files), exchange participants / collections / payments and the sync
+  history and watermark (the next GIS sync starts from the beginning), National Committee payables and payments,
+  To-Dos, approvals, conflicts, retry keys, budget change history, the audit log, and every person (LC members and
+  others).
+- The ledger, audit and exchange protection triggers are lifted only inside that transaction and restored before it
+  commits. A backup is taken first (a Neon branch).
+
 ## Assumed, to confirm
 
 We build on these now so work is not blocked. Each one is configurable: if AIESEC answers

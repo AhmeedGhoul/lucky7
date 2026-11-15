@@ -20,7 +20,7 @@ import '../../operations/presentation/operations_providers.dart';
 import '../../operations/presentation/operations_widgets.dart';
 
 /// Keep equal to `version:` in pubspec.yaml (without the build number).
-const appVersion = '1.2.1';
+const appVersion = '1.2.2';
 
 String roleLabel(AppLocalizations l10n, Role role) => switch (role) {
   Role.vpFinance => l10n.roleVpFinance,
@@ -40,7 +40,17 @@ class ProfileScreen extends ConsumerWidget {
     final isVp = ref.watch(isVpProvider);
 
     return Scaffold(
-      appBar: AppBar(title: AppBarTitle(l10n.profileTitle)),
+      appBar: AppBar(
+        // Opened from a notification (e.g. Approvals → back), Profile is the first page: it
+        // still has a way back, to Home.
+        leading: Navigator.of(context).canPop()
+            ? null
+            : BackButton(
+                key: const Key('profile-back-home'),
+                onPressed: () => context.go(Routes.dashboard),
+              ),
+        title: AppBarTitle(l10n.profileTitle),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(Space.md),

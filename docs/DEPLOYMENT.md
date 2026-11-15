@@ -278,7 +278,7 @@ running during the test: both use the **same Neon database**.
 | Image | `Dockerfile.cloudrun` (production libraries only, compile cache, no start-up tasks) |
 | Settings | plain ones on the service; secrets in **Secret Manager** (`lucky7-database-url`, `lucky7-jwt-access-secret`, `lucky7-s3-access-key`, `lucky7-s3-secret-key`, `lucky7-expa-api-token`, `lucky7-first-vp-password`) |
 | Size | 1 CPU, 512 MB, 0–2 instances (sleeps when unused), startup CPU boost |
-| GIS sync | **off** here (`EXCHANGE_SYNC_ENABLED=false`) while Render runs, so the two never sync at the same moment |
+| GIS sync | **on** here (the apps use Cloud Run). Turn it **off on Render** (Render → Environment → `EXCHANGE_SYNC_ENABLED=false`), so the two never sync at the same moment. While Cloud Run sleeps the hourly sync does not run; "Load month" and "Sync now" always work |
 | Cost guard | budget alert at $5 in Billing → Budgets & alerts |
 
 **Migrations:** this service never migrates (`STARTUP_TASKS` is not used by its image). Push to `main` as usual:

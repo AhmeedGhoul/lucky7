@@ -340,6 +340,96 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 change made on this phone could not be saved as it was} other{{count} changes made on this phone could not be saved as they were}}. Open the app to review.'**
   String bgAttentionBody(int count);
 
+  /// No description provided for @txDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get txDelete;
+
+  /// No description provided for @txDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this transaction?'**
+  String get txDeleteTitle;
+
+  /// No description provided for @txDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is removed for good. Nothing was posted, so no total changes. This can\'t be undone.'**
+  String get txDeleteBody;
+
+  /// No description provided for @txDeleteDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this Done transaction?'**
+  String get txDeleteDoneTitle;
+
+  /// No description provided for @txDeleteDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is reversed first, so balances and the P&L go back exactly as before, then removed from every list. The journal keeps both entries and the audit log keeps a copy. This can\'t be undone.'**
+  String get txDeleteDoneBody;
+
+  /// No description provided for @txDeleteReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why delete it?'**
+  String get txDeleteReason;
+
+  /// No description provided for @txDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction deleted'**
+  String get txDeleted;
+
+  /// No description provided for @txCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct'**
+  String get txCorrect;
+
+  /// No description provided for @txCorrectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct transaction'**
+  String get txCorrectTitle;
+
+  /// No description provided for @txCorrectReasonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why correct it?'**
+  String get txCorrectReasonTitle;
+
+  /// No description provided for @txCorrectReasonBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The current version is reversed and the corrected one is posted, in one step. Balances and the P&L show only the corrected figures; the history keeps both.'**
+  String get txCorrectReasonBody;
+
+  /// No description provided for @txCorrected.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction corrected'**
+  String get txCorrected;
+
+  /// No description provided for @apprNotAppliedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not applied'**
+  String get apprNotAppliedTitle;
+
+  /// No description provided for @apprNotAppliedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason} The request is still waiting: fix the cause (for example set the opening balances in Treasury), then approve again, or reject it.'**
+  String apprNotAppliedBody(String reason);
+
+  /// No description provided for @apprOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get apprOk;
+
   /// No description provided for @syncSavedOnPhone.
   ///
   /// In en, this message translates to:

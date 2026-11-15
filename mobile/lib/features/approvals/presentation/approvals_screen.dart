@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/widgets/error_text.dart';
+import '../../../core/api/app_exception.dart';
 import '../../../core/offline/outbox_controller.dart' show SubmitResult;
 import '../../../core/offline/sync_ui.dart';
 import '../../../core/l10n/l10n.dart';
@@ -123,6 +125,23 @@ class ApprovalCard extends ConsumerWidget {
       final result = await call();
       refreshAll(ref);
       if (context.mounted) showSubmitResult(context, result, done);
+    } on AppException catch (e) {
+      refreshAll(ref);
+      if (!context.mounted) return;
+      // V33: the server applies the request as the manager would, money checks included; when it
+      // can't (e.g. no money in that bank yet) the request stays waiting: say why, clearly.
+      if (e.kind == AppErrorKind.validation ||
+          e.kind == AppErrorKind.conflict) {
+        final l10n = context.l10n;
+        await showConfirmSheet(
+          context,
+          title: l10n.apprNotAppliedTitle,
+          message: l10n.apprNotAppliedBody(appExceptionMessage(l10n, e)),
+          confirmLabel: l10n.apprOk,
+        );
+      } else {
+        AppSnackbar.error(context, e);
+      }
     } catch (e) {
       if (context.mounted) AppSnackbar.error(context, e);
     }

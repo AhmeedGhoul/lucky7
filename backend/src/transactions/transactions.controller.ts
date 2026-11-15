@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
   HttpCode,
@@ -12,13 +13,17 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { Role } from '@prisma/client';
 import { AuditedInService } from '../audit/audit.decorator';
+import { Roles } from '../auth/decorators/roles.decorator';
 import { parseIfMatch } from '../common/stale-version';
 import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ListTransactionsQueryDto } from './dto/list-transactions.dto';
 import {
+  CorrectTransactionDto,
   CreateTransactionDto,
+  DeleteTransactionDto,
   ReverseTransactionDto,
   UpdateTransactionDto,
 } from './dto/transaction.dto';
@@ -66,6 +71,30 @@ export class TransactionsController {
       { user, ip },
       parseIfMatch(ifMatch),
     );
+  }
+
+  /** V33: Draft / Pending: both finance roles; Done or reversed: VP Finance, with a reason. */
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DeleteTransactionDto,
+    @CurrentUser() user: AuthUser,
+    @Ip() ip: string,
+  ) {
+    return this.transactions.delete(id, dto?.reason, { user, ip });
+  }
+
+  /** V33: VP Finance corrects a Done transaction (reversed and re-posted in one step). */
+  @Post(':id/correct')
+  @Roles(Role.VP_FINANCE)
+  correct(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CorrectTransactionDto,
+    @CurrentUser() user: AuthUser,
+    @Ip() ip: string,
+  ) {
+    return this.transactions.correct(id, dto, { user, ip });
   }
 
   @Post(':id/reverse')

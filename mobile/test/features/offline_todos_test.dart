@@ -228,4 +228,12 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'Profile opened as the first page (e.g. from a notification) still has a way back',
+    (t) async {
+      await pump(t, const ProfileScreen());
+      expect(find.byKey(const Key('profile-back-home')), findsOneWidget);
+    },
+  );
 }

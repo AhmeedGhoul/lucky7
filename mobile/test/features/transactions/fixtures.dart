@@ -203,6 +203,9 @@ class FakeTransactionsApi extends TransactionsApi {
   @override
   Future<Transaction> get(String id) async => byId[id]!;
 
+  /// V33: corrections sent (body with the reason), by the corrected record's id.
+  final corrections = <String, Map<String, dynamic>>{};
+
   /// Reversal reasons sent, by record id.
   final reversals = <String, String>{};
 
@@ -229,6 +232,13 @@ class FakeTransactionsApi extends TransactionsApi {
     }
     if (e.method == 'PATCH') {
       return (await update(parts[2], e.body!)).toPreviewJson();
+    }
+    if (e.method == 'POST' && e.path.endsWith('/correct')) {
+      corrections[parts[2]] = Map.of(e.body!);
+      return {
+        ...tx(id: 'corrected-1', status: 'DONE').toPreviewJson(),
+        'amount': e.body!['amount'],
+      };
     }
     if (e.method == 'POST' && e.path.endsWith('/reverse')) {
       reversals[parts[2]] = e.body!['reason'] as String;

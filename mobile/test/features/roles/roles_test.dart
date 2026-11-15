@@ -193,6 +193,29 @@ void main() {
       },
     );
 
+    testWidgets(
+      'V33: an approval the server cannot apply says why; the request stays waiting',
+      (t) async {
+        final api = FakeApprovalsApi()
+          ..approveRefusal =
+              'Not enough money in Bank Account 1: the book shows 0.000 TND';
+        await pumpAs(t, const ApprovalsScreen(), vp, more: api.overrides());
+        await t.ensureVisible(find.byKey(const Key('approve-ap-1')));
+        await t.tap(find.byKey(const Key('approve-ap-1')));
+        await t.pump(const Duration(milliseconds: 500));
+        expect(find.text('Not applied'), findsOneWidget);
+        expect(
+          find.textContaining('Not enough money in Bank Account 1'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('The request is still waiting'),
+          findsOneWidget,
+        );
+        expect(api.approved, isEmpty);
+      },
+    );
+
     testWidgets('VP Finance rejects with a note', (t) async {
       final api = await pumpApprovals(t, vp);
       await t.ensureVisible(find.byKey(const Key('reject-ap-1')));

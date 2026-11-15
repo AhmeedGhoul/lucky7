@@ -504,6 +504,8 @@ void main() {
     'detail Done': const TransactionDetailScreen(id: 'done'),
     'detail Reversed': const TransactionDetailScreen(id: 'rev'),
     'transaction form': const TransactionForm(),
+    // V33: VP Finance corrects a Done transaction.
+    'correct transaction (VP Finance)': const TransactionFormScreen(id: 'done'),
     'image viewer': ImageViewerScreen(attachment: matrixAttachment('m1')),
     'People': const PeopleScreen(),
     'person profile (open balances)': const PersonProfileScreen(id: 'p-hamza'),
@@ -914,6 +916,15 @@ void main() {
     'reverse sheet': (
       const TransactionDetailScreen(id: 'done'),
       tap('tx-reverse'),
+    ),
+    // V33: delete (VP Finance: a Done one needs a reason).
+    'delete confirm (Draft)': (
+      const TransactionDetailScreen(id: 'draft'),
+      tap('tx-delete'),
+    ),
+    'delete sheet (Done, VP Finance)': (
+      const TransactionDetailScreen(id: 'done'),
+      tap('tx-delete'),
     ),
     'Mark as Done confirm': (
       const TransactionDetailScreen(id: 'pend'),

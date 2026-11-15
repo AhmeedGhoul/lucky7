@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../treasury/presentation/reason_sheet.dart';
 import '../../../core/offline/outbox.dart';
 import '../../../core/offline/outbox_controller.dart';
 import '../../../core/offline/sync_ui.dart';
@@ -140,6 +141,50 @@ Future<void> _reverse(
   }
 }
 
+/// V33: Draft / Pending: both finance roles, after a confirmation. Done or reversed: VP Finance,
+/// with a reason (the server reverses a Done one first, so the books are as before).
+Future<void> _delete(
+  BuildContext context,
+  WidgetRef ref,
+  Transaction tx,
+) async {
+  final l10n = context.l10n;
+  final posted = tx.status == RecordStatus.done || tx.isReversed;
+  String? reason;
+  if (posted) {
+    reason = await showReasonSheet(
+      context,
+      title: l10n.txDeleteDoneTitle,
+      body: l10n.txDeleteDoneBody,
+      label: l10n.txDeleteReason,
+      confirm: l10n.txDelete,
+      destructive: true,
+    );
+    if (reason == null) return;
+  } else {
+    final ok = await showConfirmSheet(
+      context,
+      title: l10n.txDeleteTitle,
+      message: l10n.txDeleteBody,
+      confirmLabel: l10n.txDelete,
+      destructive: true,
+    );
+    if (!ok) return;
+  }
+  if (!context.mounted) return;
+  try {
+    final result = await ref
+        .read(transactionActionsProvider)
+        .delete(tx, reason: reason);
+    if (!context.mounted) return;
+    refreshTransactions(ref, tx.id);
+    showSubmitResult(context, result, l10n.txDeleted);
+    if (context.canPop()) context.pop();
+  } catch (e) {
+    if (context.mounted) AppSnackbar.error(context, e);
+  }
+}
+
 /// Draft / Pending: Edit + Mark as Done. Done: Reverse. Reversed: nothing.
 /// Both roles may do all three (the backend enforces it; see transactions.controller.ts).
 class _ActionBar extends ConsumerWidget {
@@ -149,7 +194,10 @@ class _ActionBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Viewers change nothing; while a request waits for VP Finance, it can't be asked again.
-    if (!ref.watch(canEditProvider) || tx.approvals.isNotEmpty) {
+    // V33: VP Finance keeps every action, even while a manager's request waits (acting directly
+    // settles that request on the server).
+    final isVp = ref.watch(isVpProvider);
+    if (!ref.watch(canEditProvider) || (tx.approvals.isNotEmpty && !isVp)) {
       return const SizedBox.shrink();
     }
     final l10n = context.l10n;
@@ -188,6 +236,14 @@ class _ActionBar extends ConsumerWidget {
           onPressed: missing.isEmpty ? () => _markDone(context, ref, tx) : null,
         ),
       ],
+      // V33: VP Finance changes a Done record the accounting way (reverse + re-post).
+      if (tx.status == RecordStatus.done && tx.syncState == null && isVp)
+        AppButton.secondary(
+          key: const Key('tx-correct'),
+          label: l10n.txCorrect,
+          icon: icons ? Icons.edit_note : null,
+          onPressed: () => context.push(Routes.transactionEdit(tx.id)),
+        ),
       // Only a record the server has posted can be reversed.
       if (tx.status == RecordStatus.done && tx.syncState == null)
         AppButton.destructive(
@@ -197,6 +253,18 @@ class _ActionBar extends ConsumerWidget {
           onPressed: () => _reverse(context, ref, tx),
         ),
     ];
+    // V33: delete. Draft / Pending: both finance roles; Done or reversed: VP Finance only.
+    final posted = tx.status == RecordStatus.done || tx.isReversed;
+    if (tx.syncState == null && (!posted || isVp)) {
+      actions.add(
+        AppButton.text(
+          key: const Key('tx-delete'),
+          label: l10n.txDelete,
+          icon: icons ? Icons.delete_outline : null,
+          onPressed: () => _delete(context, ref, tx),
+        ),
+      );
+    }
     if (actions.isEmpty) return const SizedBox.shrink();
     return StickyActionBar(
       header: missing.isEmpty

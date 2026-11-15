@@ -66,8 +66,23 @@ class FakeApprovalsApi extends ApprovalsApi {
   final rejected = <(String, String)>[];
   final cancelled = <String>[];
 
+  /// V33: when set, approving is refused with this message (400), like a bank with no money.
+  String? approveRefusal;
+
   /// V29: the outbox's sender for approval decisions.
   Future<Map<String, dynamic>?> send(OutboxEntry e) async {
+    final refusal = approveRefusal;
+    if (refusal != null && e.path.endsWith('/approve')) {
+      throw DioException(
+        requestOptions: RequestOptions(path: e.path),
+        type: DioExceptionType.badResponse,
+        response: Response(
+          requestOptions: RequestOptions(path: e.path),
+          statusCode: 400,
+          data: {'statusCode': 400, 'message': refusal},
+        ),
+      );
+    }
     final parts = e.path.split('/'); // /approvals/:id/:action
     switch (parts[3]) {
       case 'approve':

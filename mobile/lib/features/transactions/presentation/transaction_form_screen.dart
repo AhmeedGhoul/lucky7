@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../treasury/presentation/reason_sheet.dart';
 import '../../../core/offline/outbox_controller.dart';
 import '../../auth/domain/user.dart';
 import '../data/transaction_actions.dart';
@@ -62,6 +63,11 @@ class TransactionFormScreen extends ConsumerWidget {
       ),
       data: (tx) => tx.isEditable
           ? TransactionForm(initial: tx)
+          // V33: VP Finance corrects a Done transaction (reversed and re-posted in one step).
+          : tx.status == RecordStatus.done &&
+                tx.syncState == null &&
+                ref.watch(isVpProvider)
+          ? TransactionForm(initial: tx, correction: true)
           : Scaffold(
               appBar: AppBar(title: Text(l10n.txEdit)),
               body: EmptyState(
@@ -75,8 +81,17 @@ class TransactionFormScreen extends ConsumerWidget {
 }
 
 class TransactionForm extends ConsumerStatefulWidget {
-  const TransactionForm({super.key, this.initial, this.person});
+  const TransactionForm({
+    super.key,
+    this.initial,
+    this.person,
+    this.correction = false,
+  });
   final Transaction? initial;
+
+  /// V33: VP Finance corrects the Done [initial]: every field editable, the status stays Done,
+  /// and saving asks why.
+  final bool correction;
 
   /// Prefill for a new transaction: the person is the payer / payee; an LC member is
   /// also filled in as the member when the payment source needs one. All stay editable.
@@ -220,7 +235,7 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
     final income = _type == TxType.income;
     final initial = widget.initial;
     final body = <String, dynamic>{
-      if (!_editing) 'type': _type.apiValue,
+      if (!_editing || widget.correction) 'type': _type.apiValue,
       'amount': Money.toApi(Money.tryParseInput(_amount.text)!),
       'date': toApiDate(_date),
       'accountId': _account!.id,
@@ -243,7 +258,9 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
         responsibleId != defaultId) {
       body['responsibleUserId'] = responsibleId;
     }
-    if (!_editing) body.removeWhere((_, v) => v == null);
+    if (!_editing || widget.correction) body.removeWhere((_, v) => v == null);
+    // A correction is always Done: the server ignores the status.
+    if (widget.correction) body.remove('status');
     return body;
   }
 
@@ -256,7 +273,17 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
     if (!fieldsOk || !_pickersValid) return;
     final l10n = context.l10n;
 
-    if (_done) {
+    String? correctionReason;
+    if (widget.correction) {
+      correctionReason = await showReasonSheet(
+        context,
+        title: l10n.txCorrectReasonTitle,
+        body: l10n.txCorrectReasonBody,
+        label: l10n.txCorrectReasonTitle,
+        confirm: l10n.txCorrect,
+      );
+      if (correctionReason == null || !mounted) return;
+    } else if (_done) {
       final impact = moneyImpact(
         type: _type,
         amount: Money.tryParseInput(_amount.text)!,
@@ -281,7 +308,14 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
       // V29: sent at once when the server answers; otherwise kept on this phone and shown as
       // "Waiting to sync" (a Done one posts nothing until the server accepts it).
       final preview = _preview(me);
-      final result = _editing
+      final result = widget.correction
+          ? await actions.correct(
+              widget.initial!,
+              body,
+              correctionReason!,
+              preview,
+            )
+          : _editing
           ? await actions.update(widget.initial!, body, preview)
           : await actions.create(body, preview);
       if (!mounted) return;
@@ -300,10 +334,17 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
           } else {
             AppSnackbar.success(
               context,
-              saved.approvals.isNotEmpty ? l10n.apprSent : l10n.txSaved,
+              widget.correction
+                  ? l10n.txCorrected
+                  : saved.approvals.isNotEmpty
+                  ? l10n.apprSent
+                  : l10n.txSaved,
             );
           }
-          if (_editing) {
+          if (widget.correction) {
+            // The corrected record is a new one: show it (the old one is now reversed).
+            context.pushReplacement(Routes.transaction(saved.id));
+          } else if (_editing) {
             context.pop();
           } else {
             context.pushReplacement(Routes.transaction(saved.id));
@@ -384,7 +425,15 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
         (me == null ? null : UserRef(id: me.id, fullName: me.fullName));
 
     return Scaffold(
-      appBar: AppBar(title: AppBarTitle(_editing ? l10n.txEdit : l10n.txNew)),
+      appBar: AppBar(
+        title: AppBarTitle(
+          widget.correction
+              ? l10n.txCorrectTitle
+              : _editing
+              ? l10n.txEdit
+              : l10n.txNew,
+        ),
+      ),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -502,19 +551,21 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
                   },
                 ),
               ],
-              const SizedBox(height: Space.md),
-              Text(l10n.txStatus, style: context.text.labelLarge),
-              const SizedBox(height: Space.xs),
-              AppSegmented<RecordStatus>(
-                key: const Key('tx-status'),
-                segments: [
-                  AppSegment(RecordStatus.draft, l10n.statusDraft),
-                  AppSegment(RecordStatus.pending, l10n.statusPending),
-                  AppSegment(RecordStatus.done, l10n.statusDone),
-                ],
-                selected: _status,
-                onChanged: (v) => setState(() => _status = v),
-              ),
+              if (!widget.correction) ...[
+                const SizedBox(height: Space.md),
+                Text(l10n.txStatus, style: context.text.labelLarge),
+                const SizedBox(height: Space.xs),
+                AppSegmented<RecordStatus>(
+                  key: const Key('tx-status'),
+                  segments: [
+                    AppSegment(RecordStatus.draft, l10n.statusDraft),
+                    AppSegment(RecordStatus.pending, l10n.statusPending),
+                    AppSegment(RecordStatus.done, l10n.statusDone),
+                  ],
+                  selected: _status,
+                  onChanged: (v) => setState(() => _status = v),
+                ),
+              ],
               if (_done) ...[
                 const SizedBox(height: Space.xs),
                 Text(

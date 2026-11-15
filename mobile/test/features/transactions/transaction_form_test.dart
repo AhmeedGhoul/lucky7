@@ -1,3 +1,4 @@
+import 'package:finbardo/core/widgets/app_button.dart';
 import 'package:finbardo/core/config/features.dart';
 import 'package:finbardo/core/widgets/app_segmented.dart';
 import 'package:finbardo/core/widgets/status_chip.dart';
@@ -434,4 +435,37 @@ void main() {
       expect(find.byKey(const Key('tx-edit')), findsNothing);
     });
   });
+
+  testWidgets(
+    'V33: VP Finance corrects a Done one: no status choice, asks why, sends the full record',
+    (tester) async {
+      final done = tx(id: 'done-1', status: 'DONE');
+      final api = await pump(
+        tester,
+        TransactionForm(initial: done, correction: true),
+        user: vp,
+        byId: {done.id: done},
+      );
+      expect(find.text('Correct transaction'), findsOneWidget);
+      expect(find.byKey(const Key('tx-status')), findsNothing);
+      await tester.enterText(find.byKey(const Key('tx-amount')), '55');
+      await tester.ensureVisible(find.byKey(const Key('tx-save')));
+      await tester.tap(find.byKey(const Key('tx-save')));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.enterText(
+        find.byKey(const Key('reason-field')),
+        'The receipt says 55',
+      );
+      await tester.pump();
+      tester
+          .widget<AppButton>(find.byKey(const Key('reason-confirm')).first)
+          .onPressed!();
+      await tester.pump(const Duration(milliseconds: 500));
+      final sent = api.corrections['done-1']!;
+      expect(sent['reason'], 'The receipt says 55');
+      expect(sent['amount'], '55.000');
+      expect(sent['type'], 'EXPENSE');
+      expect(sent.containsKey('status'), isFalse);
+    },
+  );
 }

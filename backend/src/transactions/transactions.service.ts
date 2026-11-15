@@ -1,13 +1,16 @@
+import { OBJECT_STORAGE, type ObjectStorage } from '../storage/object-storage';
 import {
   OnModuleInit,
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import {
   ApprovalKind,
+  ApprovalStatus,
   AccountClassification,
   JournalSourceType,
   PaymentSource,
@@ -42,6 +45,7 @@ import { LedgerService } from '../ledger/ledger.service';
 import { TreasuryGuard } from '../treasury/treasury-guard';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  CorrectTransactionDto,
   CreateTransactionDto,
   SettableStatus,
   UpdateTransactionDto,
@@ -110,6 +114,7 @@ export class TransactionsService implements OnModuleInit {
     private readonly clock: Clock,
     private readonly guard: TreasuryGuard,
     private readonly approvals: ApprovalsService,
+    @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
   ) {}
 
   /** V17: what an approved Finance Manager request does, as the requester. */
@@ -332,11 +337,106 @@ export class TransactionsService implements OnModuleInit {
         await this.post(updated, classification, actor, tx);
       return after;
     });
-    if (!viaApproval) return after;
+    if (!viaApproval) {
+      // V33: VP Finance setting the status settles a manager's waiting request on it.
+      if (saved !== existing.status) {
+        await this.closeWaitingRequests(
+          id,
+          actor,
+          saved === Status.DONE
+            ? 'Marked Done directly by VP Finance'
+            : 'The status was changed by VP Finance',
+          saved === Status.DONE,
+        );
+      }
+      return after;
+    }
     return { ...after, approval: await this.requestDone(after, actor) };
   }
 
-  /** Cancels a DONE transaction with a reversal journal entry; the record becomes VOIDED. */
+  /**
+   * V33: delete a transaction.
+   * - Draft / Pending (nothing posted): both finance roles.
+   * - Done or reversed: VP Finance only, with a reason. A Done one is reversed first, so balances
+   *   and the P&L are exactly as if it never existed; the journal keeps both entries (posted rows
+   *   are never erased) and the audit log keeps a copy of the deleted record.
+   * Refused while money depends on it (a reimbursement, a linked treasury movement, a correction).
+   * Its waiting approval requests are cancelled and its receipts removed.
+   */
+  async delete(
+    id: string,
+    reason: string | undefined,
+    actor: Actor,
+  ): Promise<void> {
+    const existing = await this.findRow(id);
+    const posted =
+      existing.status === Status.DONE || existing.status === Status.VOIDED;
+    if (posted && actor.user.role !== Role.VP_FINANCE) {
+      throw new ForbiddenException(
+        'Only VP Finance can delete a Done or reversed transaction',
+      );
+    }
+    const why = reason?.trim() ?? '';
+    if (posted && why.length === 0) {
+      throw new BadRequestException('Say why you delete it (a short reason)');
+    }
+    await assertNotReimbursed(this.prisma, id);
+    const [linkedMovements, corrections] = await Promise.all([
+      this.prisma.paymentMovement.count({ where: { linkedEventId: id } }),
+      this.prisma.financialEvent.count({ where: { correctsEventId: id } }),
+    ]);
+    if (linkedMovements > 0 || corrections > 0 || existing.correctsEventId) {
+      throw new ConflictException(
+        'Other records depend on this transaction; reverse those first',
+      );
+    }
+
+    // Done: take it out of the books first (a balanced reversal entry).
+    if (existing.status === Status.DONE) {
+      await this.reverse(id, `Deleted: ${why}`, actor);
+    }
+
+    const keys = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.financialEvent.findUniqueOrThrow({
+        where: { id },
+        include: transactionInclude,
+      });
+      await tx.approvalRequest.updateMany({
+        where: { targetId: id, status: ApprovalStatus.PENDING },
+        data: {
+          status: ApprovalStatus.CANCELLED,
+          decidedById: actor.user.id,
+          decidedAt: this.clock.now(),
+          note: 'The transaction was deleted',
+        },
+      });
+      const files = await tx.attachment.findMany({
+        where: { financialEventId: id },
+        select: { storageKey: true },
+      });
+      await tx.attachment.deleteMany({ where: { financialEventId: id } });
+      await this.audit.record(
+        {
+          ...this.auditBase(actor, id),
+          action: 'transaction.deleted',
+          before: redact(toTransactionView(row)),
+          after: { deleted: true, reason: why || null },
+        },
+        tx,
+      );
+      await tx.financialEvent.delete({ where: { id } });
+      return files.map((f) => f.storageKey);
+    });
+    // Receipt files: best effort after the commit (an orphan file is harmless, a lost record is not).
+    for (const key of keys) {
+      try {
+        await this.storage.delete(key);
+      } catch {
+        // left in the bucket; the record is already gone
+      }
+    }
+  }
+
   async reverse(
     id: string,
     reason: string,
@@ -366,67 +466,210 @@ export class TransactionsService implements OnModuleInit {
     // Fast path: refuse early without opening a transaction (re-checked under the lock below).
     await assertNotReimbursed(this.prisma, id);
 
-    return this.prisma.$transaction(async (tx) => {
-      if (
-        existing.paymentSource === PaymentSource.PERSONAL_FUNDS &&
-        existing.memberId
-      ) {
-        // Same lock as TreasuryService.reimbursement(): a reimbursement of this member's
-        // expenses and this reversal can't interleave, so the check below can't go stale.
-        const owed = await tx.chartOfAccount.findUniqueOrThrow({
-          where: { systemKey: 'OWED_TO_MEMBERS' },
-          select: { id: true },
-        });
-        await this.guard.lock(
-          tx,
-          TreasuryGuard.memberKey(owed.id, existing.memberId),
-        );
-        await assertNotReimbursed(tx, id);
-      }
+    const after = await this.prisma.$transaction((tx) =>
+      this.reverseInTx(tx, existing, reason, actor),
+    );
+    await this.closeWaitingRequests(id, actor, 'The transaction was reversed');
+    return after;
+  }
 
-      const { count } = await tx.financialEvent.updateMany({
-        where: { id, status: Status.DONE },
-        data: { status: Status.VOIDED },
+  /** The reversal itself, inside the caller's database transaction (also used by [correct]). */
+  private async reverseInTx(
+    tx: Prisma.TransactionClient,
+    existing: TransactionRow,
+    reason: string,
+    actor: Actor,
+  ): Promise<TransactionView> {
+    const id = existing.id;
+    if (
+      existing.paymentSource === PaymentSource.PERSONAL_FUNDS &&
+      existing.memberId
+    ) {
+      // Same lock as TreasuryService.reimbursement(): a reimbursement of this member's
+      // expenses and this reversal can't interleave, so the check below can't go stale.
+      const owed = await tx.chartOfAccount.findUniqueOrThrow({
+        where: { systemKey: 'OWED_TO_MEMBERS' },
+        select: { id: true },
       });
-      if (count === 0)
-        throw new ConflictException('This transaction was already reversed');
-
-      const entry = await tx.journalEntry.findFirstOrThrow({
-        where: {
-          sourceType: JournalSourceType.FINANCIAL_EVENT,
-          sourceId: id,
-          reversesEntryId: null,
-        },
-        include: { lines: true },
-      });
-      // Reversing income that was already spent would overdraw the location: same guard.
-      await this.guard.assertNoOverdraw(
+      await this.guard.lock(
         tx,
-        entry.lines.map((l) => ({
-          accountId: l.accountId,
-          personId: l.personId,
-          debit: l.credit,
-          credit: l.debit,
-        })),
+        TreasuryGuard.memberKey(owed.id, existing.memberId),
       );
-      await this.ledger.reverseEntry(entry.id, reason, actor.user.id, tx);
+      await assertNotReimbursed(tx, id);
+    }
 
-      const updated = await tx.financialEvent.findUniqueOrThrow({
-        where: { id },
+    const { count } = await tx.financialEvent.updateMany({
+      where: { id, status: Status.DONE },
+      data: { status: Status.VOIDED },
+    });
+    if (count === 0)
+      throw new ConflictException('This transaction was already reversed');
+
+    const entry = await tx.journalEntry.findFirstOrThrow({
+      where: {
+        sourceType: JournalSourceType.FINANCIAL_EVENT,
+        sourceId: id,
+        reversesEntryId: null,
+      },
+      include: { lines: true },
+    });
+    // Reversing income that was already spent would overdraw the location: same guard.
+    await this.guard.assertNoOverdraw(
+      tx,
+      entry.lines.map((l) => ({
+        accountId: l.accountId,
+        personId: l.personId,
+        debit: l.credit,
+        credit: l.debit,
+      })),
+    );
+    await this.ledger.reverseEntry(entry.id, reason, actor.user.id, tx);
+
+    const updated = await tx.financialEvent.findUniqueOrThrow({
+      where: { id },
+      include: transactionInclude,
+    });
+    const after = toTransactionView(updated);
+    await this.audit.record(
+      {
+        ...this.auditBase(actor, id),
+        action: 'transaction.reversed',
+        before: redact(toTransactionView(existing)),
+        after: redact({ ...after, reason }),
+      },
+      tx,
+    );
+    return after;
+  }
+
+  /**
+   * V33: VP Finance acting directly settles a manager's waiting requests on that record: marking it
+   * Done answers a "Mark Done" request (approved by them); reversing, deleting or another status
+   * cancels them. Not when the change *is* an approved request being applied.
+   */
+  private async closeWaitingRequests(
+    id: string,
+    actor: Actor,
+    note: string,
+    approvedDone = false,
+  ): Promise<void> {
+    if (actor.user.role !== Role.VP_FINANCE || actor.approvedById) return;
+    const now = this.clock.now();
+    if (approvedDone) {
+      await this.prisma.approvalRequest.updateMany({
+        where: {
+          targetId: id,
+          status: ApprovalStatus.PENDING,
+          kind: ApprovalKind.TRANSACTION_DONE,
+        },
+        data: {
+          status: ApprovalStatus.APPROVED,
+          decidedById: actor.user.id,
+          decidedAt: now,
+          note,
+          resultId: id,
+        },
+      });
+    }
+    await this.prisma.approvalRequest.updateMany({
+      where: { targetId: id, status: ApprovalStatus.PENDING },
+      data: {
+        status: ApprovalStatus.CANCELLED,
+        decidedById: actor.user.id,
+        decidedAt: now,
+        note,
+      },
+    });
+  }
+
+  /**
+   * V33: VP Finance changes a Done transaction the accounting way: in one database transaction the
+   * old one is reversed (with the reason) and the corrected one is posted, linked to it
+   * (`correctsEventId`). Balances and the P&L show only the corrected figures; the journal and
+   * audit log keep both.
+   */
+  async correct(
+    id: string,
+    dto: CorrectTransactionDto,
+    actor: Actor,
+  ): Promise<TransactionResult> {
+    if (actor.user.role !== Role.VP_FINANCE) {
+      throw new ForbiddenException(
+        'Only VP Finance can correct a Done transaction',
+      );
+    }
+    const existing = await this.findRow(id);
+    if (existing.status !== Status.DONE) {
+      throw new ConflictException(
+        `Only Done transactions can be corrected (this one is ${existing.status}); edit it instead`,
+      );
+    }
+    const reason = dto.reason.trim();
+    if (!reason) throw new BadRequestException('Say why you correct it');
+    await assertNotReimbursed(this.prisma, id);
+    const linked = await this.prisma.paymentMovement.count({
+      where: { linkedEventId: id },
+    });
+    if (linked > 0) {
+      throw new ConflictException(
+        'A treasury movement depends on this transaction; reverse it first',
+      );
+    }
+
+    // The corrected record, checked before anything changes.
+    const responsibleUserId = await this.resolveResponsibleUser(
+      dto.responsibleUserId,
+      existing.responsibleUserId,
+      actor,
+      id,
+    );
+    const people = peopleFieldsFor(existing.type, dto);
+    const payment = resolvePayment(existing.type, dto, people.memberId ?? null);
+    const state: TransactionState = {
+      type: existing.type,
+      amount: dto.amount,
+      date: dto.date ?? formatDateOnly(existing.date),
+      accountId: dto.accountId,
+      description: dto.description ?? null,
+      paymentSource: payment.paymentSource ?? null,
+      counterpartyId: people.counterpartyId ?? null,
+      memberId: payment.memberId,
+    };
+    const classification = await this.validate(state, true, [
+      state.counterpartyId !== existing.counterpartyId
+        ? state.counterpartyId
+        : null,
+      state.memberId !== existing.memberId ? state.memberId : null,
+    ]);
+
+    const view = await this.prisma.$transaction(async (tx) => {
+      await this.reverseInTx(tx, existing, `Corrected: ${reason}`, actor);
+      const created = await tx.financialEvent.create({
+        data: {
+          ...toDbFields(state),
+          type: state.type,
+          status: Status.DONE,
+          responsibleUserId,
+          createdById: actor.user.id,
+          correctsEventId: id,
+        },
         include: transactionInclude,
       });
-      const after = toTransactionView(updated);
+      const view = toTransactionView(created);
       await this.audit.record(
         {
-          ...this.auditBase(actor, id),
-          action: 'transaction.reversed',
+          ...this.auditBase(actor, created.id),
+          action: 'transaction.corrected',
           before: redact(toTransactionView(existing)),
-          after: redact({ ...after, reason }),
+          after: redact({ ...view, reason, correctsEventId: id }),
         },
         tx,
       );
-      return after;
+      await this.post(created, classification, actor, tx);
+      return view;
     });
+    await this.closeWaitingRequests(id, actor, 'The transaction was corrected');
+    return view;
   }
 
   // ───────────────────────── Queries ─────────────────────────

@@ -171,6 +171,56 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get txDelete => 'Delete';
+
+  @override
+  String get txDeleteTitle => 'Delete this transaction?';
+
+  @override
+  String get txDeleteBody =>
+      'It is removed for good. Nothing was posted, so no total changes. This can\'t be undone.';
+
+  @override
+  String get txDeleteDoneTitle => 'Delete this Done transaction?';
+
+  @override
+  String get txDeleteDoneBody =>
+      'It is reversed first, so balances and the P&L go back exactly as before, then removed from every list. The journal keeps both entries and the audit log keeps a copy. This can\'t be undone.';
+
+  @override
+  String get txDeleteReason => 'Why delete it?';
+
+  @override
+  String get txDeleted => 'Transaction deleted';
+
+  @override
+  String get txCorrect => 'Correct';
+
+  @override
+  String get txCorrectTitle => 'Correct transaction';
+
+  @override
+  String get txCorrectReasonTitle => 'Why correct it?';
+
+  @override
+  String get txCorrectReasonBody =>
+      'The current version is reversed and the corrected one is posted, in one step. Balances and the P&L show only the corrected figures; the history keeps both.';
+
+  @override
+  String get txCorrected => 'Transaction corrected';
+
+  @override
+  String get apprNotAppliedTitle => 'Not applied';
+
+  @override
+  String apprNotAppliedBody(String reason) {
+    return '$reason The request is still waiting: fix the cause (for example set the opening balances in Treasury), then approve again, or reject it.';
+  }
+
+  @override
+  String get apprOk => 'OK';
+
+  @override
   String get syncSavedOnPhone =>
       'Saved on this phone. It will be sent when the server answers.';
 

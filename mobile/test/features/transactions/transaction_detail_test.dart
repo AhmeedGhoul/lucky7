@@ -1,3 +1,4 @@
+import 'package:finbardo/features/auth/domain/user.dart';
 import 'package:finbardo/core/theme/tokens/colors.dart';
 import 'package:finbardo/core/widgets/flow_diagram.dart';
 import 'package:finbardo/features/attachments/data/attachments_api.dart';
@@ -16,7 +17,11 @@ import '../../helpers.dart';
 import '../attachments/fixtures.dart';
 import 'fixtures.dart';
 
-Future<void> pumpDetail(WidgetTester tester, Map<String, dynamic> json) async {
+Future<void> pumpDetail(
+  WidgetTester tester,
+  Map<String, dynamic> json, {
+  User user = fm,
+}) async {
   tester.view.physicalSize = const Size(900, 4000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -27,8 +32,8 @@ Future<void> pumpDetail(WidgetTester tester, Map<String, dynamic> json) async {
         transactionsApiProvider.overrideWithValue(
           FakeTransactionsApi(byId: {t.id: t}),
         ),
-        currentUserProvider.overrideWithValue(fm),
-        isVpProvider.overrideWithValue(false),
+        currentUserProvider.overrideWithValue(user),
+        isVpProvider.overrideWithValue(user.isVp),
         attachmentsApiProvider.overrideWithValue(
           FakeAttachmentsApi(
             files: {
@@ -87,6 +92,22 @@ Map<String, dynamic> reversedIncome() => txJson(
 
 void main() {
   group('hero header', () {
+    testWidgets(
+      'V33: Delete on a Draft for a Finance Manager; on a Done only for VP Finance',
+      (tester) async {
+        await pumpDetail(tester, txJson(id: 'd1', status: 'DRAFT'));
+        expect(find.byKey(const Key('tx-delete')), findsOneWidget);
+        await pumpDetail(tester, txJson(id: 'd2', status: 'DONE'));
+        expect(find.byKey(const Key('tx-delete')), findsNothing);
+        await pumpDetail(
+          tester,
+          txJson(id: 'd3', status: 'DONE'),
+          user: vp,
+        );
+        expect(find.byKey(const Key('tx-delete')), findsOneWidget);
+      },
+    );
+
     testWidgets('title is type + account, account has no "LC |" prefix', (
       tester,
     ) async {

@@ -124,3 +124,22 @@ export class ReverseTransactionDto {
   @MaxLength(500)
   reason: string;
 }
+
+/** V33: the reason is required when VP Finance deletes a Done or reversed transaction. */
+export class DeleteTransactionDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  reason?: string;
+}
+
+/**
+ * V33: VP Finance corrects a Done transaction: the full corrected record (its type cannot change; a
+ * `status` sent is ignored: the correction is Done) and the reason, shown on the reversal.
+ */
+export class CorrectTransactionDto extends CreateTransactionDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  reason!: string;
+}

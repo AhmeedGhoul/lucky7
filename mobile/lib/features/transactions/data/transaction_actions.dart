@@ -77,6 +77,40 @@ class TransactionActions {
     ),
   );
 
+  /// V33: VP Finance corrects a Done transaction: reversed and re-posted with [body] in one step.
+  Future<SubmitResult> correct(
+    Transaction tx,
+    Map<String, dynamic> body,
+    String reason,
+    Transaction preview,
+  ) => _outbox.submit(
+    OutboxEntry.create(
+      userId: _me,
+      method: 'POST',
+      path: '/transactions/${tx.id}/correct',
+      entity: transactionEntity,
+      entityId: tx.id,
+      body: {...body, 'reason': reason},
+      preview: {...preview.toPreviewJson(), 'id': tx.id},
+      label: _label('Correct', preview),
+    ),
+  );
+
+  /// V33: Draft / Pending (both finance roles), Done or reversed (VP Finance, with a reason).
+  /// A record that never reached the server is simply forgotten.
+  Future<SubmitResult> delete(Transaction tx, {String? reason}) =>
+      _outbox.submit(
+        OutboxEntry.create(
+          userId: _me,
+          method: 'DELETE',
+          path: '/transactions/${tx.id}',
+          entity: transactionEntity,
+          entityId: tx.id,
+          body: {'reason': ?reason},
+          label: _label('Delete', tx),
+        ),
+      );
+
   static String _label(String what, Transaction t) {
     final title = t.description?.trim().isNotEmpty ?? false
         ? t.description!.trim()
