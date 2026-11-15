@@ -55,6 +55,9 @@ abstract final class Routes {
   /// V29: the changes kept on this phone, waiting for the server.
   static const outbox = '/profile/outbox';
 
+  /// V31: offline edits that clashed with a newer version (VP Finance: everyone's).
+  static const conflicts = '/profile/conflicts';
+
   /// Export data to an Excel file, shared by email.
   static const export = '/profile/export';
 

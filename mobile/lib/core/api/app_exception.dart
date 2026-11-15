@@ -20,6 +20,7 @@ class AppException implements Exception {
     this.details = const [],
     this.statusCode,
     this.code,
+    this.conflict,
   });
 
   final AppErrorKind kind;
@@ -33,6 +34,9 @@ class AppException implements Exception {
 
   /// The backend's machine-readable `code`, e.g. `STALE_VERSION` (V29).
   final String? code;
+
+  /// V31: on STALE_VERSION, who saved the newer version and when (`{changedBy, changedAt}`).
+  final Map<String, dynamic>? conflict;
 
   @override
   String toString() => 'AppException($kind, $statusCode, $serverMessage)';

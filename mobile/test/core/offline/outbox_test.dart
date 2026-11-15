@@ -491,4 +491,148 @@ void main() {
       expect(await s.serverIdFor(a.entityId!), isNull);
     },
   );
+
+  group('V31 conflicts are reported; decisions are carried out', () {
+    Map<String, dynamic> stale(String byId, String byName) => {
+      'statusCode': 409,
+      'message': 'changed',
+      'code': staleVersionCode,
+      'conflict': {
+        'changedBy': {'id': byId, 'fullName': byName},
+        'changedAt': '2026-11-15T09:00:00.000Z',
+      },
+    };
+
+    DioException staleError(String byId, String byName) => DioException(
+      requestOptions: RequestOptions(path: '/x'),
+      type: DioExceptionType.badResponse,
+      response: Response(
+        requestOptions: RequestOptions(path: '/x'),
+        statusCode: 409,
+        data: stale(byId, byName),
+      ),
+    );
+
+    test('a clash is reported with who saved the newer version; the server id is kept', () async {
+      final c = make(start: Reachability.offline);
+      await c
+          .read(outboxProvider.notifier)
+          .submit(
+            change(
+              'PATCH',
+              '/todos/t1',
+              entityId: 't1',
+              ifMatch: 'v1',
+              body: {'title': 'Mine'},
+            ),
+          );
+      server.answer = (e) => e.path == '/sync-conflicts'
+          ? {'id': 'sc-1'}
+          : throw staleError('u-lina', 'Lina FM');
+      goOnline(c);
+      await settle();
+      final e = c.read(outboxProvider).entries.single;
+      expect(e.state, OutboxState.conflict);
+      expect(e.changedByName, 'Lina FM');
+      expect(e.conflictId, 'sc-1');
+      final report = server.sent.firstWhere((x) => x.path == '/sync-conflicts');
+      expect(report.body, containsPair('changedById', 'u-lina'));
+      expect(report.body, containsPair('entityType', 'todo'));
+      expect(report.body?['clientChangeId'], '${e.id}:1');
+      // [me] is VP Finance: may apply over anyone's change.
+      expect(c.read(outboxProvider.notifier).canApplyMine(e), isTrue);
+    });
+
+    test('VP Finance decided "keep the current version": the phone drops its change', () async {
+      final c = make(start: Reachability.offline);
+      await c
+          .read(outboxProvider.notifier)
+          .submit(change('PATCH', '/todos/t1', entityId: 't1', ifMatch: 'v1'));
+      var decided = false;
+      server.answer = (e) {
+        if (e.path == '/sync-conflicts') return {'id': 'sc-2'};
+        if (e.path == '/sync-conflicts/sc-2') {
+          return {
+            'id': 'sc-2',
+            'status': decided ? 'RESOLVED' : 'OPEN',
+            'resolution': 'KEEP_SERVER',
+          };
+        }
+        throw staleError('u-lina', 'Lina FM');
+      };
+      goOnline(c);
+      await settle();
+      expect(c.read(outboxProvider).entries.single.state, OutboxState.conflict);
+
+      decided = true;
+      await c.read(outboxProvider.notifier).kick();
+      await settle();
+      expect(c.read(outboxProvider).isEmpty, isTrue);
+    });
+
+    test('VP Finance decided "apply": the phone sends its change again on the latest version', () async {
+      final c = make(start: Reachability.offline);
+      await c
+          .read(outboxProvider.notifier)
+          .submit(
+            change(
+              'PATCH',
+              '/todos/t1',
+              entityId: 't1',
+              ifMatch: 'v1',
+              body: {'title': 'Mine'},
+            ),
+          );
+      var decided = false;
+      server.answer = (e) {
+        if (e.path == '/sync-conflicts') return {'id': 'sc-3'};
+        if (e.path == '/sync-conflicts/sc-3') {
+          return {
+            'id': 'sc-3',
+            'status': decided ? 'RESOLVED' : 'OPEN',
+            'resolution': 'APPLY_MINE',
+          };
+        }
+        if (e.method == 'GET') return {'id': 't1', 'updatedAt': 'v9'};
+        if (e.ifMatch == 'v1') throw staleError('u-lina', 'Lina FM');
+        return {'id': 't1', 'updatedAt': 'v10'};
+      };
+      goOnline(c);
+      await settle();
+      decided = true;
+      await c.read(outboxProvider.notifier).kick();
+      await settle();
+      final patches = server.sent.where((x) => x.method == 'PATCH').toList();
+      expect(patches.map((x) => x.ifMatch), ['v1', 'v9']);
+      expect(patches.last.body, {'title': 'Mine'});
+      expect(c.read(outboxProvider).isEmpty, isTrue);
+    });
+
+    test('"Keep their version" on the phone tells the server, then drops the change', () async {
+      final c = make(start: Reachability.offline);
+      await c
+          .read(outboxProvider.notifier)
+          .submit(change('PATCH', '/todos/t1', entityId: 't1', ifMatch: 'v1'));
+      server.answer = (e) {
+        if (e.path == '/sync-conflicts') return {'id': 'sc-4'};
+        if (e.path == '/sync-conflicts/sc-4')
+          return {'id': 'sc-4', 'status': 'OPEN'};
+        if (e.path == '/sync-conflicts/sc-4/resolve')
+          return {'id': 'sc-4', 'status': 'RESOLVED'};
+        throw staleError('u-lina', 'Lina FM');
+      };
+      goOnline(c);
+      await settle();
+      final id = c.read(outboxProvider).entries.single.id;
+      await c.read(outboxProvider.notifier).keepTheirs(id);
+      expect(
+        server.sent
+            .where((x) => x.path == '/sync-conflicts/sc-4/resolve')
+            .single
+            .body,
+        {'resolution': 'KEEP_SERVER'},
+      );
+      expect(c.read(outboxProvider).isEmpty, isTrue);
+    });
+  });
 }

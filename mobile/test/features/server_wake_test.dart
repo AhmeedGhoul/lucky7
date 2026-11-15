@@ -1,6 +1,7 @@
 // V28: wait for the sleeping online server before using the session.
 import 'dart:async';
 
+import 'package:finbardo/features/auth/data/session_user_store.dart';
 import 'package:finbardo/core/api/providers.dart';
 import 'package:finbardo/core/api/server_wake.dart';
 import 'package:finbardo/core/config/server_address.dart';
@@ -112,6 +113,9 @@ void main() {
           overrides: [
             sessionProvider.overrideWith(() => session),
             tokenStoreProvider.overrideWithValue(MemoryTokenStore(stored)),
+            sessionUserStoreProvider.overrideWithValue(
+              MemorySessionUserStore(),
+            ),
             defaultServerAddressProvider.overrideWithValue(base),
             serverAddressStoreProvider.overrideWithValue(
               MemoryServerAddressStore(),

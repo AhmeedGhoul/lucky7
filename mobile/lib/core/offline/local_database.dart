@@ -10,13 +10,15 @@ import 'package:sqflite/sqflite.dart';
 /// order they were made, and `local_ids`, the server id each record created offline got.
 /// Version 3: `meta`, small settings; `outboxOwner` = the signed-in user whose changes the outbox
 /// may send in the background (never anyone else's, with someone else's session).
+/// Version 4 (V31): on `outbox`, the server's id of a reported conflict and who saved the version
+/// the change clashed with (JSON).
 class LocalDatabase {
   LocalDatabase._(this.db);
 
   final Database db;
 
   static const fileName = 'lucky7_local.db';
-  static const version = 3;
+  static const version = 4;
 
   /// Opens (and creates or upgrades) the database. [factory] and [path] are for tests
   /// (sqflite_common_ffi with an in-memory path).
@@ -70,13 +72,20 @@ class LocalDatabase {
           createdAt INTEGER NOT NULL,
           state TEXT NOT NULL,
           attempts INTEGER NOT NULL DEFAULT 0,
-          error TEXT
+          error TEXT,
+          conflictId TEXT,
+          conflictWith TEXT
         )''');
       await db.execute('''
         CREATE TABLE local_ids (
           localId TEXT PRIMARY KEY,
           serverId TEXT NOT NULL
         )''');
+    }
+    if (from < 4 && from >= 2) {
+      // Tables made by version 2 or 3 get the new columns; a new database has them already.
+      await db.execute('ALTER TABLE outbox ADD COLUMN conflictId TEXT');
+      await db.execute('ALTER TABLE outbox ADD COLUMN conflictWith TEXT');
     }
     if (from < 3) {
       await db.execute('''

@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
+import type { PrismaClient } from '@prisma/client';
 
 /** Error code the phone uses to tell a conflict apart from other 409s (V29). */
 export const STALE_VERSION = 'STALE_VERSION';
@@ -9,12 +10,42 @@ export const STALE_VERSION = 'STALE_VERSION';
  * versions and the user decides.
  */
 export class StaleVersionException extends ConflictException {
-  constructor(what = 'record') {
+  /** [changedBy]: who saved the version the edit clashed with, and when (V31). */
+  constructor(what = 'record', changedBy?: LastChange | null) {
     super({
       message: `This ${what} was changed by someone else since you opened it; review the latest version`,
       code: STALE_VERSION,
+      ...(changedBy ? { conflict: changedBy } : {}),
     });
   }
+}
+
+/** The last change saved to a record: who (null for a system job) and when. */
+export interface LastChange {
+  changedBy: { id: string; fullName: string } | null;
+  changedAt: string;
+}
+
+/**
+ * V31: the latest audited change of a record, so the phone can show who it clashed with and the
+ * app can tell whose decision the conflict is (another user's change: VP Finance decides).
+ */
+export async function lastChangeOf(
+  prisma: Pick<PrismaClient, 'auditLog'>,
+  entityType: string,
+  entityId: string,
+): Promise<LastChange | null> {
+  const row = await prisma.auditLog.findFirst({
+    where: { entityType, entityId },
+    orderBy: { createdAt: 'desc' },
+    select: {
+      createdAt: true,
+      actor: { select: { id: true, fullName: true } },
+    },
+  });
+  return row
+    ? { changedBy: row.actor, changedAt: row.createdAt.toISOString() }
+    : null;
 }
 
 /**
@@ -35,13 +66,16 @@ export function parseIfMatch(header: string | undefined): Date | undefined {
   return date;
 }
 
+/** True when the record's current version is not the one the edit was based on. */
+export function isStale(current: Date, expected: Date | undefined): boolean {
+  return !!expected && current.getTime() !== expected.getTime();
+}
+
 /** Throws when the record's current version is not the one the edit was based on. */
 export function assertVersion(
   current: Date,
   expected: Date | undefined,
   what?: string,
 ): void {
-  if (expected && current.getTime() !== expected.getTime()) {
-    throw new StaleVersionException(what);
-  }
+  if (isStale(current, expected)) throw new StaleVersionException(what);
 }

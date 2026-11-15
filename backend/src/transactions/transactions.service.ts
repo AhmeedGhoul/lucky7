@@ -25,7 +25,11 @@ import {
 } from '../approvals/approvals.service';
 import { AuditService } from '../audit/audit.service';
 import { redact } from '../audit/redact';
-import { assertVersion, StaleVersionException } from '../common/stale-version';
+import {
+  isStale,
+  lastChangeOf,
+  StaleVersionException,
+} from '../common/stale-version';
 import { Clock } from '../common/clock';
 import {
   DateRange,
@@ -219,7 +223,12 @@ export class TransactionsService implements OnModuleInit {
     expectedVersion?: Date,
   ): Promise<TransactionResult> {
     const existing = await this.findRow(id);
-    assertVersion(existing.updatedAt, expectedVersion, 'transaction');
+    if (isStale(existing.updatedAt, expectedVersion)) {
+      throw new StaleVersionException(
+        'transaction',
+        await lastChangeOf(this.prisma, ENTITY, id),
+      );
+    }
     if (!EDITABLE.includes(existing.status)) {
       throw new ConflictException(
         `${existing.status} transactions cannot be edited; reverse it instead`,
@@ -279,7 +288,12 @@ export class TransactionsService implements OnModuleInit {
         data: { ...toDbFields(state), status: saved, responsibleUserId },
       });
       if (count === 0) {
-        if (expectedVersion) throw new StaleVersionException('transaction');
+        if (expectedVersion) {
+          throw new StaleVersionException(
+            'transaction',
+            await lastChangeOf(this.prisma, ENTITY, id),
+          );
+        }
         throw new ConflictException(
           'This transaction was changed by someone else; reload it',
         );

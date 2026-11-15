@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:finbardo/features/auth/data/session_user_store.dart';
 import 'package:finbardo/core/api/app_exception.dart';
 import 'package:finbardo/core/api/providers.dart';
 import 'package:finbardo/core/config/server_address.dart';
@@ -42,6 +43,7 @@ void main() {
       overrides: [
         authApiProvider.overrideWithValue(api),
         tokenStoreProvider.overrideWithValue(store),
+        sessionUserStoreProvider.overrideWithValue(MemorySessionUserStore()),
         // V26: no Face ID / passcode here, so no quick-unlock offer after login.
         deviceLockProvider.overrideWithValue(
           MemoryDeviceLock(available: false),

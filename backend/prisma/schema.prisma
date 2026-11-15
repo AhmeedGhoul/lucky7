@@ -142,6 +142,9 @@ model User {
   exchangeReapprovals         ExchangeCollection[] @relation("ExchangeReapprovedBy")
   budgetsCreated              Budget[]             @relation("BudgetCreator")
   budgetChanges               BudgetChange[]       @relation("BudgetChanger")
+  syncConflicts               SyncConflict[]       @relation("SyncConflictOwner")
+  syncConflictsCausedBy       SyncConflict[]       @relation("SyncConflictChangedBy")
+  syncConflictsResolved       SyncConflict[]       @relation("SyncConflictResolver")
 
   @@map("users")
 }
@@ -930,4 +933,50 @@ model IdempotencyKey {
 enum IdempotencyStatus {
   IN_PROGRESS
   COMPLETED
+}
+
+/// V31: an edit made offline that clashed with a newer version saved by someone (409 STALE_VERSION),
+/// reported by the phone that made it. The record itself is never changed here: the decision
+/// (keep the server version, or apply the phone's change) is stored, and the owner's phone carries it
+/// out, so the change stays the owner's (their role, their audit trail). VP Finance sees every open
+/// conflict and decides; the owner may keep the server version, and apply their own change only over
+/// their own earlier change (another user's change: VP Finance decides).
+model SyncConflict {
+  id             String                  @id @default(uuid()) @db.Uuid
+  userId         String                  @db.Uuid
+  user           User                    @relation("SyncConflictOwner", fields: [userId], references: [id], onDelete: Restrict)
+  /// The phone's change id (its Idempotency-Key), plus the attempt: a report sent twice is one conflict.
+  clientChangeId String
+  /// "transaction" or "todo".
+  entityType     String
+  entityId       String?                 @db.Uuid
+  /// For people: "Edit expense: Printer paper, 50.000 TND".
+  label          String
+  /// The change the phone tried to send (its JSON body).
+  attempted      Json?
+  changedById    String?                 @db.Uuid
+  changedBy      User?                   @relation("SyncConflictChangedBy", fields: [changedById], references: [id], onDelete: Restrict)
+  changedAt      DateTime?
+  status         SyncConflictStatus      @default(OPEN)
+  resolution     SyncConflictResolution?
+  resolvedById   String?                 @db.Uuid
+  resolvedBy     User?                   @relation("SyncConflictResolver", fields: [resolvedById], references: [id], onDelete: Restrict)
+  resolvedAt     DateTime?
+  createdAt      DateTime                @default(now())
+
+  @@unique([userId, clientChangeId])
+  @@index([status, createdAt])
+  @@map("sync_conflicts")
+}
+
+enum SyncConflictStatus {
+  OPEN
+  RESOLVED
+}
+
+enum SyncConflictResolution {
+  /// The server's version stays; the phone drops its change.
+  KEEP_SERVER
+  /// The phone sends its change again on top of the latest version.
+  APPLY_MINE
 }

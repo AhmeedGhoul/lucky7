@@ -1,5 +1,8 @@
+import 'dart:async';
+
 // V26 quick unlock: the unlock screen, the one-time offer after a password login,
 // and the on/off switch in Profile.
+import 'package:finbardo/features/auth/data/session_user_store.dart';
 import 'package:finbardo/core/api/app_exception.dart';
 import 'package:finbardo/core/api/providers.dart';
 import 'package:finbardo/core/config/server_address.dart';
@@ -36,11 +39,13 @@ void main() {
   late MemoryTokenStore store;
   late MemoryDeviceLock lock;
   late ProviderContainer c;
+  late MemorySessionUserStore users;
 
   setUp(() {
     api = MockAuthApi();
     store = MemoryTokenStore(tokens);
     lock = MemoryDeviceLock(enabled: true);
+    users = MemorySessionUserStore();
     when(() => api.me()).thenAnswer((_) async => fm);
     when(() => api.logout(any())).thenAnswer((_) async {});
   });
@@ -54,6 +59,7 @@ void main() {
       overrides: [
         authApiProvider.overrideWithValue(api),
         tokenStoreProvider.overrideWithValue(store),
+        sessionUserStoreProvider.overrideWithValue(users),
         deviceLockProvider.overrideWithValue(lock),
         defaultServerAddressProvider.overrideWithValue(
           Uri.parse('http://10.0.2.2:3000'),
@@ -109,6 +115,50 @@ void main() {
       expect(lock.enabled, isTrue);
     });
   });
+
+  testWidgets(
+    'V30: a slow server after the check says so instead of spinning silently',
+    (tester) async {
+      final answer = Completer<User>();
+      when(() => api.me()).thenAnswer((_) => answer.future);
+      await pump(tester, const UnlockScreen(), restore: true);
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const Key('unlock.waking')), findsNothing);
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.byKey(const Key('unlock.waking')), findsOneWidget);
+      answer.complete(fm);
+      await tester.pumpAndSettle();
+      expect(c.read(sessionProvider), isA<SignedIn>());
+    },
+  );
+
+  testWidgets(
+    'V30: signed in before: unlocking opens at once, the server is asked after',
+    (tester) async {
+      final answer = Completer<User>();
+      when(() => api.me()).thenAnswer((_) => answer.future);
+      users = MemorySessionUserStore(fm);
+      await pump(tester, const UnlockScreen(), restore: true);
+      await tester.pump();
+      await tester.pump();
+      expect(c.read(sessionProvider), isA<SignedIn>());
+      answer.complete(fm);
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'V31: unlocked but no server and nothing saved: stays on the unlock screen',
+    (tester) async {
+      when(() => api.me()).thenThrow(const AppException(AppErrorKind.network));
+      await pump(tester, const UnlockScreen(), restore: true);
+      await tester.pumpAndSettle();
+      expect(c.read(sessionProvider), isA<Locked>());
+      expect(find.byKey(const Key('unlock.no-server')), findsOneWidget);
+      expect(store.cached, isNotNull); // the session is kept
+    },
+  );
 
   group('offer after a password login', () {
     Future<void> logIn(WidgetTester tester) async {

@@ -141,11 +141,15 @@ final backgroundSyncProvider = Provider<BackgroundSync>(
 ///
 /// Safe next to the open app: every change has its own Idempotency-Key, so if both send the same
 /// one, the server saves it once and answers both.
+///
+/// [onNewAttention] (V31): called with the number of changes that need a decision when sending made
+/// that number grow (a refusal or a conflict found while the app was closed).
 Future<bool> sendOutboxInBackground({
   required Uri base,
   OutboxStore? store,
   TokenStore? tokens,
   List<Override> overrides = const [],
+  Future<void> Function(int needAttention)? onNewAttention,
 }) async {
   final outbox = store ?? SqliteOutboxStore(LocalDatabase.open);
   final owner = await outbox.owner();
@@ -167,7 +171,10 @@ Future<bool> sendOutboxInBackground({
   try {
     final controller = c.read(outboxProvider.notifier);
     await controller.loaded;
+    final before = c.read(outboxProvider).needAttention;
     await controller.kick();
+    final after = c.read(outboxProvider).needAttention;
+    if (after > before) await onNewAttention?.call(after);
     return c.read(networkHealthProvider).isOnline;
   } finally {
     c.dispose();

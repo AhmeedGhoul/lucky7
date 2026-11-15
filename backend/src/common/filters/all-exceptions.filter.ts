@@ -27,6 +27,8 @@ export interface ErrorResponse {
   details?: string[];
   /** Machine-readable reason when the client must react to it (e.g. STALE_VERSION, V29). */
   code?: string;
+  /** V31: on STALE_VERSION, who saved the version the edit clashed with, and when. */
+  conflict?: unknown;
   path: string;
   timestamp: string;
 }
@@ -80,11 +82,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
         }
         const code =
           'code' in res && typeof res.code === 'string' ? res.code : undefined;
+        const conflict = 'conflict' in res ? res.conflict : undefined;
         return {
           statusCode,
           error,
           message: String(msg),
           ...(code ? { code } : {}),
+          ...(conflict ? { conflict } : {}),
           path,
           timestamp,
         };

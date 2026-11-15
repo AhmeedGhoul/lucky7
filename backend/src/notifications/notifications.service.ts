@@ -15,6 +15,7 @@ import { streamDateOf } from '../exchange/list-filters';
 import { collectionAmounts } from '../exchange/payment-status';
 import { NationalCommitteeService } from '../national-committee/national-committee.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { SyncConflictsService } from '../sync-conflicts/sync-conflicts.service';
 import { TodosService } from '../todos/todos.service';
 import { TreasuryService } from '../treasury/treasury.service';
 import {
@@ -41,6 +42,7 @@ export class NotificationsService {
     private readonly todos: TodosService,
     private readonly treasury: TreasuryService,
     private readonly budgets: BudgetService,
+    private readonly conflicts: SyncConflictsService,
   ) {}
 
   async list(user: AuthUser) {
@@ -60,6 +62,8 @@ export class NotificationsService {
     const until = parseDateOnly(staleUntil(today));
 
     const budget = await this.budgets.current();
+    const openConflicts =
+      user.role === Role.VIEWER ? 0 : await this.conflicts.countOpen(user);
     const [waiting, decided, nc, todos, exchange, positions, stale] =
       await Promise.all([
         isVp ? this.approvals.countPending() : Promise.resolve(0),
@@ -102,6 +106,7 @@ export class NotificationsService {
       today,
       isVp,
       approvalsWaiting: waiting,
+      openConflicts,
       decided: decided.map((d) => ({
         id: d.id,
         status: d.status as 'APPROVED' | 'REJECTED',

@@ -37,6 +37,14 @@ class User {
   final Role role;
   final String? personId;
 
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'email': email,
+    'fullName': fullName,
+    'role': role.apiValue,
+    'personId': personId,
+  };
+
   bool get isVp => role == Role.vpFinance;
 
   /// False for a Viewer (V15): the app shows no button that changes data.

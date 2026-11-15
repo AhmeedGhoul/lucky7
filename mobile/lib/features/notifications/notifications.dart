@@ -60,6 +60,7 @@ class AppNotification {
     'budget' => Routes.budget,
     'transactions' => Routes.transactions,
     'people' => Routes.people,
+    'conflicts' => Routes.conflicts,
     _ => null,
   };
 }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../l10n/l10n.dart';
+import '../layout/breakpoints.dart';
 import '../theme/theme_context.dart';
 import '../theme/tokens/dimens.dart';
 import 'network_health.dart';
@@ -172,6 +173,78 @@ class _Bar extends StatelessWidget {
                 ),
               ],
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// V30: next to the Home title: Live (green), Waking up (blue, spinning) or Offline (amber).
+/// Always current: it follows every request, the phone's network changes and a check every
+/// minute. Tap: ask the server again now. Large text or a narrow bar: the dot only (the state
+/// is still read out by screen readers).
+class ConnectionBadge extends ConsumerWidget {
+  const ConnectionBadge({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final health = ref.watch(networkHealthProvider);
+    final l10n = context.l10n;
+    final c = context.colors;
+    final (label, color) = switch (health.reachability) {
+      Reachability.online => (l10n.netLive, c.success),
+      Reachability.serverUnreachable => (l10n.netWaking, c.info),
+      Reachability.offline => (l10n.netOffline, c.warning),
+    };
+    final dotOnly = context.largeText || MediaQuery.sizeOf(context).width < 340;
+    final dot = health.reachability == Reachability.serverUnreachable
+        ? SizedBox.square(
+            dimension: 10,
+            child: CircularProgressIndicator(strokeWidth: 2, color: color),
+          )
+        : DecoratedBox(
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            child: const SizedBox.square(dimension: 10),
+          );
+    return Semantics(
+      button: true,
+      label: l10n.netBadgeLabel(label),
+      excludeSemantics: true,
+      child: Tooltip(
+        message: label,
+        child: InkWell(
+          key: Key('net-badge-${health.reachability.name}'),
+          borderRadius: BorderRadius.circular(Radii.lg),
+          onTap: () => ref.read(networkHealthProvider.notifier).checkNow(),
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: dotOnly ? Space.xs : Space.sm,
+              vertical: Space.xxs,
+            ),
+            decoration: BoxDecoration(
+              color: c.tintOf(color),
+              borderRadius: BorderRadius.circular(Radii.lg),
+              border: Border.all(color: color.withValues(alpha: 0.5)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                dot,
+                if (!dotOnly) ...[
+                  const SizedBox(width: Space.xs),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: context.text.labelMedium?.copyWith(
+                      color: c.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),

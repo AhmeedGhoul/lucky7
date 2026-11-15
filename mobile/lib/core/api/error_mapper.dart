@@ -34,8 +34,11 @@ AppException _fromResponse(Response<dynamic>? response) {
   final body = response?.data;
   String? message;
   String? code;
+  Map<String, dynamic>? conflict;
   var details = const <String>[];
   if (body is Map) {
+    final x = body['conflict'];
+    if (x is Map<String, dynamic>) conflict = x;
     final c = body['code'];
     if (c is String && c.isNotEmpty) code = c;
     final m = body['message'];
@@ -64,5 +67,6 @@ AppException _fromResponse(Response<dynamic>? response) {
     details: details,
     statusCode: status,
     code: code,
+    conflict: conflict,
   );
 }

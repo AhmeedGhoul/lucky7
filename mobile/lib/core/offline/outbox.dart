@@ -53,6 +53,8 @@ class OutboxEntry {
     this.attempts = 0,
     this.error,
     this.seq,
+    this.conflictId,
+    this.conflictWith,
   });
 
   /// A new change with a fresh key.
@@ -115,6 +117,21 @@ class OutboxEntry {
   /// Order in the queue (set by the store).
   final int? seq;
 
+  /// V31: the conflict's id on the server once reported (VP Finance sees it there).
+  final String? conflictId;
+
+  /// V31: who saved the version this change clashed with: `{changedBy: {id, fullName}, changedAt}`.
+  final Map<String, dynamic>? conflictWith;
+
+  String? get changedById =>
+      (conflictWith?['changedBy'] as Map<String, dynamic>?)?['id'] as String?;
+  String? get changedByName =>
+      (conflictWith?['changedBy'] as Map<String, dynamic>?)?['fullName']
+          as String?;
+  DateTime? get changedAt => conflictWith?['changedAt'] is String
+      ? DateTime.tryParse(conflictWith!['changedAt'] as String)?.toLocal()
+      : null;
+
   bool get isCreate => method == 'POST' && isLocalId(entityId) && !isUpload;
 
   /// A file upload (receipt) whose bytes are kept on the phone.
@@ -134,6 +151,9 @@ class OutboxEntry {
     bool clearError = false,
     String? ifMatch,
     int? seq,
+    String? conflictId,
+    Map<String, dynamic>? conflictWith,
+    bool clearConflict = false,
   }) => OutboxEntry(
     id: id,
     userId: userId,
@@ -150,6 +170,8 @@ class OutboxEntry {
     attempts: attempts ?? this.attempts,
     error: clearError ? null : (error ?? this.error),
     seq: seq ?? this.seq,
+    conflictId: clearConflict ? null : (conflictId ?? this.conflictId),
+    conflictWith: clearConflict ? null : (conflictWith ?? this.conflictWith),
   );
 
   Map<String, Object?> toRow() => {
@@ -167,6 +189,8 @@ class OutboxEntry {
     'state': state.name,
     'attempts': attempts,
     'error': error,
+    'conflictId': conflictId,
+    'conflictWith': conflictWith == null ? null : jsonEncode(conflictWith),
   };
 
   factory OutboxEntry.fromRow(Map<String, Object?> r) => OutboxEntry(
@@ -189,6 +213,10 @@ class OutboxEntry {
     state: OutboxState.fromName(r['state']! as String),
     attempts: r['attempts'] as int? ?? 0,
     error: r['error'] as String?,
+    conflictId: r['conflictId'] as String?,
+    conflictWith: r['conflictWith'] == null
+        ? null
+        : jsonDecode(r['conflictWith']! as String) as Map<String, dynamic>,
   );
 }
 

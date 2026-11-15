@@ -15,6 +15,7 @@ import '../api/api_client.dart';
 import '../config/env.dart';
 import '../config/server_address.dart';
 import '../offline/background_sync.dart';
+import '../router/routes.dart';
 
 /// Phone notifications (VP decision V24, answers Q12): the same server notifications as the
 /// bell, shown by the phone itself, as pop-ups and in the notification shade, even when the
@@ -151,6 +152,32 @@ abstract final class PhoneNotifications {
     await _saveShown({});
   }
 
+  /// V31: found while the app was closed: a change made on this phone was refused or clashed with
+  /// a newer version. Tapping it opens "Changes on this phone". (Runs where no translations are
+  /// loaded: the texts match `bgAttentionTitle` / `bgAttentionBody` in app_en.arb.)
+  static Future<void> announceSyncAttention(int count) async {
+    if (!ready || count <= 0) return;
+    await _plugin.show(
+      id: phoneIdOf('sync-attention'),
+      title: 'Lucky7: a change needs your decision',
+      body: count == 1
+          ? '1 change made on this phone could not be saved as it was. Open the app to review.'
+          : '$count changes made on this phone could not be saved as they were. Open the app to review.',
+      payload: Routes.outbox,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channel.id,
+          _channel.name,
+          channelDescription: _channel.description,
+          importance: Importance.high,
+          priority: Priority.high,
+          color: const Color(0xFFC8102E),
+        ),
+        iOS: const DarwinNotificationDetails(),
+      ),
+    );
+  }
+
   /// Pops up what is new; remembers what is still current, so a fixed problem that comes
   /// back later is announced again.
   static Future<void> announce(List<AppNotification> items) async {
@@ -217,7 +244,13 @@ void lucky7BackgroundDispatcher() {
     if (base == null) return true;
     var sent = true;
     try {
-      sent = await sendOutboxInBackground(base: base);
+      sent = await sendOutboxInBackground(
+        base: base,
+        onNewAttention: (count) async {
+          await PhoneNotifications.init();
+          await PhoneNotifications.announceSyncAttention(count);
+        },
+      );
     } catch (e) {
       debugPrint('[outbox] background send failed: $e');
     }

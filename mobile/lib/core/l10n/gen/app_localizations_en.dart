@@ -66,6 +66,111 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your session has expired. Please sign in again.';
 
   @override
+  String get conflictsTitle => 'Conflicts';
+
+  @override
+  String get conflictsOpen => 'Waiting';
+
+  @override
+  String get conflictsDecided => 'Decided';
+
+  @override
+  String get conflictsNoneOpen =>
+      'No conflicts. Every change made offline reached the server.';
+
+  @override
+  String get conflictsNoneDecided => 'No decided conflicts yet.';
+
+  @override
+  String get conflictsIntro =>
+      'A change made offline clashed with a newer version saved by someone else. The newer version stays until a decision is made.';
+
+  @override
+  String get conflictsIntroVp =>
+      'Changes made offline that clashed with a newer version. You see everyone\'s; the person\'s phone carries out your decision the next time it syncs.';
+
+  @override
+  String conflictBy(String name) {
+    return 'Made offline by $name';
+  }
+
+  @override
+  String conflictWith(String name, String time) {
+    return 'Clashed with the version $name saved on $time';
+  }
+
+  @override
+  String get conflictWithUnknown =>
+      'Clashed with a newer version on the server';
+
+  @override
+  String get conflictKeepCurrent => 'Keep the current version';
+
+  @override
+  String conflictApplyTheirs(String name) {
+    return 'Apply $name\'s change';
+  }
+
+  @override
+  String get conflictApplyMine => 'Apply my change';
+
+  @override
+  String get conflictVpDecides =>
+      'This clashed with someone else\'s change: VP Finance decides whether yours is applied. You can keep their version.';
+
+  @override
+  String conflictDecidedKeep(String name) {
+    return 'Current version kept by $name';
+  }
+
+  @override
+  String conflictDecidedApply(String name) {
+    return 'Offline change applied by $name';
+  }
+
+  @override
+  String get conflictDecidedDone =>
+      'Decided. The phone that made the change carries it out.';
+
+  @override
+  String get conflictAlreadyDecided =>
+      'Already decided by someone else: that decision is carried out.';
+
+  @override
+  String conflictsMenuOpen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wait for a decision',
+      one: '1 waits for a decision',
+      zero: 'No conflicts',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncAllSaved => 'Everything is saved on the server.';
+
+  @override
+  String get unlockNoServer =>
+      'Unlocked, but the server can\'t be reached and this phone has nothing saved to open with yet. Check the internet, then try again.';
+
+  @override
+  String get bgAttentionTitle => 'Lucky7: a change needs your decision';
+
+  @override
+  String bgAttentionBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count changes made on this phone could not be saved as they were',
+      one: '1 change made on this phone could not be saved as it was',
+    );
+    return '$_temp0. Open the app to review.';
+  }
+
+  @override
   String get syncSavedOnPhone =>
       'Saved on this phone. It will be sent when the server answers.';
 
@@ -189,6 +294,20 @@ class AppLocalizationsEn extends AppLocalizations {
       one: 'it',
     );
     return '$_temp0 not reached the server yet. Signing out deletes $_temp1.';
+  }
+
+  @override
+  String get netLive => 'Live';
+
+  @override
+  String get netOffline => 'Offline';
+
+  @override
+  String get netWaking => 'Waking up';
+
+  @override
+  String netBadgeLabel(String state) {
+    return 'Connection: $state. Tap to check again.';
   }
 
   @override

@@ -335,6 +335,43 @@ Replaces the start-up wait of V28: the app never waits for the server to show da
   it once. After a server error (5xx, rate limit) the outbox pauses until its retry instead of retrying each new
   change. Queued changes are never lost.
 
+### V30. Open at once after Face ID / passcode; Live badge on Home (decided 2026-11-15)
+- **No wait after unlocking:** the phone keeps who is signed in (id, name, email, role — never the password)
+  in the Keychain / Android Keystore next to the session tokens. After Face ID / passcode (or at start-up
+  without quick unlock) the app opens at once as that user, from the data saved on the phone; the server is
+  asked in the background. Its answer replaces the stored user (a changed role applies); a refused session
+  signs out like an expired one; no answer (offline, server asleep) changes nothing. Sign-out and an expired
+  session remove the stored user. Only the first start after installing (or after an update from 1.1.0, once)
+  still waits, and then the unlock screen says "Waking up the server…" instead of spinning silently.
+- **Not stored:** the email and password. Signing in with them still needs the server (first login on a
+  phone, after sign-out, or after 30 days without opening the app).
+- **Live badge:** next to the Home title, Live (green), Waking up (blue, spinning) or Offline (amber). It
+  follows every request and the phone's network changes, and while online asks `GET /health` every minute,
+  so it never shows Live for a server that fell asleep. Tap to check again.
+
+### V31. Offline edit conflicts: reported, seen by VP Finance, decided by rule (decided 2026-11-15)
+- **What a conflict is:** an edit (transaction or To-Do) made offline that reaches the server after someone saved
+  a newer version (409 STALE_VERSION). The newer version always stays until a decision is made. The 409 now says
+  who saved it and when (from the audit log).
+- **Reported to the server:** the phone that made the change reports it (`POST /sync-conflicts`, once per attempt).
+  **VP Finance sees every open conflict; everyone else sees only their own** (`GET /sync-conflicts`; someone
+  else's is "not found").
+- **Who decides:** the owner may always keep the newer version. Applying the offline change is allowed to the
+  owner only when the newer version was theirs too (their other phone); **over someone else's change — e.g. one
+  Finance Manager's offline edit against another's — VP Finance decides**. VP Finance may decide either way on any
+  conflict. A conflict is decided once (a second decision is refused).
+- **Carried out by the owner's phone:** the decision is stored on the server; the record is never changed by the
+  conflict itself. The owner's phone checks every minute while a conflict waits (and whenever it syncs, also in
+  the background) and then drops its change (keep) or sends it again on the latest version (apply), as the owner,
+  with their role and audit trail. If that clashes again, it is a new conflict.
+- **Where it shows:** a "Conflicts" entry in Profile (VP Finance: everyone's; others: their own) with Waiting /
+  Decided; a red dot on the avatar on Home when a change or a conflict waits for a decision; a notification for
+  VP Finance ("… wait for your decision") and for the owner; and, when the background task finds a refusal or a
+  conflict while the app is closed, a phone notification. "Changes on this phone" stays in Profile even when
+  empty ("Everything is saved on the server").
+- **Unlock without the server:** if the phone has nothing saved to open with yet and the server can't be reached,
+  the app stays on the unlock screen with a note (the session is kept) instead of going to the login.
+
 ## Assumed, to confirm
 
 We build on these now so work is not blocked. Each one is configurable: if AIESEC answers

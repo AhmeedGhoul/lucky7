@@ -11,6 +11,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_list_tile.dart';
 import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/feedback.dart';
+import '../../../core/offline/conflicts_api.dart';
 import '../../../core/offline/outbox_controller.dart';
 import '../../auth/data/device_lock.dart';
 import '../../auth/domain/user.dart';
@@ -19,7 +20,7 @@ import '../../operations/presentation/operations_providers.dart';
 import '../../operations/presentation/operations_widgets.dart';
 
 /// Keep equal to `version:` in pubspec.yaml (without the build number).
-const appVersion = '1.1.0';
+const appVersion = '1.2.0';
 
 String roleLabel(AppLocalizations l10n, Role role) => switch (role) {
   Role.vpFinance => l10n.roleVpFinance,
@@ -112,6 +113,7 @@ class ProfileScreen extends ConsumerWidget {
             ),
             if (isVp) const _SyncTile(),
             const _OutboxTile(),
+            if (ref.watch(canEditProvider)) const _ConflictsTile(),
             const _QuickUnlockTile(),
             const SizedBox(height: Space.lg),
             AppButton.secondary(
@@ -214,24 +216,53 @@ class _QuickUnlockTileState extends ConsumerState<_QuickUnlockTile> {
   }
 }
 
-/// V29: the changes kept on this phone (shown only when there are some).
+/// V29: the changes kept on this phone. Always shown (V31): "Everything is saved" when empty.
 class _OutboxTile extends ConsumerWidget {
   const _OutboxTile();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final outbox = ref.watch(outboxProvider);
-    if (outbox.isEmpty) return const SizedBox.shrink();
     final l10n = context.l10n;
     return AppListTile(
       key: const Key('profile-outbox'),
       title: l10n.syncScreenTitle,
-      subtitle: outbox.needAttention > 0
+      subtitle: outbox.isEmpty
+          ? l10n.syncAllSaved
+          : outbox.needAttention > 0
           ? l10n.syncBarAttention(outbox.needAttention)
           : l10n.syncBarWaiting(outbox.waiting),
-      leading: const Icon(Icons.cloud_upload_outlined),
+      leading: Icon(
+        outbox.needAttention > 0
+            ? Icons.error_outline
+            : outbox.isEmpty
+            ? Icons.cloud_done_outlined
+            : Icons.cloud_upload_outlined,
+      ),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => context.push(Routes.outbox),
+    );
+  }
+}
+
+/// V31: conflicts waiting for a decision (VP Finance: everyone's; others: their own).
+class _ConflictsTile extends ConsumerWidget {
+  const _ConflictsTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final open = ref.watch(openConflictCountProvider);
+    final l10n = context.l10n;
+    return AppListTile(
+      key: const Key('profile-conflicts'),
+      title: l10n.conflictsTitle,
+      subtitle: l10n.conflictsMenuOpen(open),
+      leading: Icon(
+        Icons.sync_problem_outlined,
+        color: open > 0 ? context.colors.warning : null,
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push(Routes.conflicts),
     );
   }
 }

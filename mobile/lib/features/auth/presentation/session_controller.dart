@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/app_exception.dart';
@@ -7,6 +9,7 @@ import '../../../core/offline/outbox_controller.dart';
 import '../../../core/offline/outbox_files.dart';
 import '../data/auth_api.dart';
 import '../data/device_lock.dart';
+import '../data/session_user_store.dart';
 import '../domain/session.dart';
 import '../domain/user.dart';
 
@@ -33,6 +36,17 @@ final isVpProvider = Provider<bool>(
   (ref) => ref.watch(currentUserProvider)?.isVp ?? false,
 );
 
+/// What [SessionController.unlock] did.
+enum UnlockResult {
+  unlocked,
+
+  /// The check failed or was cancelled.
+  notUnlocked,
+
+  /// Checked, but the server can't be reached and nothing is saved to open with yet.
+  noServer,
+}
+
 class SessionController extends Notifier<SessionState> {
   @override
   SessionState build() => const SessionUnknown();
@@ -57,29 +71,62 @@ class SessionController extends Notifier<SessionState> {
   }
 
   /// V26: Face ID / fingerprint / passcode, then the stored session is used.
-  /// Returns false (and stays [Locked]) when the check fails or is cancelled.
-  Future<bool> unlock(String reason) async {
-    if (state is! Locked) return false;
-    if (!await ref.read(deviceLockProvider).authenticate(reason)) return false;
-    await _resume();
-    return true;
+  /// V31: when this phone has nothing saved to open with and the server can't be reached, it stays
+  /// [Locked] (the session is still valid) instead of going to the login.
+  Future<UnlockResult> unlock(String reason) async {
+    if (state is! Locked) return UnlockResult.notUnlocked;
+    if (!await ref.read(deviceLockProvider).authenticate(reason)) {
+      return UnlockResult.notUnlocked;
+    }
+    return await _resume(waitForServer: true)
+        ? UnlockResult.unlocked
+        : UnlockResult.noServer;
   }
 
   Future<bool> _resume({bool waitForServer = false}) async {
+    // V30: signed in on this phone before: open at once as that user, and ask the server who we
+    // are in the background (a changed role is picked up; a refused session signs out).
+    final saved = await ref.read(sessionUserStoreProvider).read();
+    if (saved != null) {
+      state = SignedIn(saved);
+      unawaited(_checkWithServer());
+      return true;
+    }
     final store = ref.read(tokenStoreProvider);
     try {
-      state = SignedIn(await ref.read(authApiProvider).me());
+      final user = await ref.read(authApiProvider).me();
+      state = SignedIn(user);
+      await ref.read(sessionUserStoreProvider).write(user);
       return true;
     } on AppException catch (e) {
       // Only the server saying no ends the session. V29: offline or a sleeping server, the
       // saved copy of /auth/me answers (no wait); with no saved copy yet the tokens are kept.
       if (e.kind == AppErrorKind.unauthorized) {
         await store.clear();
-      } else if (waitForServer && state is SessionUnknown) {
+      } else if (waitForServer &&
+          (state is SessionUnknown || state is Locked)) {
         return false;
       }
       state = const SignedOut();
       return true;
+    }
+  }
+
+  /// V30: in the background, after opening from the phone: the server's answer replaces the
+  /// stored user; "no" signs out (like an expired session); no answer changes nothing.
+  Future<void> _checkWithServer() async {
+    try {
+      final user = await ref.read(authApiProvider).me();
+      if (!ref.mounted || state is! SignedIn) return;
+      state = SignedIn(user);
+      await ref.read(sessionUserStoreProvider).write(user);
+    } on AppException catch (e) {
+      if (!ref.mounted || e.kind != AppErrorKind.unauthorized) return;
+      await ref.read(tokenStoreProvider).clear();
+      await ref.read(sessionUserStoreProvider).clear();
+      sessionExpired();
+    } catch (_) {
+      // Anything else: the stored session stays; the next answer decides.
     }
   }
 
@@ -95,6 +142,7 @@ class SessionController extends Notifier<SessionState> {
     // V29: a new session starts from live data, never another user's saved copy.
     await _clearSavedData();
     await ref.read(tokenStoreProvider).write(result.tokens);
+    await ref.read(sessionUserStoreProvider).write(result.user);
     if (beforeEnter != null) await beforeEnter();
     state = SignedIn(result.user);
   }
@@ -111,6 +159,7 @@ class SessionController extends Notifier<SessionState> {
       // Ignore: the refresh token expires on its own; local sign-out must always work.
     } finally {
       await store.clear();
+      await ref.read(sessionUserStoreProvider).clear();
       await _clearSavedData();
       // V29: changes not sent yet are deleted too (Profile warns before signing out). The outbox
       // itself empties when the user is gone.
@@ -135,6 +184,7 @@ class SessionController extends Notifier<SessionState> {
 
   /// Called by the API client when the refresh token is rejected.
   void sessionExpired() {
+    unawaited(ref.read(sessionUserStoreProvider).clear());
     if (state is SignedIn) state = const SignedOut(expired: true);
   }
 }

@@ -27,6 +27,7 @@ import { StatisticsModule } from './statistics/statistics.module';
 import { ExportsModule } from './exports/exports.module';
 import { BudgetModule } from './budget/budget.module';
 import { StorageModule } from './storage/storage.module';
+import { SyncConflictsModule } from './sync-conflicts/sync-conflicts.module';
 import { SemestersModule } from './semesters/semesters';
 import { TodosModule } from './todos/todos.module';
 import { TransactionsModule } from './transactions/transactions.module';
@@ -64,6 +65,7 @@ import { UsersModule } from './users/users.module';
     ExchangeModule,
     NationalCommitteeModule,
     TodosModule,
+    SyncConflictsModule,
     NotificationsModule,
     StatisticsModule,
     ExportsModule,

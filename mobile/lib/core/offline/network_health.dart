@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,6 +50,7 @@ class NetworkHealthConfig {
     this.firstRetry = const Duration(seconds: 3),
     this.maxRetry = const Duration(seconds: 30),
     this.watchConnectivity = true,
+    this.liveCheckEvery = const Duration(minutes: 1),
   });
 
   /// After losing the server, ask `/health` again after this long, doubling up to [maxRetry].
@@ -57,10 +59,25 @@ class NetworkHealthConfig {
 
   /// Listen to the phone's Wi-Fi / mobile data changes (off in widget tests: no plugin there).
   final bool watchConnectivity;
+
+  /// V30: while online, ask `/health` this often so the Live badge is never stale (the free
+  /// server falls asleep after 15 idle minutes). Null: never (tests).
+  final Duration? liveCheckEvery;
 }
 
+/// Widget and unit tests run with FLUTTER_TEST set: no repeating timers there.
+final bool underTest = () {
+  try {
+    return Platform.environment.containsKey('FLUTTER_TEST');
+  } catch (_) {
+    return false;
+  }
+}();
+
 final networkHealthConfigProvider = Provider<NetworkHealthConfig>(
-  (ref) => const NetworkHealthConfig(),
+  (ref) => underTest
+      ? const NetworkHealthConfig(liveCheckEvery: null)
+      : const NetworkHealthConfig(),
 );
 
 final networkHealthProvider =
@@ -75,6 +92,7 @@ final networkHealthProvider =
 class NetworkHealthMonitor extends Notifier<NetworkHealth>
     implements ReachabilityReporter {
   Timer? _retry;
+  Timer? _live;
   Duration? _nextPause;
   bool _probing = false;
   bool _deviceOffline = false;
@@ -84,8 +102,16 @@ class NetworkHealthMonitor extends Notifier<NetworkHealth>
   NetworkHealth build() {
     ref.onDispose(() {
       _retry?.cancel();
+      _live?.cancel();
       unawaited(_connectivity?.cancel());
     });
+    final every = ref.read(networkHealthConfigProvider).liveCheckEvery;
+    if (every != null) {
+      _live = Timer.periodic(every, (_) {
+        // Out of reach, the retry loop already asks; online, confirm it still is.
+        if (state.isOnline && !_probing) unawaited(checkNow());
+      });
+    }
     if (ref.read(networkHealthConfigProvider).watchConnectivity) {
       _connectivity = Connectivity().onConnectivityChanged.listen(
         _onConnectivity,

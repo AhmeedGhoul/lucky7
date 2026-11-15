@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,6 +25,18 @@ class UnlockScreen extends ConsumerStatefulWidget {
 class _UnlockScreenState extends ConsumerState<UnlockScreen> {
   bool _busy = false;
   bool _failed = false;
+  bool _noServer = false;
+
+  /// V30: the check passed but the server is slow to say who we are (only possible before the
+  /// phone has stored the user, e.g. the first start after an update).
+  bool _slow = false;
+  Timer? _slowTimer;
+
+  @override
+  void dispose() {
+    _slowTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -37,14 +51,22 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
     setState(() {
       _busy = true;
       _failed = false;
+      _noServer = false;
     });
-    final ok = await ref
+    _slowTimer?.cancel();
+    _slowTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted && _busy) setState(() => _slow = true);
+    });
+    final result = await ref
         .read(sessionProvider.notifier)
         .unlock(context.l10n.unlockReason);
+    _slowTimer?.cancel();
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _failed = !ok;
+      _slow = false;
+      _failed = result == UnlockResult.notUnlocked;
+      _noServer = result == UnlockResult.noServer;
     });
   }
 
@@ -87,6 +109,42 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                           ),
                         ),
                         const SizedBox(height: Space.lg),
+                        if (_slow) ...[
+                          Semantics(
+                            liveRegion: true,
+                            child: NoticeBanner(
+                              key: const Key('unlock.waking'),
+                              icon: Icons.cloud_sync_outlined,
+                              title: l10n.splashWakingTitle,
+                              color: c.info,
+                              lines: [
+                                Text(
+                                  l10n.splashWakingBody,
+                                  style: context.text.bodyMedium,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: Space.md),
+                        ],
+                        if (_noServer) ...[
+                          Semantics(
+                            liveRegion: true,
+                            child: NoticeBanner(
+                              key: const Key('unlock.no-server'),
+                              icon: Icons.cloud_off_outlined,
+                              title: l10n.splashUnreachableTitle,
+                              color: c.warning,
+                              lines: [
+                                Text(
+                                  l10n.unlockNoServer,
+                                  style: context.text.bodyMedium,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: Space.md),
+                        ],
                         if (_failed) ...[
                           Semantics(
                             liveRegion: true,

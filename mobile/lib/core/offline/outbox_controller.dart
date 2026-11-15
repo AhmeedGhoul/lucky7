@@ -72,6 +72,7 @@ class OutboxConfig {
   const OutboxConfig({
     this.firstAnswerWait = const Duration(seconds: 4),
     this.serverErrorRetry = const Duration(seconds: 15),
+    this.followConflictsEvery = const Duration(minutes: 1),
   });
 
   /// How long a save waits for the server before saying "saved on this phone".
@@ -79,10 +80,16 @@ class OutboxConfig {
 
   /// After a 5xx or a rate limit, try again after this long (times the number of attempts).
   final Duration serverErrorRetry;
+
+  /// V31: while a conflict waits for a decision (VP Finance's), ask the server this often.
+  /// Null: never (tests).
+  final Duration? followConflictsEvery;
 }
 
 final outboxConfigProvider = Provider<OutboxConfig>(
-  (ref) => const OutboxConfig(),
+  (ref) => underTest
+      ? const OutboxConfig(followConflictsEvery: null)
+      : const OutboxConfig(),
 );
 
 /// What the phone has waiting for the server.
@@ -196,9 +203,25 @@ class OutboxController extends Notifier<OutboxStatus> {
   /// The latest `updatedAt` the server gave each record in this run (for [chainedVersion]).
   final _versions = <String, String>{};
 
+  Timer? _follow;
+
   @override
   OutboxStatus build() {
-    ref.onDispose(() => _retry?.cancel());
+    ref.onDispose(() {
+      _retry?.cancel();
+      _follow?.cancel();
+    });
+    final every = ref.read(outboxConfigProvider).followConflictsEvery;
+    if (every != null) {
+      _follow = Timer.periodic(every, (_) {
+        final waiting = state.entries.any(
+          (e) => e.state == OutboxState.conflict,
+        );
+        if (waiting && ref.read(networkHealthProvider).isOnline) {
+          unawaited(kick());
+        }
+      });
+    }
     ref.listen(outboxUserIdProvider, (_, id) {
       _userId = id;
       _loaded = _load();
@@ -317,7 +340,7 @@ class OutboxController extends Notifier<OutboxStatus> {
   }
 
   Future<void> _drain() async {
-    if (_userId == null) return;
+    if (!ref.mounted || _userId == null) return;
     if (_paused) {
       _releaseWaiters();
       return;
@@ -327,7 +350,8 @@ class OutboxController extends Notifier<OutboxStatus> {
       return;
     }
     final blocked = <String>{};
-    var changed = false;
+    var changed = await _followConflicts();
+    if (!ref.mounted) return;
     for (final e in List.of(state.entries)) {
       if (!ref.mounted) return;
       final key = e.entityId ?? e.id;
@@ -486,14 +510,105 @@ class OutboxController extends Notifier<OutboxStatus> {
       waiter.complete(_Refused(error));
       return;
     }
-    final updated = e.copyWith(
+    final isConflict = s == OutboxState.conflict;
+    // A new clash is a new conflict: its earlier server id (if any) is forgotten.
+    final base = isConflict ? e.copyWith(clearConflict: true) : e;
+    final updated = base.copyWith(
       state: s,
       attempts: e.attempts + 1,
       error: error.serverMessage ?? error.details.join(' '),
+      conflictWith: isConflict ? error.conflict : null,
     );
     await _store.update(updated);
     _replace(updated);
     if (waiter != null && !waiter.isCompleted) waiter.complete(const _Queued());
+    if (isConflict) await _reportConflict(updated);
+  }
+
+  // ---- V31: conflicts are reported to the server; VP Finance sees them all ----
+
+  static const _reportable = {'transaction', 'todo'};
+
+  /// Tells the server about a conflict (once per attempt: sent again it is the same conflict).
+  Future<void> _reportConflict(OutboxEntry e) async {
+    if (!_reportable.contains(e.entity) || e.conflictId != null) return;
+    final serverId = isLocalId(e.entityId)
+        ? state.serverIds[e.entityId]
+        : e.entityId;
+    try {
+      final answer = await _send(
+        _request(e, 'POST', '/sync-conflicts', {
+          'clientChangeId': '${e.id}:${e.attempts}',
+          'entityType': e.entity,
+          'entityId': ?serverId,
+          'label': e.label,
+          'attempted': ?e.body,
+          'changedById': ?e.changedById,
+          'changedAt': ?e.conflictWith?['changedAt'],
+        }),
+      );
+      final id = answer?['id'];
+      if (id is String && ref.mounted) {
+        final reported = (_find(e.id) ?? e).copyWith(conflictId: id);
+        await _store.update(reported);
+        _replace(reported);
+      }
+    } catch (_) {
+      // Reported again the next time the outbox runs.
+    }
+  }
+
+  /// Before sending: conflicts not reported yet are reported; decisions taken on the server (by
+  /// VP Finance, or by the owner on another screen) are carried out here.
+  Future<bool> _followConflicts() async {
+    var changed = false;
+    for (final e in List.of(state.entries)) {
+      if (!ref.mounted) return changed;
+      if (e.state != OutboxState.conflict) continue;
+      final id = e.conflictId;
+      if (id == null) {
+        await _reportConflict(e);
+        continue;
+      }
+      Map<String, dynamic>? c;
+      try {
+        c = await _send(_request(e, 'GET', '/sync-conflicts/$id'));
+      } catch (_) {
+        continue; // asked again next time
+      }
+      if (c?['status'] != 'RESOLVED') continue;
+      changed = true;
+      if (c?['resolution'] == 'APPLY_MINE') {
+        await _reapply(e);
+      } else {
+        await _drop(e);
+      }
+    }
+    return changed;
+  }
+
+  OutboxEntry _request(
+    OutboxEntry e,
+    String method,
+    String path, [
+    Map<String, dynamic>? body,
+  ]) => OutboxEntry(
+    id: '${e.id}-$method-${path.hashCode}',
+    userId: e.userId,
+    method: method,
+    path: path,
+    body: body,
+    entity: e.entity,
+    label: e.label,
+    createdAt: e.createdAt,
+  );
+
+  /// Whether this user may apply their change over the newer version: over their own earlier
+  /// change (another phone), or as VP Finance; over someone else's, VP Finance decides.
+  bool canApplyMine(OutboxEntry e) {
+    final me = ref.read(currentUserProvider);
+    if (me == null) return false;
+    return me.isVp || e.changedById == null || e.changedById == me.id;
   }
 
   Future<void> _later(OutboxEntry e) async {
@@ -540,30 +655,65 @@ class OutboxController extends Notifier<OutboxStatus> {
     unawaited(kick(force: true));
   }
 
-  /// Conflict: apply my change on top of the latest server version.
+  /// Conflict: apply my change on top of the latest server version. With a reported conflict the
+  /// decision goes to the server first (over someone else's change it is refused: VP Finance
+  /// decides).
   Future<void> applyMineAgain(String id) async {
     final e = _find(id);
     if (e == null) return;
+    if (e.conflictId != null) await _decide(e, 'APPLY_MINE');
+    await _reapply(e);
+  }
+
+  /// Conflict: keep the server's version; my change is dropped.
+  Future<void> keepTheirs(String id) async {
+    final e = _find(id);
+    if (e == null) return;
+    if (e.conflictId != null) await _decide(e, 'KEEP_SERVER');
+    await _drop(e);
+  }
+
+  Future<void> _decide(OutboxEntry e, String resolution) async {
+    try {
+      await _send(
+        _request(e, 'POST', '/sync-conflicts/${e.conflictId}/resolve', {
+          'resolution': resolution,
+        }),
+      );
+    } on AppException catch (x) {
+      // Already decided (by VP Finance meanwhile): its decision is carried out instead.
+      if (x.kind == AppErrorKind.conflict) {
+        await _followConflicts();
+        throw const AppException(AppErrorKind.conflict);
+      }
+      rethrow;
+    }
+  }
+
+  /// Send it again on the latest version (a new clash is a new conflict).
+  Future<void> _reapply(OutboxEntry e) async {
     final resolved = await _resolveIds(e) ?? e;
-    final current = await _send(
-      OutboxEntry(
-        id: e.id,
-        userId: e.userId,
-        method: 'GET',
-        path: resolved.path,
-        entity: e.entity,
-        label: e.label,
-        createdAt: e.createdAt,
-      ),
-    );
+    final current = await _send(_request(e, 'GET', resolved.path));
     final version = current?['updatedAt'];
     final updated = e.copyWith(
       state: OutboxState.pending,
       clearError: true,
+      clearConflict: true,
       ifMatch: version is String ? version : null,
     );
     await _store.update(updated);
     _replace(updated);
+    unawaited(kick(force: true));
+  }
+
+  Future<void> _drop(OutboxEntry e) async {
+    await _store.remove(e.id);
+    await _deleteFile(e);
+    if (!ref.mounted) return;
+    state = state.copyWith(
+      entries: state.entries.where((x) => x.id != e.id).toList(),
+    );
+    _refreshScreens();
     unawaited(kick(force: true));
   }
 

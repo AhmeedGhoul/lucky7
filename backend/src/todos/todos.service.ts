@@ -4,7 +4,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { assertVersion, StaleVersionException } from '../common/stale-version';
+import {
+  isStale,
+  lastChangeOf,
+  StaleVersionException,
+} from '../common/stale-version';
 import {
   AccountClassification,
   Prisma,
@@ -179,7 +183,12 @@ export class TodosService {
   ) {
     const before = await this.prisma.todoItem.findUnique({ where: { id } });
     if (!before) throw new NotFoundException('To-Do item not found');
-    assertVersion(before.updatedAt, expectedVersion, 'To-Do item');
+    if (isStale(before.updatedAt, expectedVersion)) {
+      throw new StaleVersionException(
+        'To-Do item',
+        await lastChangeOf(this.prisma, 'TodoItem', id),
+      );
+    }
     const responsibleUserId =
       dto.responsibleUserId === undefined
         ? undefined
@@ -223,7 +232,12 @@ export class TodosService {
           where: { id, updatedAt: before.updatedAt },
           data,
         });
-        if (count === 0) throw new StaleVersionException('To-Do item');
+        if (count === 0) {
+          throw new StaleVersionException(
+            'To-Do item',
+            await lastChangeOf(this.prisma, 'TodoItem', id),
+          );
+        }
       }
       const after = expectedVersion
         ? await tx.todoItem.findUniqueOrThrow({ where: { id } })

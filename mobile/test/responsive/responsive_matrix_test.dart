@@ -3,6 +3,11 @@ import 'dart:typed_data';
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:finbardo/core/offline/conflicts_api.dart';
+import 'package:finbardo/core/offline/conflicts_screen.dart';
+
+import '../features/conflicts_test.dart' show FakeConflictsApi, conflictJson;
+
 import 'package:finbardo/core/offline/outbox.dart';
 import 'package:finbardo/core/offline/sync_screen.dart';
 import 'package:finbardo/core/offline/connection_banner.dart';
@@ -402,7 +407,23 @@ MemoryOutboxStore matrixOutbox() {
         preview: todoJson('t-3', 'Book the room for the general assembly'),
         error: 'Only VP Finance can change the responsible user of an item that someone else created',
       ),
-      e('m3', 'PATCH', 't-4', OutboxState.conflict),
+      OutboxEntry(
+        id: 'm3',
+        userId: vp.id,
+        method: 'PATCH',
+        path: '/todos/t-4',
+        entity: 'todo',
+        entityId: 't-4',
+        label:
+            'Edit To-Do: Ask the bank for the statement of the second account',
+        createdAt: DateTime(2026, 11, 3, 18, 45),
+        state: OutboxState.conflict,
+        conflictId: 'sc-1',
+        conflictWith: {
+          'changedBy': {'id': 'u-x', 'fullName': 'Mohamed Amine Ben Abdallah'},
+          'changedAt': '2026-11-03T08:00:00.000Z',
+        },
+      ),
     ]);
 }
 
@@ -461,12 +482,17 @@ class FixedHealth extends NetworkHealthMonitor {
 }
 
 class FakeSession extends SessionController {
-  FakeSession(this.initial);
+  FakeSession(this.initial, {this.unlockResult = UnlockResult.notUnlocked});
   final SessionState initial;
+
+  /// What unlocking answers (V31: noServer shows the "can't reach the server" note).
+  final UnlockResult unlockResult;
   @override
   SessionState build() => initial;
   @override
   Future<bool> restore({bool waitForServer = true}) async => true;
+  @override
+  Future<UnlockResult> unlock(String reason) async => unlockResult;
 }
 
 void main() {
@@ -509,6 +535,22 @@ void main() {
       const Locked(),
     ),
   };
+  // V31: unlocked, but no server and nothing saved yet: stays here with a note.
+  testWidgets(
+    'Unlock (no server yet): no overflow, no mid-word wrap (all sizes)',
+    (tester) => checkAllVariants(
+      tester,
+      'Unlock (no server yet)',
+      const UnlockScreen(),
+      overrides: [
+        ...overrides,
+        sessionProvider.overrideWith(
+          () =>
+              FakeSession(const Locked(), unlockResult: UnlockResult.noServer),
+        ),
+      ],
+    ),
+  );
   for (final MapEntry(key: name, value: (screen, state)) in auth.entries) {
     testWidgets(
       '$name: no overflow, no mid-word wrap (all sizes)',
@@ -1041,6 +1083,38 @@ void main() {
       overridesFor(planner: plannerOverrides(outbox: matrixOutbox())),
     ),
     'Changes on this phone (all sent)': (const SyncScreen(), overrides),
+    // V31: conflicts, as VP Finance (everyone's) and as a Finance Manager (VP decides).
+    'Conflicts (VP Finance, waiting)': (
+      ConflictsScreen(now: () => DateTime(2026, 11, 15, 18)),
+      [
+        ...overridesFor(),
+        conflictsApiProvider.overrideWithValue(
+          FakeConflictsApi([
+            conflictJson(
+              ownerName: 'Mohamed Amine Ben Abdallah',
+              canApply: true,
+            ),
+            conflictJson(id: 'sc-2', canApply: true),
+          ]),
+        ),
+      ],
+    ),
+    'Conflicts (Finance Manager, VP decides)': (
+      ConflictsScreen(now: () => DateTime(2026, 11, 15, 18)),
+      [
+        ...overridesFor(user: fm),
+        conflictsApiProvider.overrideWithValue(
+          FakeConflictsApi([conflictJson(ownerId: fm.id)]),
+        ),
+      ],
+    ),
+    'Conflicts (none)': (
+      ConflictsScreen(now: () => DateTime(2026, 11, 15, 18)),
+      [
+        ...overridesFor(),
+        conflictsApiProvider.overrideWithValue(FakeConflictsApi(const [])),
+      ],
+    ),
     // V29 step 4: waiting money changes (never counted), with long texts.
     'transaction list (changes on this phone)': (
       const TransactionsScreen(),
@@ -1102,6 +1176,25 @@ void main() {
     'Treasury (changes not counted yet)': (
       const TreasuryScreen(),
       overridesFor(planner: plannerOverrides(outbox: matrixMoneyOutbox())),
+    ),
+    'Dashboard (Offline badge)': (
+      const DashboardScreen(),
+      [
+        ...overridesFor(),
+        networkHealthProvider.overrideWith(
+          () => FixedHealth(const NetworkHealth(Reachability.offline)),
+        ),
+      ],
+    ),
+    'Dashboard (Waking up badge)': (
+      const DashboardScreen(),
+      [
+        ...overridesFor(),
+        networkHealthProvider.overrideWith(
+          () =>
+              FixedHealth(const NetworkHealth(Reachability.serverUnreachable)),
+        ),
+      ],
     ),
     'Dashboard (changes not counted yet)': (
       const DashboardScreen(),

@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:finbardo/core/api/app_exception.dart';
 import 'package:finbardo/core/api/providers.dart';
 import 'package:finbardo/core/offline/offline_providers.dart';
 import 'package:finbardo/core/offline/response_cache.dart';
 import 'package:finbardo/features/auth/data/auth_api.dart';
+
 import 'package:finbardo/features/auth/data/device_lock.dart';
+import 'package:finbardo/features/auth/data/session_user_store.dart';
 import 'package:finbardo/features/auth/data/token_store.dart';
 import 'package:finbardo/features/auth/domain/session.dart';
 import 'package:finbardo/features/auth/domain/user.dart';
@@ -27,9 +31,11 @@ void main() {
   late ProviderContainer c;
   late MemoryDeviceLock lock;
   late MemoryResponseCache saved;
+  late MemorySessionUserStore users;
 
   setUp(() {
     saved = MemoryResponseCache();
+    users = MemorySessionUserStore();
     api = MockAuthApi();
     store = MemoryTokenStore(const Tokens(accessToken: 'a', refreshToken: 'r'));
     lock = MemoryDeviceLock();
@@ -39,9 +45,69 @@ void main() {
         tokenStoreProvider.overrideWithValue(store),
         deviceLockProvider.overrideWithValue(lock),
         responseCacheProvider.overrideWithValue(saved),
+        sessionUserStoreProvider.overrideWithValue(users),
       ],
     );
     addTearDown(c.dispose);
+  });
+
+  group('V30 open at once', () {
+    test('signed in before on this phone: opens as that user without waiting for the server', () async {
+      users.user = fm;
+      final answer = Completer<User>();
+      when(() => api.me())
+          .thenAnswer((_) => answer.future); // the server is asleep
+      final opened = await c.read(sessionProvider.notifier).restore();
+      expect(opened, isTrue);
+      expect(c.read(currentUserProvider)?.id, fm.id);
+
+      // The server's answer replaces the stored user (e.g. a new role).
+      const promoted = User(
+        id: 'u2',
+        email: 'fm.demo@finbardo.local',
+        fullName: 'Youssef Trabelsi',
+        role: Role.vpFinance,
+      );
+      answer.complete(promoted);
+      await Future<void>.delayed(Duration.zero);
+      expect(c.read(isVpProvider), isTrue);
+      expect(users.user?.role, Role.vpFinance);
+    });
+
+    test(
+      'the server says the session is over: signed out, nothing kept',
+      () async {
+        users.user = fm;
+        when(() => api.me())
+            .thenThrow(const AppException(AppErrorKind.unauthorized));
+        await c.read(sessionProvider.notifier).restore();
+        await Future<void>.delayed(Duration.zero);
+        expect(c.read(sessionProvider), isA<SignedOut>());
+        expect(store.cached, isNull);
+        expect(users.user, isNull);
+      },
+    );
+
+    test('offline: stays signed in from the phone', () async {
+      users.user = fm;
+      when(() => api.me()).thenThrow(const AppException(AppErrorKind.network));
+      await c.read(sessionProvider.notifier).restore();
+      await Future<void>.delayed(Duration.zero);
+      expect(c.read(sessionProvider), isA<SignedIn>());
+      expect(store.cached, isNotNull);
+    });
+
+    test('a password login stores the user; sign-out removes it', () async {
+      when(() => api.login(any(), any())).thenAnswer(
+        (_) async =>
+            const LoginResult(Tokens(accessToken: 'a', refreshToken: 'r'), fm),
+      );
+      when(() => api.logout(any())).thenAnswer((_) async {});
+      await c.read(sessionProvider.notifier).login('fm@x.org', 'pw');
+      expect(users.user?.id, fm.id);
+      await c.read(sessionProvider.notifier).logout();
+      expect(users.user, isNull);
+    });
   });
 
   group('V29 offline', () {
@@ -156,7 +222,9 @@ void main() {
       lock.enabled = true;
       when(() => api.me()).thenAnswer((_) async => fm);
       await c.read(sessionProvider.notifier).restore();
-      final ok = await c.read(sessionProvider.notifier).unlock('Unlock');
+      final ok =
+          await c.read(sessionProvider.notifier).unlock('Unlock') ==
+          UnlockResult.unlocked;
       expect(ok, isTrue);
       expect(lock.prompts, 1);
       expect(c.read(currentUserProvider)?.email, fm.email);
@@ -169,7 +237,9 @@ void main() {
           ..enabled = true
           ..succeeds = false;
         await c.read(sessionProvider.notifier).restore();
-        final ok = await c.read(sessionProvider.notifier).unlock('Unlock');
+        final ok =
+            await c.read(sessionProvider.notifier).unlock('Unlock') ==
+            UnlockResult.unlocked;
         expect(ok, isFalse);
         expect(c.read(sessionProvider), isA<Locked>());
         expect(store.cached, isNotNull);
@@ -180,7 +250,10 @@ void main() {
     test('unlock when not Locked does nothing (no prompt)', () async {
       when(() => api.me()).thenAnswer((_) async => fm);
       await c.read(sessionProvider.notifier).restore();
-      expect(await c.read(sessionProvider.notifier).unlock('Unlock'), isFalse);
+      expect(
+        await c.read(sessionProvider.notifier).unlock('Unlock'),
+        UnlockResult.notUnlocked,
+      );
       expect(lock.prompts, 0);
     });
 

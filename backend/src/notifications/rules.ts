@@ -17,7 +17,9 @@ export type Target =
   | { screen: 'participant'; id: string }
   | { screen: 'budget' }
   | { screen: 'transactions'; filter: 'staleDrafts' | 'stalePending' }
-  | { screen: 'people' };
+  | { screen: 'people' }
+  /** V31: offline edit conflicts. */
+  | { screen: 'conflicts' };
 
 export interface Notification {
   /** Stable while the situation lasts, e.g. "nc-overdue-2026-10". */
@@ -57,6 +59,8 @@ export interface NotificationInput {
   today: string;
   isVp: boolean;
   approvalsWaiting: number;
+  /** V31: open offline edit conflicts this user sees (VP Finance: everyone's). */
+  openConflicts?: number;
   /** Finance Manager: their requests VP Finance decided in the last 7 days. */
   decided: DecidedRequest[];
   nc: NcMonth[];
@@ -116,6 +120,22 @@ export function monthLabel(month: string): string {
 export function buildNotifications(input: NotificationInput): Notification[] {
   const out: Notification[] = [];
   const { today } = input;
+
+  // ── Offline edit conflicts (V31) ──
+  const conflicts = input.openConflicts ?? 0;
+  if (conflicts > 0)
+    out.push({
+      id: 'sync-conflicts',
+      kind: 'SYNC_CONFLICTS',
+      severity: 'warning',
+      title: input.isVp
+        ? `${plural(conflicts, 'offline change')} ${conflicts === 1 ? 'clashes' : 'clash'} with newer versions: your decision`
+        : `${plural(conflicts, 'change')} you made offline ${conflicts === 1 ? 'clashes' : 'clash'} with newer versions`,
+      body: input.isVp
+        ? 'Keep the current version, or apply the change made offline.'
+        : 'Keep the current version; over someone else’s change, VP Finance decides.',
+      target: { screen: 'conflicts' },
+    });
 
   // ── Approvals (V17) ──
   if (input.isVp && input.approvalsWaiting > 0)

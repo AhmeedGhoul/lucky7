@@ -202,6 +202,144 @@ abstract class AppLocalizations {
   /// **'Your session has expired. Please sign in again.'**
   String get sessionExpired;
 
+  /// No description provided for @conflictsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflicts'**
+  String get conflictsTitle;
+
+  /// No description provided for @conflictsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get conflictsOpen;
+
+  /// No description provided for @conflictsDecided.
+  ///
+  /// In en, this message translates to:
+  /// **'Decided'**
+  String get conflictsDecided;
+
+  /// No description provided for @conflictsNoneOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'No conflicts. Every change made offline reached the server.'**
+  String get conflictsNoneOpen;
+
+  /// No description provided for @conflictsNoneDecided.
+  ///
+  /// In en, this message translates to:
+  /// **'No decided conflicts yet.'**
+  String get conflictsNoneDecided;
+
+  /// No description provided for @conflictsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A change made offline clashed with a newer version saved by someone else. The newer version stays until a decision is made.'**
+  String get conflictsIntro;
+
+  /// No description provided for @conflictsIntroVp.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes made offline that clashed with a newer version. You see everyone\'s; the person\'s phone carries out your decision the next time it syncs.'**
+  String get conflictsIntroVp;
+
+  /// No description provided for @conflictBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Made offline by {name}'**
+  String conflictBy(String name);
+
+  /// No description provided for @conflictWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Clashed with the version {name} saved on {time}'**
+  String conflictWith(String name, String time);
+
+  /// No description provided for @conflictWithUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Clashed with a newer version on the server'**
+  String get conflictWithUnknown;
+
+  /// No description provided for @conflictKeepCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the current version'**
+  String get conflictKeepCurrent;
+
+  /// No description provided for @conflictApplyTheirs.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply {name}\'s change'**
+  String conflictApplyTheirs(String name);
+
+  /// No description provided for @conflictApplyMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply my change'**
+  String get conflictApplyMine;
+
+  /// No description provided for @conflictVpDecides.
+  ///
+  /// In en, this message translates to:
+  /// **'This clashed with someone else\'s change: VP Finance decides whether yours is applied. You can keep their version.'**
+  String get conflictVpDecides;
+
+  /// No description provided for @conflictDecidedKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Current version kept by {name}'**
+  String conflictDecidedKeep(String name);
+
+  /// No description provided for @conflictDecidedApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline change applied by {name}'**
+  String conflictDecidedApply(String name);
+
+  /// No description provided for @conflictDecidedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Decided. The phone that made the change carries it out.'**
+  String get conflictDecidedDone;
+
+  /// No description provided for @conflictAlreadyDecided.
+  ///
+  /// In en, this message translates to:
+  /// **'Already decided by someone else: that decision is carried out.'**
+  String get conflictAlreadyDecided;
+
+  /// No description provided for @conflictsMenuOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No conflicts} =1{1 waits for a decision} other{{count} wait for a decision}}'**
+  String conflictsMenuOpen(int count);
+
+  /// No description provided for @syncAllSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is saved on the server.'**
+  String get syncAllSaved;
+
+  /// No description provided for @unlockNoServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlocked, but the server can\'t be reached and this phone has nothing saved to open with yet. Check the internet, then try again.'**
+  String get unlockNoServer;
+
+  /// No description provided for @bgAttentionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lucky7: a change needs your decision'**
+  String get bgAttentionTitle;
+
+  /// No description provided for @bgAttentionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change made on this phone could not be saved as it was} other{{count} changes made on this phone could not be saved as they were}}. Open the app to review.'**
+  String bgAttentionBody(int count);
+
   /// No description provided for @syncSavedOnPhone.
   ///
   /// In en, this message translates to:
@@ -357,6 +495,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 change on this phone has} other{{count} changes on this phone have}} not reached the server yet. Signing out deletes {count, plural, =1{it} other{them}}.'**
   String signOutPendingBody(int count);
+
+  /// No description provided for @netLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get netLive;
+
+  /// No description provided for @netOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get netOffline;
+
+  /// No description provided for @netWaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Waking up'**
+  String get netWaking;
+
+  /// No description provided for @netBadgeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection: {state}. Tap to check again.'**
+  String netBadgeLabel(String state);
 
   /// No description provided for @netOfflineTitle.
   ///

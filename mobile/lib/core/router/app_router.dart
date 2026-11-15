@@ -1,3 +1,4 @@
+import '../offline/conflicts_screen.dart';
 import '../offline/sync_screen.dart';
 
 import 'package:flutter/foundation.dart';
@@ -103,6 +104,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'outbox',
             parentNavigatorKey: _rootKey,
             pageBuilder: (_, s) => fadeThroughPage(s, const SyncScreen()),
+          ),
+          GoRoute(
+            path: 'conflicts',
+            parentNavigatorKey: _rootKey,
+            pageBuilder: (_, s) => fadeThroughPage(s, const ConflictsScreen()),
           ),
         ],
       ),

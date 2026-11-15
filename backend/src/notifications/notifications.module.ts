@@ -3,6 +3,7 @@ import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { BudgetModule } from '../budget/budget.module';
 import { NationalCommitteeModule } from '../national-committee/national-committee.module';
+import { SyncConflictsModule } from '../sync-conflicts/sync-conflicts.module';
 import { TodosModule } from '../todos/todos.module';
 import { TreasuryModule } from '../treasury/treasury.module';
 import { NotificationsService } from './notifications.service';
@@ -19,7 +20,13 @@ export class NotificationsController {
 }
 
 @Module({
-  imports: [NationalCommitteeModule, TodosModule, TreasuryModule, BudgetModule],
+  imports: [
+    NationalCommitteeModule,
+    TodosModule,
+    TreasuryModule,
+    BudgetModule,
+    SyncConflictsModule,
+  ],
   controllers: [NotificationsController],
   providers: [NotificationsService],
 })

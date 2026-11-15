@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/offline/conflicts_api.dart';
+import '../../../core/offline/outbox_controller.dart';
+import '../../../core/offline/connection_banner.dart';
 import '../../../core/offline/sync_ui.dart';
 import '../../transactions/data/transaction_actions.dart';
 import '../../treasury/data/treasury_actions.dart';
@@ -62,6 +65,9 @@ class DashboardScreen extends ConsumerWidget {
             const Lucky7Logo(size: 36),
             const SizedBox(width: Space.sm),
             Flexible(child: AppBarTitle(l10n.tabDashboard)),
+            // V30: Live / Waking up / Offline, always current.
+            const SizedBox(width: Space.sm),
+            const ConnectionBadge(),
           ],
         ),
         actions: const [
@@ -882,11 +888,22 @@ class _ProfileButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
+    // V31: a red dot when a change on this phone, or a conflict, waits for a decision.
+    final attention =
+        ref.watch(outboxProvider.select((o) => o.needAttention)) > 0 ||
+        (ref.watch(canEditProvider) &&
+            ref.watch(openConflictCountProvider) > 0);
     return IconButton(
       key: const Key('open-profile'),
       tooltip: context.l10n.profileTitle,
       onPressed: () => context.push(Routes.profile),
-      icon: InitialsAvatar(name: user?.fullName, size: 32),
+      icon: Badge(
+        key: const Key('profile-attention'),
+        isLabelVisible: attention,
+        smallSize: 10,
+        backgroundColor: context.colors.error,
+        child: InitialsAvatar(name: user?.fullName, size: 32),
+      ),
     );
   }
 }

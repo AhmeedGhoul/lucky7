@@ -88,6 +88,11 @@ describe('notification rules (spec §14.3)', () => {
 
   it('approvals: VP Finance sees what waits; a Finance Manager sees decisions', () => {
     expect(kinds({ approvalsWaiting: 2 })).toEqual(['APPROVALS_WAITING']);
+    // V31: open offline conflicts, for VP Finance (everyone's) and for the owner.
+    expect(kinds({ openConflicts: 1 })).toEqual(['SYNC_CONFLICTS']);
+    expect(kinds({ isVp: false, openConflicts: 2 })).toEqual([
+      'SYNC_CONFLICTS',
+    ]);
     expect(kinds({ isVp: false, approvalsWaiting: 2 })).toEqual([]);
     const out = buildNotifications({
       ...base,

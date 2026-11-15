@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../api/app_exception.dart';
 import '../l10n/l10n.dart';
 import '../router/routes.dart';
 import '../theme/theme_context.dart';
@@ -109,7 +110,11 @@ class _EntryCard extends ConsumerWidget {
         entry.error == null || entry.error!.trim().isEmpty
             ? l10n.syncRefusedNoReason
             : l10n.syncRefusedBody(entry.error!),
-      OutboxState.conflict => l10n.syncConflictBody,
+      OutboxState.conflict =>
+        entry.changedByName == null || entry.changedAt == null
+            ? l10n.syncConflictBody
+            : '${l10n.conflictWith(entry.changedByName!, formatSavedAt(entry.changedAt!, now))}. '
+                  '${controller.canApplyMine(entry) ? l10n.syncConflictBody : l10n.conflictVpDecides}',
     };
 
     return AppCard(
@@ -160,21 +165,21 @@ class _EntryCard extends ConsumerWidget {
                 ),
               ],
               OutboxState.conflict => [
-                AppButton.secondary(
-                  key: Key('sync-mine-${entry.id}'),
-                  label: l10n.syncApplyMine,
-                  onPressed: () async {
-                    try {
-                      await controller.applyMineAgain(entry.id);
-                    } catch (e) {
-                      if (context.mounted) AppSnackbar.error(context, e);
-                    }
-                  },
-                ),
+                // Over someone else's change only VP Finance applies it (V31).
+                if (controller.canApplyMine(entry))
+                  AppButton.secondary(
+                    key: Key('sync-mine-${entry.id}'),
+                    label: l10n.syncApplyMine,
+                    onPressed: () => _guard(
+                      context,
+                      () => controller.applyMineAgain(entry.id),
+                    ),
+                  ),
                 AppButton.text(
                   key: Key('sync-theirs-${entry.id}'),
                   label: l10n.syncKeepServer,
-                  onPressed: () => controller.discard(entry.id),
+                  onPressed: () =>
+                      _guard(context, () => controller.keepTheirs(entry.id)),
                 ),
               ],
             },
@@ -182,6 +187,24 @@ class _EntryCard extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+Future<void> _guard(
+  BuildContext context,
+  Future<void> Function() action,
+) async {
+  try {
+    await action();
+  } on AppException catch (e) {
+    if (!context.mounted) return;
+    if (e.kind == AppErrorKind.conflict) {
+      AppSnackbar.show(context, context.l10n.conflictAlreadyDecided);
+    } else {
+      AppSnackbar.error(context, e);
+    }
+  } catch (e) {
+    if (context.mounted) AppSnackbar.error(context, e);
   }
 }
 
