@@ -1,5 +1,14 @@
-import ExcelJS from 'exceljs';
+import type * as ExcelJS from 'exceljs';
 import { BudgetFileError, Cell, rowsFromPdfLines } from './budget-parse';
+
+/**
+ * V32: the Excel library (~200 files with jszip) loads on first use, not at start-up, so the
+ * server wakes faster on Cloud Run.
+ */
+function excel(): typeof ExcelJS {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return require('exceljs') as typeof ExcelJS;
+}
 
 /** What a budget upload may be: an Excel workbook (.xlsx) or a PDF of the same table. */
 export type BudgetFileKind = 'xlsx' | 'pdf';
@@ -20,7 +29,7 @@ export function budgetFileKind(buffer: Buffer): BudgetFileKind | null {
 
 /** The first sheet as a grid of plain values (formulas → their last computed result). */
 export async function rowsFromXlsx(buffer: Buffer): Promise<Cell[][]> {
-  const wb = new ExcelJS.Workbook();
+  const wb = new (excel().Workbook)();
   try {
     await wb.xlsx.load(
       buffer.buffer.slice(

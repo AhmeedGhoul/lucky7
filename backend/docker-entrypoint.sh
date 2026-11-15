@@ -3,6 +3,8 @@
 # Any failing step stops the container with a readable message (see `docker compose logs api`).
 #   docker-entrypoint.sh       run-only "app" profile: serves the compiled build (node dist/main)
 #   docker-entrypoint.sh dev   "dev" profile: source is bind-mounted, serves with hot reload
+#   docker-entrypoint.sh tasks migrations, seed and first account only, then exit (V32)
+#   STARTUP_TASKS=skip         "app" profile without the tasks: starts at once (Cloud Run, V32)
 set -eu
 
 MODE="${1:-app}"
@@ -38,6 +40,14 @@ if [ "$MODE" = "dev" ]; then
     npx prisma generate
 fi
 
+# V32: STARTUP_TASKS=skip starts the API at once (Cloud Run, which starts a fresh container on
+# every wake-up): migrations, seed and the first account are applied by the deploy step instead
+# (the Render service, or `docker-entrypoint.sh tasks` run once), never on each start.
+if [ "${STARTUP_TASKS:-run}" = "skip" ] && [ "$MODE" = "app" ]; then
+  echo "==> Starting the API on ${HOST:-0.0.0.0}:${PORT:-3000} (start-up tasks skipped)"
+  exec node dist/main
+fi
+
 step "Applying database migrations" \
   "Check that the postgres container is running and healthy (docker compose ps)." \
   npx prisma migrate deploy
@@ -58,6 +68,12 @@ if [ "${SEED_DEMO:-false}" = "true" ]; then
   step "Loading demo data (SEED_DEMO=true)" \
     "Demo data could not be loaded. Set SEED_DEMO=false to start without it, and send this log to the maintainer." \
     npx ts-node prisma/seed-demo.ts --if-missing
+fi
+
+# `docker-entrypoint.sh tasks`: migrations, seed and first account only (a one-off deploy job).
+if [ "$MODE" = "tasks" ]; then
+  echo "==> Start-up tasks done"
+  exit 0
 fi
 
 if [ "$MODE" = "dev" ]; then

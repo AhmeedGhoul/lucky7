@@ -1,0 +1,12 @@
+# Files NOT uploaded to Google Cloud Build (V32). Secrets live in Secret Manager, never here.
+.gcloudignore
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+coverage/
+test/
+*.tsbuildinfo

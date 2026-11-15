@@ -263,3 +263,41 @@ Keep it alive:
 | App: "Invalid email or password" | Password typed wrong (case, `1` vs `l`, `0` vs `O`, iPhone auto-capital) | Paste it instead of typing. |
 | Receipt upload fails | Wrong or missing `S3_*` settings | Compare with `backend/.env.render`; the bucket is `finbardo-attachments`. |
 | `/health` says `"database":"down"` | Neon unreachable or address wrong | Check the Neon console (project status) and `DATABASE_URL`. |
+
+## 12. Google Cloud Run (test, from v1.2.1)
+
+Since v1.2.1 the apps talk to a second copy of the same backend on **Google Cloud Run**, in Belgium
+(`europe-west1`), next to the Neon database. It wakes in about 9 s instead of about 50 s on Render. Render keeps
+running during the test: both use the **same Neon database**.
+
+| | |
+|---|---|
+| Project | `lucky7-514812` |
+| Service | `lucky7-api`, region `europe-west1` |
+| Address the apps use | `https://lucky7-api-745642031370.europe-west1.run.app` |
+| Image | `Dockerfile.cloudrun` (production libraries only, compile cache, no start-up tasks) |
+| Settings | plain ones on the service; secrets in **Secret Manager** (`lucky7-database-url`, `lucky7-jwt-access-secret`, `lucky7-s3-access-key`, `lucky7-s3-secret-key`, `lucky7-expa-api-token`, `lucky7-first-vp-password`) |
+| Size | 1 CPU, 512 MB, 0–2 instances (sleeps when unused), startup CPU boost |
+| GIS sync | **off** here (`EXCHANGE_SYNC_ENABLED=false`) while Render runs, so the two never sync at the same moment |
+| Cost guard | budget alert at $5 in Billing → Budgets & alerts |
+
+**Migrations:** this service never migrates (`STARTUP_TASKS` is not used by its image). Push to `main` as usual:
+Render applies new migrations to the shared database on its deploy. **Deploy Cloud Run after Render is live**, so
+the code never runs ahead of the database. If Render is ever removed, run the tasks once per deploy with the normal
+image: `docker-entrypoint.sh tasks`.
+
+**Update Cloud Run** (from `backend/`, after `gcloud auth login`):
+```bash
+gcloud builds submit --project lucky7-514812 --region europe-west1 --config cloudbuild.cloudrun.yaml .
+```
+```bash
+gcloud run deploy lucky7-api --project lucky7-514812 --region europe-west1 --image europe-west1-docker.pkg.dev/lucky7-514812/cloud-run-source-deploy/lucky7-api:fast --quiet
+```
+The service keeps its settings and secrets between deploys. To change a secret:
+```bash
+printf '%s' 'NEW VALUE' | gcloud secrets versions add lucky7-database-url --data-file=- --project lucky7-514812
+```
+then redeploy (the service reads `latest`). Files never uploaded to Google are listed in `backend/.gcloudignore`
+(no `.env` file ever leaves the Mac).
+
+**Switching back to Render:** rebuild the apps with `API_BASE_URL=https://lucky7-br5o.onrender.com`.

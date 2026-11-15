@@ -1,4 +1,13 @@
-import ExcelJS from 'exceljs';
+import type * as ExcelJS from 'exceljs';
+
+/**
+ * V32: the Excel library (~200 files with jszip) loads on first use, not at start-up, so the
+ * server wakes faster on Cloud Run.
+ */
+function excel(): typeof ExcelJS {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return require('exceljs') as typeof ExcelJS;
+}
 
 /**
  * Pure Excel writer for the data export. Money comes in as exact decimal strings ("798.180")
@@ -43,7 +52,7 @@ export function buildWorkbook(
   sheets: SheetSpec[],
   meta: { creator: string; created: Date },
 ): ExcelJS.Workbook {
-  const wb = new ExcelJS.Workbook();
+  const wb = new (excel().Workbook)();
   wb.creator = meta.creator;
   wb.created = meta.created;
   for (const spec of sheets) {

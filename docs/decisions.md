@@ -372,6 +372,17 @@ Replaces the start-up wait of V28: the app never waits for the server to show da
 - **Unlock without the server:** if the phone has nothing saved to open with yet and the server can't be reached,
   the app stays on the unlock screen with a note (the session is kept) instead of going to the login.
 
+### V32. Test the backend on Google Cloud Run (decided 2026-11-15)
+- A second copy of the backend runs on Google Cloud Run (`europe-west1`, next to the Neon database), on a free trial
+  with a $5 budget alert. The v1.2.1 apps use it; Render keeps running on the same database during the test.
+- It sleeps when unused (0 instances, to stay inside the free allowance) and wakes in about 9 s (Render: about 50 s).
+  To wake fast its image (`Dockerfile.cloudrun`) has production libraries only and Node's compile cache, the Excel
+  library loads only when a file is exported or imported, and it runs no start-up tasks: migrations, seed and the
+  first account stay with the Render deploy (or `docker-entrypoint.sh tasks`). `STARTUP_TASKS=skip` does the same
+  with the normal image.
+- Secrets are in Google Secret Manager, never in the image; `.gcloudignore` keeps `.env` files on the Mac.
+- The hourly GIS sync is off on Cloud Run while Render runs, so two servers never sync the same data at once.
+
 ## Assumed, to confirm
 
 We build on these now so work is not blocked. Each one is configurable: if AIESEC answers
