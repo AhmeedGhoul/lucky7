@@ -1,13 +1,14 @@
+import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/theme_context.dart';
 import '../../../core/theme/tokens/dimens.dart';
-import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_segmented.dart';
 import '../../../core/widgets/money_text.dart';
@@ -20,35 +21,40 @@ import 'operations_providers.dart';
 import 'operations_screen.dart' show ParticipantRow;
 import 'operations_widgets.dart';
 
-/// Which acceptances the page shows (V35). This month first: the team works month by month.
-enum AcceptedPeriod { thisMonth, lastMonth, earlier, all }
+/// The programmes of the OGX forecast (V37): oGV, oGTa, oGTe, as in Operations.
+const acceptedProgrammes = [
+  ExchangeCategory.ogv,
+  ExchangeCategory.ogta,
+  ExchangeCategory.ogte,
+];
 
-/// Pure: the rows of [period], [today] in local time.
+/// Pure (V37): the rows accepted by host in [today]'s month (local time), of [programme] (null:
+/// all programmes). The forecast is the current month only: the team works month by month.
 List<ParticipantListItem> acceptedIn(
   List<ParticipantListItem> rows,
-  AcceptedPeriod period,
+  ExchangeCategory? programme,
   DateTime today,
-) {
-  final thisMonth = DateTime(today.year, today.month);
-  final lastMonth = DateTime(today.year, today.month - 1);
-  bool keep(ParticipantListItem p) {
-    final d = p.dateAccepted;
-    if (period == AcceptedPeriod.all) return true;
-    if (d == null) return period == AcceptedPeriod.earlier;
-    final m = DateTime(d.year, d.month);
-    return switch (period) {
-      AcceptedPeriod.thisMonth => m == thisMonth,
-      AcceptedPeriod.lastMonth => m == lastMonth,
-      AcceptedPeriod.earlier => m.isBefore(lastMonth),
-      AcceptedPeriod.all => true,
-    };
-  }
+) => [
+  for (final p in rows)
+    if (p.dateAccepted case final d?
+        when d.year == today.year &&
+            d.month == today.month &&
+            (programme == null || p.category == programme))
+      p,
+];
 
-  return rows.where(keep).toList();
+/// V37: GIS's step, in the words of the GIS website.
+String acceptedStage(BuildContext context, String? stage) {
+  final l10n = context.l10n;
+  return switch (stage) {
+    'matched' => l10n.accStageHost,
+    'approved_ep_manager' => l10n.accStageHome,
+    _ => l10n.accStageEp,
+  };
 }
 
-/// V35: OGX participants accepted in GIS, not yet approved: the forecast. GIS is asked each
-/// time the page opens (and on pull to refresh), so promotions and drop-outs show at once. A
+/// V35/V37: OGX participants accepted in GIS this month, not yet approved: the forecast. GIS is
+/// asked each time the page opens (and on pull to refresh), so promotions and drop-outs show at once. A
 /// row opens the usual participant page: a payment or contract recorded there stays with them
 /// when GIS approves them.
 class AcceptedScreen extends ConsumerStatefulWidget {
@@ -59,7 +65,8 @@ class AcceptedScreen extends ConsumerStatefulWidget {
 }
 
 class _AcceptedScreenState extends ConsumerState<AcceptedScreen> {
-  AcceptedPeriod _period = AcceptedPeriod.thisMonth;
+  /// Null: all programmes.
+  ExchangeCategory? _programme;
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +86,10 @@ class _AcceptedScreenState extends ConsumerState<AcceptedScreen> {
               onRetry: () => ref.invalidate(acceptedForecastProvider),
             ),
             data: (f) {
-              final rows = acceptedIn(f.accepted, _period, today);
+              final all = acceptedIn(f.accepted, null, today);
+              final rows = acceptedIn(f.accepted, _programme, today);
+              String tab(ExchangeCategory? p, String name) =>
+                  '$name · ${p == null ? all.length : acceptedIn(all, p, today).length}';
               return ListView(
                 padding: EdgeInsets.only(
                   bottom: Space.lg + MediaQuery.paddingOf(context).bottom,
@@ -90,6 +100,19 @@ class _AcceptedScreenState extends ConsumerState<AcceptedScreen> {
                       context.gutter,
                       Space.sm,
                       context.gutter,
+                      0,
+                    ),
+                    child: Text(
+                      DateFormat('MMMM yyyy').format(today),
+                      key: const Key('acc-month'),
+                      style: context.text.titleMedium,
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      context.gutter,
+                      Space.xs,
+                      context.gutter,
                       Space.sm,
                     ),
                     child: Text(
@@ -99,9 +122,27 @@ class _AcceptedScreenState extends ConsumerState<AcceptedScreen> {
                       ),
                     ),
                   ),
+                  // V37: oGV / oGTa / oGTe, as in Operations.
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: context.gutter),
-                    child: _Summary(f),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: AppSegmented<ExchangeCategory?>(
+                        key: const Key('acc-programme'),
+                        segments: [
+                          AppSegment(null, tab(null, l10n.accAll)),
+                          for (final p in acceptedProgrammes)
+                            AppSegment(p, tab(p, p.label)),
+                        ],
+                        selected: _programme,
+                        onChanged: (p) => setState(() => _programme = p),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: Space.sm),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: context.gutter),
+                    child: _Summary(rows),
                   ),
                   Padding(
                     padding: EdgeInsets.fromLTRB(
@@ -120,53 +161,15 @@ class _AcceptedScreenState extends ConsumerState<AcceptedScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: Space.md),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: context.gutter),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: AppSegmented<AcceptedPeriod>(
-                        key: const Key('acc-period'),
-                        segments: [
-                          AppSegment(
-                            AcceptedPeriod.thisMonth,
-                            l10n.accThisMonth,
-                          ),
-                          AppSegment(
-                            AcceptedPeriod.lastMonth,
-                            l10n.accLastMonth,
-                          ),
-                          AppSegment(AcceptedPeriod.earlier, l10n.accEarlier),
-                          AppSegment(AcceptedPeriod.all, l10n.accAll),
-                        ],
-                        selected: _period,
-                        onChanged: (p) => setState(() => _period = p),
-                      ),
-                    ),
-                  ),
                   const SizedBox(height: Space.sm),
                   if (rows.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(Space.lg),
-                      child: Column(
-                        children: [
-                          Text(
-                            l10n.accEmpty,
-                            key: const Key('acc-empty'),
-                            textAlign: TextAlign.center,
-                            style: context.text.bodyMedium,
-                          ),
-                          if (_period != AcceptedPeriod.all &&
-                              f.accepted.isNotEmpty) ...[
-                            const SizedBox(height: Space.sm),
-                            AppButton.text(
-                              key: const Key('acc-show-all'),
-                              label: l10n.accShowAll,
-                              onPressed: () =>
-                                  setState(() => _period = AcceptedPeriod.all),
-                            ),
-                          ],
-                        ],
+                      child: Text(
+                        l10n.accEmpty,
+                        key: const Key('acc-empty'),
+                        textAlign: TextAlign.center,
+                        style: context.text.bodyMedium,
                       ),
                     )
                   else
@@ -203,14 +206,20 @@ class _AcceptedScreenState extends ConsumerState<AcceptedScreen> {
   }
 }
 
+/// The totals of the rows shown (the programme picked).
 class _Summary extends StatelessWidget {
-  const _Summary(this.f);
-  final AcceptedForecast f;
+  const _Summary(this.rows);
+  final List<ParticipantListItem> rows;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final c = context.colors;
+    final expected = rows.fold(
+      Decimal.zero,
+      (s, r) => s + (r.amounts.expected ?? Decimal.zero),
+    );
+    final paid = rows.fold(Decimal.zero, (s, r) => s + r.amounts.paid);
     Widget tile(String label, Widget value) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -230,27 +239,20 @@ class _Summary extends StatelessWidget {
         children: [
           tile(
             l10n.accCount,
-            Text('${f.count}', style: context.text.titleLarge),
-          ),
-          tile(
-            l10n.accThisMonth,
-            Text('${f.thisMonth}', style: context.text.titleLarge),
+            Text('${rows.length}', style: context.text.titleLarge),
           ),
           tile(
             l10n.accExpected,
-            MoneyText(f.expected, style: context.text.titleMedium),
+            MoneyText(expected, style: context.text.titleMedium),
           ),
-          tile(
-            l10n.accPaid,
-            MoneyText(f.paid, style: context.text.titleMedium),
-          ),
+          tile(l10n.accPaid, MoneyText(paid, style: context.text.titleMedium)),
         ],
       ),
     );
   }
 }
 
-/// The usual participant row, with when GIS accepted them underneath.
+/// The usual participant row, with GIS's step and when the host accepted them underneath.
 class _AcceptedRow extends StatelessWidget {
   const _AcceptedRow(this.p);
   final ParticipantListItem p;
@@ -271,7 +273,10 @@ class _AcceptedRow extends StatelessWidget {
               Space.xs,
             ),
             child: Text(
-              context.l10n.accAcceptedOn(formatShortDate(d)),
+              context.l10n.accAcceptedOn(
+                acceptedStage(context, p.gisStage),
+                formatShortDate(d),
+              ),
               style: context.text.bodySmall?.copyWith(
                 color: context.colors.textSecondary,
               ),
@@ -307,7 +312,7 @@ class AcceptedCard extends ConsumerWidget {
                   Text(l10n.accCardTitle, style: context.text.titleSmall),
                   if (f != null)
                     Text(
-                      l10n.accCardBody(f.count, f.thisMonth),
+                      l10n.accCardBody(f.count),
                       style: context.text.bodySmall?.copyWith(
                         color: context.colors.textSecondary,
                       ),

@@ -440,6 +440,17 @@ Replaces the start-up wait of V28: the app never waits for the server to show da
   image, `docker-entrypoint.sh tasks`), once per update and before the service deploy (`docs/DEPLOYMENT.md` §12). The
   service itself still starts without them, to wake fast.
 
+### V37. OGX forecast: GIS's three accepted steps, current month, by programme (decided 2026-11-17; replaces parts of V35)
+- **Which applications:** the three steps the GIS website groups as accepted: **accepted by host** (`matched`: the EP
+  has not accepted the offer yet, so "date EP accepted offer" is empty), **EP accepted the offer** (`accepted`) and
+  **accepted by home** (`approved_ep_manager`, GT). V35 asked for `accepted` only and missed the other two (17 instead
+  of 22 on 2026-11-17: 21 oGV and 1 oGTa).
+- **Which date:** always **date marked accepted by host** (`date_matched`), the filter the team uses on the website.
+- **Current month only** (Tunis time): the page shows the month accepted by host so far; Last month / Earlier / All are
+  removed. A row of an earlier month that was never approved simply stops showing (it is not marked as "left").
+- **Programme filter:** All / oGV / oGTa / oGTe, with a count on each, like Operations. The totals follow the filter.
+- Each row says its GIS step. The step is stored as `gisStage` (GIS `status`).
+
 ## Assumed, to confirm
 
 We build on these now so work is not blocked. Each one is configurable: if AIESEC answers

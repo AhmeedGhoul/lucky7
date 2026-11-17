@@ -445,20 +445,20 @@ abstract class AppLocalizations {
   /// No description provided for @accIntro.
   ///
   /// In en, this message translates to:
-  /// **'Accepted in GIS, not yet approved. Record payments and the contract here: when GIS approves them, they move to the main list with everything already linked.'**
+  /// **'Accepted in GIS this month (date marked accepted by host), not yet approved. Record payments and the contract here: when GIS approves them, they move to the main list with everything already linked.'**
   String get accIntro;
 
   /// No description provided for @accCardTitle.
   ///
   /// In en, this message translates to:
-  /// **'Accepted · forecast'**
+  /// **'Accepted this month · forecast'**
   String get accCardTitle;
 
   /// No description provided for @accCardBody.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{No one accepted right now} =1{1 accepted} other{{count} accepted}} · {month, plural, =0{none this month} other{{month} this month}}'**
-  String accCardBody(int count, int month);
+  /// **'{count, plural, =0{No one accepted this month yet} =1{1 accepted} other{{count} accepted}}'**
+  String accCardBody(int count);
 
   /// No description provided for @accExpected.
   ///
@@ -478,24 +478,6 @@ abstract class AppLocalizations {
   /// **'Accepted'**
   String get accCount;
 
-  /// No description provided for @accThisMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'This month'**
-  String get accThisMonth;
-
-  /// No description provided for @accLastMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'Last month'**
-  String get accLastMonth;
-
-  /// No description provided for @accEarlier.
-  ///
-  /// In en, this message translates to:
-  /// **'Earlier'**
-  String get accEarlier;
-
   /// No description provided for @accAll.
   ///
   /// In en, this message translates to:
@@ -505,14 +487,26 @@ abstract class AppLocalizations {
   /// No description provided for @accEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No one accepted in this period.'**
+  /// **'No one accepted in this programme this month.'**
   String get accEmpty;
 
-  /// No description provided for @accShowAll.
+  /// No description provided for @accStageHost.
   ///
   /// In en, this message translates to:
-  /// **'Show all'**
-  String get accShowAll;
+  /// **'Accepted by host'**
+  String get accStageHost;
+
+  /// No description provided for @accStageEp.
+  ///
+  /// In en, this message translates to:
+  /// **'EP accepted the offer'**
+  String get accStageEp;
+
+  /// No description provided for @accStageHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted by home'**
+  String get accStageHome;
 
   /// No description provided for @accLeftTitle.
   ///
@@ -529,8 +523,8 @@ abstract class AppLocalizations {
   /// No description provided for @accAcceptedOn.
   ///
   /// In en, this message translates to:
-  /// **'Accepted {date}'**
-  String accAcceptedOn(String date);
+  /// **'{stage} · {date}'**
+  String accAcceptedOn(String stage, String date);
 
   /// No description provided for @accRefreshed.
   ///

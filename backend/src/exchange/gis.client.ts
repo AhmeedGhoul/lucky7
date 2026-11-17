@@ -96,13 +96,26 @@ export class GisClient {
     );
   }
 
-  /** V35: one page of the OGX applications currently accepted in GIS. */
-  async fetchAcceptedPage(page: number): Promise<GisPage> {
-    const params = { lcId: this.cfg.lcId, page, perPage: this.perPage };
+  /** V35/V37: one page of the OGX forecast, accepted by host in [window] (the current month). */
+  async fetchAcceptedPage(window: SyncWindow, page: number): Promise<GisPage> {
+    const params: QueryParams = {
+      lcId: this.cfg.lcId,
+      from: window.from,
+      to: window.to,
+      page,
+      perPage: this.perPage,
+    };
+    assertSafeParams(params);
     if (this.queryMode === 'variables') {
       const body = await this.post({
         query: acceptedVariablesQuery(),
-        variables: { lc: params.lcId, page, perPage: params.perPage },
+        variables: {
+          lc: params.lcId,
+          from: params.from,
+          to: params.to,
+          page,
+          perPage: params.perPage,
+        },
       });
       if (!rejectsVariables(body)) return this.toPage(body);
       this.queryMode = 'literal';

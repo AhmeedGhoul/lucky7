@@ -16,51 +16,42 @@ void main() {
     for (final j in defaultAccepted) ParticipantListItem.fromJson(j),
   ];
 
-  test('periods: this month, last month, earlier, all', () {
-    List<String> names(AcceptedPeriod p) =>
+  test('this month only, by programme (V37)', () {
+    List<String> ids(ExchangeCategory? p) =>
         acceptedIn(rows, p, today).map((r) => r.id).toList();
-    expect(names(AcceptedPeriod.thisMonth), ['a1', 'a2']);
-    expect(names(AcceptedPeriod.lastMonth), ['a3']);
-    expect(names(AcceptedPeriod.earlier), ['a4']);
-    expect(names(AcceptedPeriod.all), ['a1', 'a2', 'a3', 'a4']);
+    expect(ids(null), ['a1', 'a2', 'a3']); // a4: October
+    expect(ids(ExchangeCategory.ogv), ['a1', 'a2']);
+    expect(ids(ExchangeCategory.ogta), ['a3']);
+    expect(ids(ExchangeCategory.ogte), isEmpty);
   });
 
   testWidgets(
-    'opens on this month, after asking GIS; the totals cover everyone accepted',
+    'opens on this month after asking GIS, with each GIS step; the programme filter narrows it',
     (t) async {
       final api = await pumpOps(t, const AcceptedScreen());
       expect(api.acceptedRefreshes, 1);
+      expect(find.text('November 2026'), findsOneWidget);
       expect(find.text('Yasmine Ben Romdhane'), findsOneWidget);
-      expect(find.text('Mohamed Amine Trabelsi'), findsOneWidget);
-      expect(find.text('Ines Gharbi'), findsNothing); // last month
+      expect(find.text('Ines Gharbi'), findsOneWidget);
+      expect(find.text('Skander Mejri'), findsNothing); // October
       expect(find.byKey(const Key('acc-summary')), findsOneWidget);
-      expect(find.text('4'), findsOneWidget); // accepted in all
+      expect(find.text('3'), findsOneWidget);
       expect(find.textContaining('Checked with GIS'), findsOneWidget);
+      expect(find.textContaining('Accepted by host ·'), findsOneWidget);
+      expect(find.textContaining('EP accepted the offer ·'), findsOneWidget);
+      expect(find.textContaining('Accepted by home ·'), findsOneWidget);
 
-      await t.tap(find.text('Last month'));
+      await t.tap(find.text('oGTa · 1'));
       await t.pumpAndSettle();
       expect(find.text('Ines Gharbi'), findsOneWidget);
       expect(find.text('Yasmine Ben Romdhane'), findsNothing);
+      expect(find.text('1'), findsOneWidget);
+
+      await t.tap(find.text('oGTe · 0'));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('acc-empty')), findsOneWidget);
     },
   );
-
-  testWidgets('nobody this month: says so, and offers to show everyone', (
-    t,
-  ) async {
-    await pumpOps(
-      t,
-      const AcceptedScreen(),
-      api: FakeOperationsApi(
-        acceptedRows: [
-          acceptedJson('a9', 'Old Acceptance', '2026-07-01T09:00:00.000Z'),
-        ],
-      ),
-    );
-    expect(find.byKey(const Key('acc-empty')), findsOneWidget);
-    await t.tap(find.byKey(const Key('acc-show-all')));
-    await t.pumpAndSettle();
-    expect(find.text('Old Acceptance'), findsOneWidget);
-  });
 
   testWidgets('GIS out of reach: the last known list, said plainly', (t) async {
     await pumpOps(
@@ -107,7 +98,8 @@ void main() {
     await t.tap(find.textContaining('OGX').first);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('ops-accepted')), findsOneWidget);
-    expect(find.textContaining('4 accepted · 2 this month'), findsOneWidget);
+    expect(find.textContaining('4 accepted'), findsOneWidget);
+    expect(find.text('Accepted this month · forecast'), findsOneWidget);
     await t.tap(find.textContaining('ICX').first);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('ops-accepted')), findsNothing);

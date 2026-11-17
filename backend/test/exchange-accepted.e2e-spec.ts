@@ -32,10 +32,15 @@ function page(apps: Partial<GisApplication>[]): Page {
   return f;
 }
 
-const accepted = (id: string, matched: string): Partial<GisApplication> => ({
+const accepted = (
+  id: string,
+  matched: string,
+  status = 'accepted',
+): Partial<GisApplication> => ({
   id,
   person: { id: `p-${id}`, full_name: `Accepted ${id}` },
   current_status: 'matched',
+  status,
   date_approved: null,
   date_matched: matched,
 });
@@ -85,24 +90,40 @@ describe('OGX accepted forecast (V35, e2e)', () => {
     };
   const ids = (rows: Body[]) => rows.map((r) => r.applicationId);
 
-  it('lists who GIS shows as accepted, newest first, with this month counted', async () => {
+  it('lists this month only, newest first, with the three GIS steps (V37)', async () => {
     gis.pages.ACCEPTED = [
       page([
         accepted('7001', '2026-11-10T09:00:00Z'),
-        accepted('7002', '2026-10-20T09:00:00Z'),
+        accepted('7004', '2026-11-12T09:00:00Z', 'matched'), // accepted by host only
+        accepted('7005', '2026-11-11T09:00:00Z', 'approved_ep_manager'), // GT, by home
+        accepted('7002', '2026-10-20T09:00:00Z'), // an earlier month: not shown
       ]),
     ];
     const r = await sync.refreshAccepted(null);
-    expect(r).toMatchObject({ accepted: 2, reused: false });
+    expect(r).toMatchObject({ accepted: 4, reused: false });
     const f = await forecast(viewer); // every role reads it
-    expect(ids(f.accepted)).toEqual(['7001', '7002']);
-    expect(f.summary).toMatchObject({ count: 2, thisMonth: 1 });
-    expect(f.accepted[0]).toMatchObject({
-      accepted: true,
-      gisStatus: 'matched',
+    expect(f.month).toBe('2026-11');
+    expect(ids(f.accepted)).toEqual(['7004', '7005', '7001']);
+    expect(f.summary).toMatchObject({ count: 3, thisMonth: 3 });
+    expect(f.accepted.map((a) => a.gisStage)).toEqual([
+      'matched',
+      'approved_ep_manager',
+      'accepted',
+    ]);
+    expect(f.accepted[0]).toMatchObject({ accepted: true });
+    // GIS was asked for the three accepted steps, accepted by host this month.
+    const call = gis.calls.at(-1)?.body as {
+      query: string;
+      variables: Body;
+    };
+    expect(call.query).toContain(
+      'statuses: ["matched","accepted","approved_ep_manager"]',
+    );
+    expect(call.query).toContain('date_matched: { from: $from to: $to }');
+    expect(call.variables).toMatchObject({
+      from: '2026-11-01',
+      to: '2026-11-18',
     });
-    // GIS was asked for accepted applications only.
-    expect(gis.calls.at(-1)?.body.query).toContain('statuses: ["accepted"]');
   });
 
   it('the forecast is never counted as approved', async () => {
@@ -159,9 +180,17 @@ describe('OGX accepted forecast (V35, e2e)', () => {
   });
 
   it('no longer accepted: out of the forecast; if they paid, kept aside and flagged', async () => {
-    // 7002 (nothing paid) is no longer in GIS's accepted list: it leaves at once.
+    // 7004 and 7005 (nothing paid) are no longer in GIS's list: they leave at once. 7002 (an
+    // earlier month, not asked for) is left as it is.
     gis.pages.ACCEPTED = [page([accepted('7003', '2026-11-12T09:00:00Z')])];
-    expect((await sync.refreshAccepted(null)).left).toBe(1);
+    expect((await sync.refreshAccepted(null)).left).toBe(2);
+    expect(
+      (
+        await prisma.exchangeParticipant.findUniqueOrThrow({
+          where: { applicationId: '7002' },
+        })
+      ).leftAcceptedAt,
+    ).toBeNull();
     const paid = await prisma.exchangeParticipant.findUniqueOrThrow({
       where: { applicationId: '7003' },
     });
@@ -186,9 +215,9 @@ describe('OGX accepted forecast (V35, e2e)', () => {
   });
 
   it('accepted again: back in the forecast', async () => {
-    gis.pages.ACCEPTED = [page([accepted('7002', '2026-10-20T09:00:00Z')])];
+    gis.pages.ACCEPTED = [page([accepted('7004', '2026-11-12T09:00:00Z')])];
     await sync.refreshAccepted(null);
-    expect(ids((await forecast()).accepted)).toContain('7002');
+    expect(ids((await forecast()).accepted)).toContain('7004');
   });
 
   it('a refresh in the last 2 minutes is reused', async () => {

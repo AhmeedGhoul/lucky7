@@ -70,6 +70,7 @@ const STATUS_RANK: Record<string, number> = {
   applied: 1,
   accepted: 2,
   matched: 2, // V35: how GIS shows an accepted application
+  approved_ep_manager: 2, // V37: GT accepted by home, not yet approved
   approved: 3,
   realized: 4,
   finished: 5,
@@ -140,6 +141,8 @@ export interface MappedApplication {
   dateRealized: Date | null;
   /** V35: OGX acceptance date (date_matched). */
   dateAccepted: Date | null;
+  /** V37: GIS's precise step (its `status`), e.g. matched / accepted / approved_ep_manager. */
+  gisStage: string | null;
   gisCreatedAt: Date | null;
   slotStart: Date | null;
   slotEnd: Date | null;
@@ -193,6 +196,7 @@ export function mapApplication(
     dateApproved,
     dateRealized,
     dateAccepted,
+    gisStage: text(row.status)?.toLowerCase() ?? null,
     gisCreatedAt: parseTimestamp(row.created_at),
     slotStart: parseDateOnlyLoose(row.slot?.start_date),
     slotEnd: parseDateOnlyLoose(row.slot?.end_date),

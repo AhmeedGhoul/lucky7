@@ -13,6 +13,8 @@ export interface GisApplication {
   created_at?: string | null;
   host_lc_name?: string | null;
   current_status?: string | null;
+  /** V37: the precise step ("matched", "accepted", "approved_ep_manager"...). */
+  status?: string | null;
   date_approved?: string | null;
   /** V35: when the application was accepted ("matched" in GIS). */
   date_matched?: string | null;

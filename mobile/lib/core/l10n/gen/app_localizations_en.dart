@@ -229,27 +229,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accIntro =>
-      'Accepted in GIS, not yet approved. Record payments and the contract here: when GIS approves them, they move to the main list with everything already linked.';
+      'Accepted in GIS this month (date marked accepted by host), not yet approved. Record payments and the contract here: when GIS approves them, they move to the main list with everything already linked.';
 
   @override
-  String get accCardTitle => 'Accepted · forecast';
+  String get accCardTitle => 'Accepted this month · forecast';
 
   @override
-  String accCardBody(int count, int month) {
+  String accCardBody(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count accepted',
       one: '1 accepted',
-      zero: 'No one accepted right now',
+      zero: 'No one accepted this month yet',
     );
-    String _temp1 = intl.Intl.pluralLogic(
-      month,
-      locale: localeName,
-      other: '$month this month',
-      zero: 'none this month',
-    );
-    return '$_temp0 · $_temp1';
+    return '$_temp0';
   }
 
   @override
@@ -262,22 +256,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accCount => 'Accepted';
 
   @override
-  String get accThisMonth => 'This month';
-
-  @override
-  String get accLastMonth => 'Last month';
-
-  @override
-  String get accEarlier => 'Earlier';
-
-  @override
   String get accAll => 'All';
 
   @override
-  String get accEmpty => 'No one accepted in this period.';
+  String get accEmpty => 'No one accepted in this programme this month.';
 
   @override
-  String get accShowAll => 'Show all';
+  String get accStageHost => 'Accepted by host';
+
+  @override
+  String get accStageEp => 'EP accepted the offer';
+
+  @override
+  String get accStageHome => 'Accepted by home';
 
   @override
   String get accLeftTitle => 'No longer accepted, paid something';
@@ -287,8 +278,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'They left GIS\'s accepted list without being approved. Check whether a refund is due.';
 
   @override
-  String accAcceptedOn(String date) {
-    return 'Accepted $date';
+  String accAcceptedOn(String stage, String date) {
+    return '$stage · $date';
   }
 
   @override

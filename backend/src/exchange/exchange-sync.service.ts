@@ -17,7 +17,7 @@ import {
 import { AuditService } from '../audit/audit.service';
 import { redact } from '../audit/redact';
 import { Clock } from '../common/clock';
-import { todayIn } from '../common/dates';
+import { addDays, todayIn } from '../common/dates';
 import { PrismaService } from '../prisma/prisma.service';
 import { pickFeeRate, FeeRateRow } from './fee-lookup';
 import { GisClient } from './gis.client';
@@ -32,6 +32,7 @@ import {
 import { redactSecret } from './redact-secret';
 import { REVENUE_ACCOUNT_BY_CATEGORY } from './revenue-mapping';
 import {
+  firstOfMonth,
   maxObserved,
   monthWindow,
   nextWatermark,
@@ -62,6 +63,7 @@ const GIS_FIELDS = [
   'dateApproved',
   'dateRealized',
   'dateAccepted',
+  'gisStage',
   'gisCreatedAt',
   'slotStart',
   'slotEnd',
@@ -186,10 +188,13 @@ export class ExchangeSyncService {
         left: 0,
       };
     }
-    // 1. Fetch every page first: a failure writes nothing.
+    // 1. Fetch every page first: a failure writes nothing. V37: the current month only (Tunis
+    // time), on "date marked accepted by host".
+    const month = todayIn(now).slice(0, 7);
+    const window = { from: firstOfMonth(now), to: addDays(todayIn(now), 1) };
     const rows = [];
     for (let page = 1, total = 1; page <= total; page++) {
-      const res = await this.gis.fetchAcceptedPage(page);
+      const res = await this.gis.fetchAcceptedPage(window, page);
       total = res.totalPages;
       rows.push(...res.data);
     }
@@ -221,17 +226,25 @@ export class ExchangeSyncService {
           where: { applicationId: { in: ids }, leftAcceptedAt: { not: null } },
           data: { leftAcceptedAt: null },
         });
-        // 3. No longer accepted, never approved: out of the forecast.
-        const gone = await this.prisma.exchangeParticipant.findMany({
-          where: {
-            direction: ExchangeDirection.OGX,
-            dateApproved: null,
-            dateAccepted: { not: null },
-            leftAcceptedAt: null,
-            applicationId: { notIn: ids },
-          },
-          include: { collection: { include: { payments: true } } },
-        });
+        // 3. Accepted this month, no longer accepted, never approved: out of the forecast. Rows
+        // of an earlier month are left as they are (the forecast shows this month only).
+        const gone = (
+          await this.prisma.exchangeParticipant.findMany({
+            where: {
+              direction: ExchangeDirection.OGX,
+              dateApproved: null,
+              dateAccepted: {
+                gte: new Date(`${addDays(window.from, -1)}T00:00:00Z`),
+              },
+              leftAcceptedAt: null,
+              applicationId: { notIn: ids },
+            },
+            include: { collection: { include: { payments: true } } },
+          })
+        ).filter(
+          (g) =>
+            g.dateAccepted && todayIn(g.dateAccepted).slice(0, 7) === month,
+        );
         for (const g of gone) {
           const paid = (g.collection?.payments ?? []).some(
             (p) => !p.reversedAt,

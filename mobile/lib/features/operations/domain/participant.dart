@@ -130,6 +130,7 @@ class ParticipantListItem {
     this.reportedToNc = false,
     this.accepted = false,
     this.dateAccepted,
+    this.gisStage,
   });
   factory ParticipantListItem.fromJson(Map<String, dynamic> j) =>
       ParticipantListItem(
@@ -153,6 +154,7 @@ class ParticipantListItem {
         dateAccepted: j['dateAccepted'] == null
             ? null
             : DateTime.parse(j['dateAccepted'] as String).toLocal(),
+        gisStage: j['gisStage'] as String?,
       );
   final String id;
   final String applicationId;
@@ -169,8 +171,12 @@ class ParticipantListItem {
   /// V35: OGX accepted in GIS, not yet approved (the forecast). Same record once approved.
   final bool accepted;
 
-  /// V35: when GIS accepted it (local time).
+  /// V35: when GIS accepted it (local time): "date marked accepted by host".
   final DateTime? dateAccepted;
+
+  /// V37: GIS's precise step: matched (accepted by host), accepted (EP accepted the offer),
+  /// approved_ep_manager (accepted by home).
+  final String? gisStage;
 
   /// V22: re-approved (owes nothing, not counted by the National Committee).
   final bool reapproved;

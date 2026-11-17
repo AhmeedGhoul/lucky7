@@ -119,6 +119,7 @@ Map<String, dynamic> acceptedJson(
   String fullName,
   String dateAccepted, {
   String category = 'OGV',
+  String stage = 'accepted',
 }) => {
   ...participantJson(
     id: id,
@@ -132,13 +133,26 @@ Map<String, dynamic> acceptedJson(
   'dateApproved': null,
   'accepted': true,
   'dateAccepted': dateAccepted,
+  'gisStage': stage,
 };
 
 final defaultAccepted = [
   acceptedJson('a1', 'Yasmine Ben Romdhane', '2026-11-03T09:00:00.000Z'),
-  acceptedJson('a2', 'Mohamed Amine Trabelsi', '2026-11-01T09:00:00.000Z'),
-  acceptedJson('a3', 'Ines Gharbi', '2026-10-21T09:00:00.000Z'),
-  acceptedJson('a4', 'Skander Mejri', '2026-08-02T09:00:00.000Z'),
+  acceptedJson(
+    'a2',
+    'Mohamed Amine Trabelsi',
+    '2026-11-02T09:00:00.000Z',
+    stage: 'matched',
+  ),
+  acceptedJson(
+    'a3',
+    'Ines Gharbi',
+    '2026-11-01T09:00:00.000Z',
+    category: 'OGTA',
+    stage: 'approved_ep_manager',
+  ),
+  // An earlier month (an older server could send it): never shown.
+  acceptedJson('a4', 'Skander Mejri', '2026-10-21T09:00:00.000Z'),
 ];
 
 Map<String, dynamic> paymentJson({

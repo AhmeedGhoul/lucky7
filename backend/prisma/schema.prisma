@@ -612,6 +612,9 @@ model ExchangeParticipant {
   dateAccepted     DateTime?
   /// V35: no longer accepted in GIS (withdrawn / rejected) and never approved: out of the forecast.
   leftAcceptedAt   DateTime?
+  /// V37: GIS's precise step (its `status`): matched = accepted by host, accepted = EP accepted the
+  /// offer, approved_ep_manager = accepted by home (GT).
+  gisStage         String?
   gisCreatedAt     DateTime?
   slotStart        DateTime?           @db.Date
   slotEnd          DateTime?           @db.Date

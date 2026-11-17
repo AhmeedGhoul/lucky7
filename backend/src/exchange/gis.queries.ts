@@ -9,7 +9,7 @@ import { isValidDateOnly } from '../common/dates';
  * Programmes 7, 8, 9 are GV, GTa, GTe.
  */
 const COMMON_FIELDS =
-  'id person { full_name id home_lc { name } home_mc { name } } created_at host_lc_name current_status date_approved date_matched ' +
+  'id person { full_name id home_lc { name } home_mc { name } } created_at host_lc_name current_status status date_approved date_matched ' +
   'opportunity { title id opportunity_duration_type { duration_type } programme { short_name_display } }';
 
 interface StreamSpec {
@@ -94,29 +94,30 @@ export function literalQuery(
 }
 
 /**
- * V35: OGX applications currently accepted in GIS (status "accepted", shown as "matched"), with no
- * date window: the whole forecast is refreshed each time (one LC: a few dozen rows).
+ * V35/V37: the OGX forecast. GIS's three "accepted" steps (VP): accepted by host ("matched": the
+ * EP has not accepted the offer yet), EP accepted the offer ("accepted"), accepted by home (GT:
+ * "approved_ep_manager"). Filtered on "date marked accepted by host" (date_matched) in the
+ * current month only, all three programmes, as the GIS website filter the team uses.
  */
+export const ACCEPTED_STATUSES = '["matched","accepted","approved_ep_manager"]';
+
 export function acceptedVariablesQuery(): string {
   const s = STREAMS.OGX;
   return (
-    `query FinBardoAccepted($lc: Int!, $page: Int!, $perPage: Int!) ` +
+    `query FinBardoAccepted($lc: Int!, $from: String!, $to: String!, $page: Int!, $perPage: Int!) ` +
     `{ allOpportunityApplication(filters: { ${s.lcFilter}: $lc programmes: ${PROGRAMMES} ` +
-    `statuses: ["accepted"] } pagination: { page: $page, per_page: $perPage }) ${selection('OGX')} }`
+    `statuses: ${ACCEPTED_STATUSES} date_matched: { from: $from to: $to } sort: date_matched } ` +
+    `pagination: { page: $page, per_page: $perPage }) ${selection('OGX')} }`
   );
 }
 
-export function acceptedLiteralQuery(
-  p: Pick<QueryParams, 'lcId' | 'page' | 'perPage'>,
-): string {
-  for (const n of [p.lcId, p.page, p.perPage]) {
-    if (!Number.isSafeInteger(n) || n < 1)
-      throw new Error('Invalid GIS query parameter');
-  }
+export function acceptedLiteralQuery(p: QueryParams): string {
+  assertSafeParams(p);
   const s = STREAMS.OGX;
   return (
     `query FinBardoAccepted { allOpportunityApplication(filters: { ${s.lcFilter}: ${p.lcId} ` +
-    `programmes: ${PROGRAMMES} statuses: ["accepted"] } ` +
+    `programmes: ${PROGRAMMES} statuses: ${ACCEPTED_STATUSES} ` +
+    `date_matched: { from: "${p.from}" to: "${p.to}" } sort: date_matched } ` +
     `pagination: { page: ${p.page}, per_page: ${p.perPage} }) ${selection('OGX')} }`
   );
 }

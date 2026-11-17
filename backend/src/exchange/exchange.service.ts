@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ExchangeDirection, ExchangeSyncRun, Prisma } from '@prisma/client';
 import { ApprovalsService } from '../approvals/approvals.service';
-import { parseDateOnly, todayIn } from '../common/dates';
+import { addDays, parseDateOnly, todayIn } from '../common/dates';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ListParticipantsQueryDto,
@@ -73,6 +73,9 @@ function toListItem(r: Row) {
     dateAccepted: r.dateAccepted,
     leftAcceptedAt: r.leftAcceptedAt,
     accepted: isForecast(r),
+    // V37: GIS's precise step (matched = accepted by host, accepted = EP accepted the offer,
+    // approved_ep_manager = accepted by home).
+    gisStage: r.gisStage,
     needsReview: r.needsReview,
     reviewReasons: r.reviewReasons,
     personId: r.personId,
@@ -159,36 +162,41 @@ export class ExchangeService {
   ) {}
 
   /**
-   * V35: the OGX forecast, newest acceptance first. `accepted`: still accepted in GIS; `left`: no
+   * V35/V37: the OGX forecast of the current month (Tunis time; accepted by host this month),
+   * newest acceptance first. `accepted`: still accepted in GIS; `left`: accepted this month, no
    * longer accepted, never approved, but something was paid (a refund to look at). The summary
-   * counts what is still accepted: how many, accepted this month (Tunis time), the expected fees.
+   * counts what is still accepted (`thisMonth` equals `count`: kept for older apps).
    */
   async listAccepted(today: Date) {
-    const rows = await this.prisma.exchangeParticipant.findMany({
-      where: {
-        direction: ExchangeDirection.OGX,
-        dateApproved: null,
-        dateAccepted: { not: null },
-      },
-      include,
-      orderBy: [{ dateAccepted: 'desc' }, { id: 'asc' }],
-    });
+    const month = todayIn(today).slice(0, 7);
+    const rows = (
+      await this.prisma.exchangeParticipant.findMany({
+        where: {
+          direction: ExchangeDirection.OGX,
+          dateApproved: null,
+          dateAccepted: {
+            gte: new Date(`${addDays(`${month}-01`, -1)}T00:00:00Z`),
+          },
+        },
+        include,
+        orderBy: [{ dateAccepted: 'desc' }, { id: 'asc' }],
+      })
+    ).filter(
+      (r) => r.dateAccepted && todayIn(r.dateAccepted).slice(0, 7) === month,
+    );
     const items = rows.map(toListItem);
     const accepted = items.filter((r) => !r.leftAcceptedAt);
     const left = items.filter(
       (r) => r.leftAcceptedAt && new Prisma.Decimal(r.paid).gt(0),
     );
-    const month = todayIn(today).slice(0, 7);
     return {
+      month,
       accepted,
       left,
       summary: {
         ...summarize(accepted),
         count: accepted.length,
-        thisMonth: accepted.filter(
-          (r) =>
-            r.dateAccepted && todayIn(r.dateAccepted).slice(0, 7) === month,
-        ).length,
+        thisMonth: accepted.length,
       },
     };
   }
