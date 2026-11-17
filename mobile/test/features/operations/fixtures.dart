@@ -113,6 +113,34 @@ const igtaFeeAccount = <String, dynamic>{
   'classification': 'REVENUE',
 };
 
+/// V35: an OGX participant accepted in GIS on [dateAccepted], not yet approved.
+Map<String, dynamic> acceptedJson(
+  String id,
+  String fullName,
+  String dateAccepted, {
+  String category = 'OGV',
+}) => {
+  ...participantJson(
+    id: id,
+    applicationId: 'acc-$id',
+    fullName: fullName,
+    direction: 'OGX',
+    category: category,
+    expected: '300.000',
+  ),
+  'gisStatus': 'matched',
+  'dateApproved': null,
+  'accepted': true,
+  'dateAccepted': dateAccepted,
+};
+
+final defaultAccepted = [
+  acceptedJson('a1', 'Yasmine Ben Romdhane', '2026-11-03T09:00:00.000Z'),
+  acceptedJson('a2', 'Mohamed Amine Trabelsi', '2026-11-01T09:00:00.000Z'),
+  acceptedJson('a3', 'Ines Gharbi', '2026-10-21T09:00:00.000Z'),
+  acceptedJson('a4', 'Skander Mejri', '2026-08-02T09:00:00.000Z'),
+];
+
 Map<String, dynamic> paymentJson({
   String id = 'pay-1',
   String amount = '100.000',
@@ -162,8 +190,48 @@ class FakeOperationsApi extends OperationsApi {
     this.syncEnabled = true,
     this.exchangeRows = const [],
     this.reverseError,
+    this.acceptedRows,
+    this.leftRows = const [],
+    this.gisReachable = true,
   }) : participants = participants ?? defaultParticipants,
        super(Dio());
+
+  /// V35: the OGX forecast (defaults to a few accepted people this month and before).
+  final List<Map<String, dynamic>>? acceptedRows;
+  final List<Map<String, dynamic>> leftRows;
+
+  /// False: asking GIS fails (offline / sync off), the server's copy is shown.
+  final bool gisReachable;
+  int acceptedRefreshes = 0;
+
+  Map<String, dynamic> _forecast({required bool refreshed}) {
+    final rows = acceptedRows ?? defaultAccepted;
+    return {
+      'accepted': rows,
+      'left': leftRows,
+      'summary': {
+        'count': rows.length,
+        'thisMonth': rows
+            .where((r) => (r['dateAccepted'] as String).startsWith('2026-11'))
+            .length,
+        'expected': '${rows.length * 300}.000',
+        'paid': '0.000',
+        'outstanding': '${rows.length * 300}.000',
+      },
+      if (refreshed) 'refreshedAt': '2026-11-05T09:00:00.000Z',
+    };
+  }
+
+  @override
+  Future<AcceptedForecast> accepted() async =>
+      AcceptedForecast.fromJson(_forecast(refreshed: false));
+
+  @override
+  Future<AcceptedForecast> refreshAccepted() async {
+    acceptedRefreshes++;
+    if (!gisReachable) throw const AppException(AppErrorKind.network);
+    return AcceptedForecast.fromJson(_forecast(refreshed: true));
+  }
 
   final List<Map<String, dynamic>> participants;
   final bool syncEnabled;

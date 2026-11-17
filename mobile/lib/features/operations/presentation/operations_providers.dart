@@ -50,6 +50,24 @@ final syncStatusProvider = FutureProvider.autoDispose<SyncStatus>(
   (ref) => ref.watch(operationsApiProvider).syncStatus(),
 );
 
+/// V35: the OGX forecast as the server has it (cheap: the Operations card).
+final acceptedSummaryProvider = FutureProvider.autoDispose<AcceptedForecast>(
+  (ref) => ref.watch(operationsApiProvider).accepted(),
+);
+
+/// V35: the Accepted page: GIS is asked first (the list changes all the time); offline or with
+/// the sync off, the server's (or this phone's saved) copy is shown instead.
+final acceptedForecastProvider = FutureProvider.autoDispose<AcceptedForecast>((
+  ref,
+) async {
+  final api = ref.watch(operationsApiProvider);
+  try {
+    return await api.refreshAccepted();
+  } catch (_) {
+    return api.accepted();
+  }
+});
+
 /// Participants linked to a person (People profile).
 final personParticipantsProvider = FutureProvider.autoDispose
     .family<List<ParticipantListItem>, String>(

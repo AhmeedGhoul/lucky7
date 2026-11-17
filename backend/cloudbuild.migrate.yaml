@@ -1,0 +1,6 @@
+# V36: builds the normal image (Dockerfile: ts-node, Prisma CLI) for the lucky7-migrate job, which
+# applies database migrations, the seed and the first-account check once per update.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ['build', '-f', 'Dockerfile', '-t', 'europe-west1-docker.pkg.dev/lucky7-514812/cloud-run-source-deploy/lucky7-api:full', '.']
+images: ['europe-west1-docker.pkg.dev/lucky7-514812/cloud-run-source-deploy/lucky7-api:full']

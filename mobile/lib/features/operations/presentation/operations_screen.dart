@@ -1,3 +1,5 @@
+import 'accepted_screen.dart' show AcceptedCard;
+
 import 'dart:async';
 
 import 'package:decimal/decimal.dart';
@@ -216,9 +218,15 @@ class _OperationsScreenState extends ConsumerState<OperationsScreen> {
                 padding: EdgeInsets.only(
                   bottom: Space.lg + MediaQuery.paddingOf(context).bottom,
                 ),
-                header: const Column(
+                header: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [_SyncCard(), _SummaryStrip()],
+                  children: [
+                    const _SyncCard(),
+                    // V35: the OGX forecast (accepted, not yet approved).
+                    if (f.direction == ExchangeDirection.ogx)
+                      const AcceptedCard(),
+                    const _SummaryStrip(),
+                  ],
                 ),
                 empty: EmptyState(
                   icon: AppIcons.exchange,

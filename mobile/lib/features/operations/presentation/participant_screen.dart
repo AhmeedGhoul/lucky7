@@ -316,6 +316,19 @@ class _Body extends ConsumerWidget {
           gap,
           WaitingApprovalBanner(p.approvals),
         ],
+        // V35: still a forecast: what is recorded now stays when GIS approves them.
+        if (item.accepted) ...[
+          NoticeBanner(
+            key: const Key('participant-accepted'),
+            icon: Icons.hourglass_top_outlined,
+            title: l10n.accTitle,
+            color: context.colors.info,
+            lines: [
+              Text(l10n.accParticipantNote, style: context.text.bodyMedium),
+            ],
+          ),
+          const SizedBox(height: Space.md),
+        ],
         if (item.needsReview && item.reviewReasons.isNotEmpty) ...[
           gap,
           NoticeBanner(

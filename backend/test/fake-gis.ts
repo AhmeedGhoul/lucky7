@@ -20,8 +20,11 @@ export function fixture(name: string): Record<string, unknown> {
   ) as Record<string, unknown>;
 }
 
+/** V35: the OGX "accepted" query has its own replies, like a third stream. */
+export type FakeStream = ExchangeDirection | 'ACCEPTED';
+
 export interface RecordedCall {
-  stream: ExchangeDirection;
+  stream: FakeStream;
   page: number;
   headers: Record<string, string>;
   body: { query: string; variables?: Record<string, unknown> };
@@ -36,23 +39,19 @@ type Reply = {
 export class FakeGis {
   readonly calls: RecordedCall[] = [];
   /** Page replies per stream, page 1 first. Missing pages answer with an empty page. */
-  pages: Record<ExchangeDirection, unknown[]> = { OGX: [], ICX: [] };
+  pages: Record<FakeStream, unknown[]> = { OGX: [], ICX: [], ACCEPTED: [] };
   /** One-shot replies that win over `pages`, consumed in order: "OGX:2" -> [reply, ...]. */
   private readonly queued = new Map<string, Reply[]>();
   /** Replies for every call to "OGX:2" (e.g. a page that always fails). */
   private readonly always = new Map<string, Reply>();
   rejectVariables = false;
 
-  queue(stream: ExchangeDirection, page: number, ...replies: Reply[]): void {
+  queue(stream: FakeStream, page: number, ...replies: Reply[]): void {
     const key = `${stream}:${page}`;
     this.queued.set(key, [...(this.queued.get(key) ?? []), ...replies]);
   }
 
-  alwaysReply(
-    stream: ExchangeDirection,
-    page: number,
-    reply: Reply | null,
-  ): void {
+  alwaysReply(stream: FakeStream, page: number, reply: Reply | null): void {
     if (reply) this.always.set(`${stream}:${page}`, reply);
     else this.always.delete(`${stream}:${page}`);
   }
@@ -71,9 +70,11 @@ export class FakeGis {
     const body = JSON.parse(
       typeof init?.body === 'string' ? init.body : '{}',
     ) as RecordedCall['body'];
-    const stream: ExchangeDirection = body.query.includes('person_committee')
-      ? 'OGX'
-      : 'ICX';
+    const stream: FakeStream = body.query.includes('FinBardoAccepted')
+      ? 'ACCEPTED'
+      : body.query.includes('person_committee')
+        ? 'OGX'
+        : 'ICX';
     const page = body.variables
       ? Number(body.variables.page)
       : Number(/page: (\d+)/.exec(body.query)?.[1]);

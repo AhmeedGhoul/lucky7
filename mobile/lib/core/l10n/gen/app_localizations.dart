@@ -430,6 +430,126 @@ abstract class AppLocalizations {
   /// **'OK'**
   String get apprOk;
 
+  /// No description provided for @opsReviewLeftAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid while accepted, then left GIS\'s accepted list without being approved: a refund to look at.'**
+  String get opsReviewLeftAccepted;
+
+  /// No description provided for @accTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted · forecast'**
+  String get accTitle;
+
+  /// No description provided for @accIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted in GIS, not yet approved. Record payments and the contract here: when GIS approves them, they move to the main list with everything already linked.'**
+  String get accIntro;
+
+  /// No description provided for @accCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted · forecast'**
+  String get accCardTitle;
+
+  /// No description provided for @accCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No one accepted right now} =1{1 accepted} other{{count} accepted}} · {month, plural, =0{none this month} other{{month} this month}}'**
+  String accCardBody(int count, int month);
+
+  /// No description provided for @accExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected fees'**
+  String get accExpected;
+
+  /// No description provided for @accPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid already'**
+  String get accPaid;
+
+  /// No description provided for @accCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get accCount;
+
+  /// No description provided for @accThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get accThisMonth;
+
+  /// No description provided for @accLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get accLastMonth;
+
+  /// No description provided for @accEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier'**
+  String get accEarlier;
+
+  /// No description provided for @accAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get accAll;
+
+  /// No description provided for @accEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No one accepted in this period.'**
+  String get accEmpty;
+
+  /// No description provided for @accShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get accShowAll;
+
+  /// No description provided for @accLeftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer accepted, paid something'**
+  String get accLeftTitle;
+
+  /// No description provided for @accLeftBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They left GIS\'s accepted list without being approved. Check whether a refund is due.'**
+  String get accLeftBody;
+
+  /// No description provided for @accAcceptedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted {date}'**
+  String accAcceptedOn(String date);
+
+  /// No description provided for @accRefreshed.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked with GIS {time}'**
+  String accRefreshed(String time);
+
+  /// No description provided for @accNotRefreshed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach GIS: showing the last known list.'**
+  String get accNotRefreshed;
+
+  /// No description provided for @accParticipantNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted in GIS, not yet approved. Payments and the contract you record now stay with them when GIS approves them.'**
+  String get accParticipantNote;
+
   /// No description provided for @syncSavedOnPhone.
   ///
   /// In en, this message translates to:

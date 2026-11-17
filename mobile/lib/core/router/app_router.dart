@@ -1,3 +1,4 @@
+import '../../features/operations/presentation/accepted_screen.dart';
 import '../offline/conflicts_screen.dart';
 import '../offline/sync_screen.dart';
 
@@ -255,6 +256,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 pageBuilder: (_, s) => tabPage(s, const OperationsScreen()),
                 routes: [
                   // Before ':id', which would match "national-committee" too.
+                  GoRoute(
+                    path: 'accepted',
+                    pageBuilder: (_, s) =>
+                        fadeThroughPage(s, const AcceptedScreen()),
+                  ),
                   GoRoute(
                     path: 'national-committee',
                     pageBuilder: (_, s) =>

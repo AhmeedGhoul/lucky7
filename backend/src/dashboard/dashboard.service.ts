@@ -1,3 +1,4 @@
+import { COUNTED_PARTICIPANTS } from '../exchange/exchange.service';
 import { Injectable } from '@nestjs/common';
 import {
   Prisma,
@@ -167,6 +168,8 @@ export class DashboardService {
   /** Exchange amounts due (R11). Never posted: payments reach the P&L only through their journal entries. */
   private async exchangeSummary() {
     const rows = await this.prisma.exchangeParticipant.findMany({
+      // V35: the OGX forecast (accepted, not approved) is not owed yet.
+      where: COUNTED_PARTICIPANTS,
       select: {
         needsReview: true,
         collection: {

@@ -14,6 +14,8 @@ export interface GisApplication {
   host_lc_name?: string | null;
   current_status?: string | null;
   date_approved?: string | null;
+  /** V35: when the application was accepted ("matched" in GIS). */
+  date_matched?: string | null;
   date_realized?: string | null;
   experience_end_date?: string | null;
   opportunity?: {

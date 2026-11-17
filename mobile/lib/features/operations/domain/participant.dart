@@ -128,6 +128,8 @@ class ParticipantListItem {
     required this.amounts,
     this.reapproved = false,
     this.reportedToNc = false,
+    this.accepted = false,
+    this.dateAccepted,
   });
   factory ParticipantListItem.fromJson(Map<String, dynamic> j) =>
       ParticipantListItem(
@@ -147,6 +149,10 @@ class ParticipantListItem {
         amounts: CollectionAmounts.fromJson(j),
         reapproved: j['reapproved'] as bool? ?? false,
         reportedToNc: j['reportedToNc'] as bool? ?? false,
+        accepted: j['accepted'] as bool? ?? false,
+        dateAccepted: j['dateAccepted'] == null
+            ? null
+            : DateTime.parse(j['dateAccepted'] as String).toLocal(),
       );
   final String id;
   final String applicationId;
@@ -159,6 +165,12 @@ class ParticipantListItem {
   final List<String> reviewReasons;
   final String? personId;
   final CollectionAmounts amounts;
+
+  /// V35: OGX accepted in GIS, not yet approved (the forecast). Same record once approved.
+  final bool accepted;
+
+  /// V35: when GIS accepted it (local time).
+  final DateTime? dateAccepted;
 
   /// V22: re-approved (owes nothing, not counted by the National Committee).
   final bool reapproved;
@@ -426,4 +438,47 @@ class ExchangeTxRow {
   final String participantId;
   final String participantName;
   final ExchangeCategory? category;
+}
+
+/// V35: the OGX forecast: who GIS shows as accepted (not yet approved), and those who left after
+/// paying something (a refund to look at).
+class AcceptedForecast {
+  const AcceptedForecast({
+    required this.accepted,
+    required this.left,
+    required this.count,
+    required this.thisMonth,
+    required this.expected,
+    required this.paid,
+    this.refreshedAt,
+  });
+
+  factory AcceptedForecast.fromJson(Map<String, dynamic> j) {
+    final s = j['summary'] as Map<String, dynamic>;
+    List<ParticipantListItem> list(Object? v) => [
+      for (final r in v as List<dynamic>? ?? const [])
+        ParticipantListItem.fromJson(r as Map<String, dynamic>),
+    ];
+    return AcceptedForecast(
+      accepted: list(j['accepted']),
+      left: list(j['left']),
+      count: s['count'] as int? ?? 0,
+      thisMonth: s['thisMonth'] as int? ?? 0,
+      expected: Money.parse(s['expected']),
+      paid: Money.parse(s['paid']),
+      refreshedAt: j['refreshedAt'] == null
+          ? null
+          : DateTime.parse(j['refreshedAt'] as String).toLocal(),
+    );
+  }
+
+  final List<ParticipantListItem> accepted;
+  final List<ParticipantListItem> left;
+  final int count;
+  final int thisMonth;
+  final Decimal expected;
+  final Decimal paid;
+
+  /// When GIS was last asked (only on a refresh answer).
+  final DateTime? refreshedAt;
 }

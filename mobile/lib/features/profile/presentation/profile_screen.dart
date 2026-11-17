@@ -20,7 +20,7 @@ import '../../operations/presentation/operations_providers.dart';
 import '../../operations/presentation/operations_widgets.dart';
 
 /// Keep equal to `version:` in pubspec.yaml (without the build number).
-const appVersion = '1.2.2';
+const appVersion = '1.3.0';
 
 String roleLabel(AppLocalizations l10n, Role role) => switch (role) {
   Role.vpFinance => l10n.roleVpFinance,

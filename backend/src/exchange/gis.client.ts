@@ -1,6 +1,8 @@
 import { ExchangeDirection } from '@prisma/client';
 import { GisApplication, GisPage } from './gis.types';
 import {
+  acceptedLiteralQuery,
+  acceptedVariablesQuery,
   literalQuery,
   QueryParams,
   variablesQuery,
@@ -91,6 +93,22 @@ export class GisClient {
     }
     return this.toPage(
       await this.post({ query: literalQuery(stream, params) }),
+    );
+  }
+
+  /** V35: one page of the OGX applications currently accepted in GIS. */
+  async fetchAcceptedPage(page: number): Promise<GisPage> {
+    const params = { lcId: this.cfg.lcId, page, perPage: this.perPage };
+    if (this.queryMode === 'variables') {
+      const body = await this.post({
+        query: acceptedVariablesQuery(),
+        variables: { lc: params.lcId, page, perPage: params.perPage },
+      });
+      if (!rejectsVariables(body)) return this.toPage(body);
+      this.queryMode = 'literal';
+    }
+    return this.toPage(
+      await this.post({ query: acceptedLiteralQuery(params) }),
     );
   }
 

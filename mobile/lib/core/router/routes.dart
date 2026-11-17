@@ -31,6 +31,9 @@ abstract final class Routes {
   static const operations = '/operations';
   static String participant(String id) => '/operations/$id';
 
+  /// V35: OGX accepted in GIS, not yet approved (the forecast).
+  static const operationsAccepted = '/operations/accepted';
+
   /// Spec §8: what the LC owes the National Committee, month by month.
   static const nationalCommittee = '/operations/national-committee';
   static String nationalCommitteeMonth(String month) =>

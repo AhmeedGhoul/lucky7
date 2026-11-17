@@ -418,6 +418,28 @@ Replaces the start-up wait of V28: the app never waits for the server to show da
 - The ledger, audit and exchange protection triggers are lifted only inside that transaction and restored before it
   commits. A backup is taken first (a Neon branch).
 
+### V35. OGX forecast: participants accepted in GIS, not yet approved (decided 2026-11-17)
+- **What:** OGX applications GIS shows as **accepted** (`statuses: ["accepted"]`, shown as `matched`, dated by
+  `date_matched`). ICX is unchanged. Operations → OGX shows an "Accepted · forecast" card; its page lists them with
+  This month (default) / Last month / Earlier / All, how many, how many this month, the expected fees and what was
+  paid.
+- **Always current:** GIS is asked when the page opens (reused within 2 minutes), on "Sync now" and with the hourly
+  sync. Promoted ones leave the forecast for the main list; ones no longer accepted and never approved leave it too.
+- **Linked, never typed twice:** an accepted application is stored on the **same participant row** (keyed by the GIS
+  Application ID) that becomes the approved one. Its amount due is priced on the acceptance date. A payment or the
+  contract recorded while accepted is the normal exchange payment / contract and is simply there once GIS approves it.
+- **Never counted as approved:** the forecast (OGX with no approval date) is left out of the participants list, Home's
+  owed figures, notifications, the National Committee, statistics and exports. A payment recorded on it is real money:
+  it posts and appears in the treasury and the P&L like any exchange payment.
+- **Left after paying:** no longer accepted, never approved, with a payment: shown apart on the page and flagged for
+  review (`LEFT_ACCEPTED`): a refund to look at (D1). Accepted again later: back in the forecast.
+
+### V36. Render suspended; migrations by a one-off Cloud Run job (decided 2026-11-17)
+- Render is suspended: Google Cloud Run is the only server (V32), with the GIS sync on.
+- Database migrations, the reference data and the first-account check run in the **`lucky7-migrate`** job (normal
+  image, `docker-entrypoint.sh tasks`), once per update and before the service deploy (`docs/DEPLOYMENT.md` §12). The
+  service itself still starts without them, to wake fast.
+
 ## Assumed, to confirm
 
 We build on these now so work is not blocked. Each one is configurable: if AIESEC answers

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:finbardo/features/operations/presentation/accepted_screen.dart';
 import 'package:finbardo/core/offline/conflicts_api.dart';
 import 'package:finbardo/core/offline/conflicts_screen.dart';
 
@@ -1025,6 +1026,37 @@ void main() {
   // V15 / V17: users, approvals, and Home with changes waiting for the VP.
   final roles = <String, (Widget, List<Override>)>{
     'Approvals (VP)': (const ApprovalsScreen(), overrides),
+    // V35: the OGX forecast (accepted in GIS, not yet approved), long names, a refund to check.
+    'Accepted forecast': (const AcceptedScreen(), overrides),
+    'Accepted forecast (left after paying, GIS out of reach)': (
+      const AcceptedScreen(),
+      overridesFor(
+        operations: FakeOperationsApi(
+          gisReachable: false,
+          acceptedRows: [
+            acceptedJson(
+              'm1',
+              'Mohamed Amine Ben Abdallah El Kefi',
+              '2026-11-02T09:00:00.000Z',
+              category: 'OGTE',
+            ),
+          ],
+          leftRows: [
+            {
+              ...acceptedJson(
+                'm2',
+                'Yasmine Ben Romdhane Trabelsi',
+                '2026-09-12T09:00:00.000Z',
+              ),
+              'leftAcceptedAt': '2026-11-04T09:00:00.000Z',
+              'paid': '150.000',
+              'needsReview': true,
+              'reviewReasons': ['LEFT_ACCEPTED'],
+            },
+          ],
+        ),
+      ),
+    ),
     // V29: a decision kept on this phone (no buttons, "Waiting to sync").
     'Approvals (decided on this phone)': (
       const ApprovalsScreen(),

@@ -25,6 +25,8 @@ void refreshAllWith(Invalidate invalidate) {
   invalidateTreasury(invalidate);
   invalidatePeople(invalidate);
   invalidateOperations(invalidate);
+  invalidate(acceptedSummaryProvider);
+  invalidate(acceptedForecastProvider);
   invalidateReports(invalidate);
   invalidate(dashboardProvider);
   invalidate(approvalsProvider);

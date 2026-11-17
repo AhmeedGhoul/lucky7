@@ -1,3 +1,4 @@
+import { COUNTED_PARTICIPANTS } from '../exchange/exchange.service';
 import { Injectable } from '@nestjs/common';
 import {
   ApprovalStatus,
@@ -133,6 +134,8 @@ export class NotificationsService {
 
   private async exchangeFigures(today: string) {
     const rows = await this.prisma.exchangeParticipant.findMany({
+      // V35: the OGX forecast (accepted, not approved) is not owed yet.
+      where: COUNTED_PARTICIPANTS,
       select: {
         id: true,
         direction: true,

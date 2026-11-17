@@ -12,6 +12,8 @@ export const REVIEW = {
   UNKNOWN_DURATION: 'UNKNOWN_DURATION',
   STATUS_REGRESSED: 'STATUS_REGRESSED',
   FEE_TO_BE_SET: 'FEE_TO_BE_SET',
+  /** V35: accepted, paid something, then left GIS's accepted list without being approved. */
+  LEFT_ACCEPTED: 'LEFT_ACCEPTED',
 } as const;
 export type ReviewReason = (typeof REVIEW)[keyof typeof REVIEW];
 
@@ -67,6 +69,7 @@ const STATUS_RANK: Record<string, number> = {
   open: 0,
   applied: 1,
   accepted: 2,
+  matched: 2, // V35: how GIS shows an accepted application
   approved: 3,
   realized: 4,
   finished: 5,
@@ -135,6 +138,8 @@ export interface MappedApplication {
   opportunityTitle: string | null;
   dateApproved: Date | null;
   dateRealized: Date | null;
+  /** V35: OGX acceptance date (date_matched). */
+  dateAccepted: Date | null;
   gisCreatedAt: Date | null;
   slotStart: Date | null;
   slotEnd: Date | null;
@@ -170,6 +175,7 @@ export function mapApplication(
 
   const dateApproved = parseTimestamp(row.date_approved);
   const dateRealized = parseTimestamp(row.date_realized);
+  const dateAccepted = parseTimestamp(row.date_matched);
   return {
     applicationId,
     gisPersonId,
@@ -186,12 +192,16 @@ export function mapApplication(
     opportunityTitle: text(row.opportunity?.title),
     dateApproved,
     dateRealized,
+    dateAccepted,
     gisCreatedAt: parseTimestamp(row.created_at),
     slotStart: parseDateOnlyLoose(row.slot?.start_date),
     slotEnd: parseDateOnlyLoose(row.slot?.end_date),
     experienceEnd: parseDateOnlyLoose(row.experience_end_date),
+    // V35: an accepted (not yet approved) OGX row is priced on its acceptance date.
     streamDate:
-      direction === ExchangeDirection.OGX ? dateApproved : dateRealized,
+      direction === ExchangeDirection.OGX
+        ? (dateApproved ?? dateAccepted)
+        : dateRealized,
     reviewReasons,
     raw: row,
   };

@@ -35,6 +35,15 @@ export class ExchangeSyncScheduler implements OnModuleInit {
 
   async tick(): Promise<void> {
     const runs = await this.sync.runAll(ExchangeSyncTrigger.CRON);
+    // V35: the OGX forecast (accepted, not yet approved) follows GIS too.
+    try {
+      const a = await this.sync.refreshAccepted(null);
+      this.logger.log(
+        `Accepted forecast: ${a.accepted} accepted, ${a.left} left`,
+      );
+    } catch (e) {
+      this.logger.error(`Accepted forecast refresh failed: ${String(e)}`);
+    }
     for (const r of runs)
       this.logger.log(
         `Exchange sync ${r.stream}: ${r.status}, fetched ${r.fetched}, new ${r.inserted}, updated ${r.updated}`,

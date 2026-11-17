@@ -61,6 +61,7 @@ const GIS_FIELDS = [
   'opportunityTitle',
   'dateApproved',
   'dateRealized',
+  'dateAccepted',
   'gisCreatedAt',
   'slotStart',
   'slotEnd',
@@ -151,6 +152,129 @@ export class ExchangeSyncService {
         window,
       ),
       reused: false,
+    };
+  }
+
+  private lastAcceptedRefresh = 0;
+
+  /**
+   * V35: refreshes the OGX forecast: every application GIS currently shows as accepted. Each one is
+   * kept on the same participant row (keyed by Application ID) that becomes the approved one, so a
+   * payment or contract recorded now is already there at approval. Rows no longer accepted and
+   * never approved leave the forecast; if they paid something they are flagged (a refund to look
+   * at). Nothing posts. A refresh in the last [reuseWithinMs] is reused.
+   */
+  async refreshAccepted(
+    triggeredById: string | null,
+    reuseWithinMs = 0,
+  ): Promise<{
+    refreshedAt: Date;
+    reused: boolean;
+    accepted: number;
+    left: number;
+  }> {
+    if (!this.gis) throw new Error('GIS sync is not configured');
+    const now = this.clock.now();
+    if (
+      reuseWithinMs > 0 &&
+      now.getTime() - this.lastAcceptedRefresh < reuseWithinMs
+    ) {
+      return {
+        refreshedAt: new Date(this.lastAcceptedRefresh),
+        reused: true,
+        accepted: 0,
+        left: 0,
+      };
+    }
+    // 1. Fetch every page first: a failure writes nothing.
+    const rows = [];
+    for (let page = 1, total = 1; page <= total; page++) {
+      const res = await this.gis.fetchAcceptedPage(page);
+      total = res.totalPages;
+      rows.push(...res.data);
+    }
+    const byId = new Map<string, MappedApplication>();
+    for (const row of rows) {
+      const m = mapApplication(row, ExchangeDirection.OGX);
+      // Only still-accepted rows (an approved one belongs to the normal sync).
+      if (m && !m.dateApproved) byId.set(m.applicationId, m);
+    }
+    const ids = [...byId.keys()];
+
+    // 2. Same rows as the OGX sync: never both at once.
+    const result = await this.prisma.$transaction(
+      async (lockTx) => {
+        const locked = await lockTx.$queryRaw<{ locked: boolean }[]>`
+          SELECT pg_try_advisory_xact_lock(hashtext(${'exchange-sync:OGX'})) AS locked`;
+        if (!locked[0]?.locked) return null;
+        const rates = await this.prisma.exchangeFeeRate.findMany();
+        const accounts = await this.prisma.chartOfAccount.findMany({
+          where: { name: { in: Object.values(REVENUE_ACCOUNT_BY_CATEGORY) } },
+          select: { id: true, name: true },
+        });
+        const accountByName = new Map(accounts.map((a) => [a.name, a.id]));
+        for (const m of byId.values()) {
+          await this.upsert(m, rates, accountByName, now, triggeredById);
+        }
+        // Accepted again after leaving: back in the forecast.
+        await this.prisma.exchangeParticipant.updateMany({
+          where: { applicationId: { in: ids }, leftAcceptedAt: { not: null } },
+          data: { leftAcceptedAt: null },
+        });
+        // 3. No longer accepted, never approved: out of the forecast.
+        const gone = await this.prisma.exchangeParticipant.findMany({
+          where: {
+            direction: ExchangeDirection.OGX,
+            dateApproved: null,
+            dateAccepted: { not: null },
+            leftAcceptedAt: null,
+            applicationId: { notIn: ids },
+          },
+          include: { collection: { include: { payments: true } } },
+        });
+        for (const g of gone) {
+          const paid = (g.collection?.payments ?? []).some(
+            (p) => !p.reversedAt,
+          );
+          const reasons = paid
+            ? [...new Set([...g.reviewReasons, REVIEW.LEFT_ACCEPTED])]
+            : g.reviewReasons;
+          await this.prisma.$transaction(async (tx) => {
+            await tx.exchangeParticipant.update({
+              where: { id: g.id },
+              data: {
+                leftAcceptedAt: now,
+                reviewReasons: reasons,
+                needsReview: reasons.length > 0,
+              },
+            });
+            await this.audit.record(
+              {
+                actorUserId: triggeredById,
+                action: 'exchange_participant.left_accepted',
+                entityType: 'ExchangeParticipant',
+                entityId: g.id,
+                before: { gisStatus: g.gisStatus },
+                after: { leftAcceptedAt: now.toISOString(), paid },
+                source: AuditSource.API_SYNC,
+              },
+              tx,
+            );
+          });
+        }
+        return gone.length;
+      },
+      { timeout: LOCK_TX_TIMEOUT_MS, maxWait: 10_000 },
+    );
+    if (result === null) {
+      return { refreshedAt: now, reused: true, accepted: ids.length, left: 0 };
+    }
+    this.lastAcceptedRefresh = now.getTime();
+    return {
+      refreshedAt: now,
+      reused: false,
+      accepted: ids.length,
+      left: result,
     };
   }
 
@@ -364,6 +488,9 @@ export class ExchangeSyncService {
       for (const r of reviewReasons) reasons.add(r);
       if (isStatusRegression(existing.gisStatus, m.gisStatus))
         reasons.add(REVIEW.STATUS_REGRESSED);
+      // V35: approved after being accepted: the forecast flags no longer apply.
+      const promoted = !!m.dateApproved && !!existing.leftAcceptedAt;
+      if (m.dateApproved) reasons.delete(REVIEW.LEFT_ACCEPTED);
 
       const filled = existing.collection
         ? await this.fillMissingCollection(
@@ -407,6 +534,7 @@ export class ExchangeSyncService {
         data: {
           ...changed,
           ...(isChange ? { raw } : {}),
+          ...(promoted ? { leftAcceptedAt: null } : {}),
           lastSeenAt: now,
         },
       });

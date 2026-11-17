@@ -278,21 +278,32 @@ running during the test: both use the **same Neon database**.
 | Image | `Dockerfile.cloudrun` (production libraries only, compile cache, no start-up tasks) |
 | Settings | plain ones on the service; secrets in **Secret Manager** (`lucky7-database-url`, `lucky7-jwt-access-secret`, `lucky7-s3-access-key`, `lucky7-s3-secret-key`, `lucky7-expa-api-token`, `lucky7-first-vp-password`) |
 | Size | 1 CPU, 512 MB, 0–2 instances (sleeps when unused), startup CPU boost |
-| GIS sync | **on** here (the apps use Cloud Run). Turn it **off on Render** (Render → Environment → `EXCHANGE_SYNC_ENABLED=false`), so the two never sync at the same moment. While Cloud Run sleeps the hourly sync does not run; "Load month" and "Sync now" always work |
+| GIS sync | **on** here (Render is suspended). While Cloud Run sleeps the hourly sync does not run; "Load month", "Sync now" and opening the Accepted page always work |
 | Cost guard | budget alert at $5 in Billing → Budgets & alerts |
 
-**Migrations:** this service never migrates (`STARTUP_TASKS` is not used by its image). Push to `main` as usual:
-Render applies new migrations to the shared database on its deploy. **Deploy Cloud Run after Render is live**, so
-the code never runs ahead of the database. If Render is ever removed, run the tasks once per deploy with the normal
-image: `docker-entrypoint.sh tasks`.
+**Render is suspended** (since 2026-11-17): Cloud Run is the only server. Resume it on Render only to go back.
 
-**Update Cloud Run** (from `backend/`, after `gcloud auth login`):
+**Migrations:** the Cloud Run service never migrates (it must wake fast). A one-off job, **`lucky7-migrate`**, runs
+`docker-entrypoint.sh tasks` with the normal image: migrations, the reference data (seed) and the first-account check,
+then it stops. Run it on every update, **before** deploying the service, so the code never runs ahead of the database.
+
+**Update Cloud Run** (from `backend/`, after `gcloud auth login`), in this order:
+```bash
+gcloud builds submit --project lucky7-514812 --region europe-west1 --config cloudbuild.migrate.yaml .
+```
+```bash
+gcloud run jobs update lucky7-migrate --project lucky7-514812 --region europe-west1 --image europe-west1-docker.pkg.dev/lucky7-514812/cloud-run-source-deploy/lucky7-api:full --quiet
+```
+```bash
+gcloud run jobs execute lucky7-migrate --project lucky7-514812 --region europe-west1 --wait
+```
 ```bash
 gcloud builds submit --project lucky7-514812 --region europe-west1 --config cloudbuild.cloudrun.yaml .
 ```
 ```bash
 gcloud run deploy lucky7-api --project lucky7-514812 --region europe-west1 --image europe-west1-docker.pkg.dev/lucky7-514812/cloud-run-source-deploy/lucky7-api:fast --quiet
 ```
+Without a new migration the first three steps can be skipped (running them anyway is harmless).
 The service keeps its settings and secrets between deploys. To change a secret:
 ```bash
 printf '%s' 'NEW VALUE' | gcloud secrets versions add lucky7-database-url --data-file=- --project lucky7-514812

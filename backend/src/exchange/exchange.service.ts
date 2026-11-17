@@ -1,8 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { ExchangeSyncRun, Prisma } from '@prisma/client';
+import { ExchangeDirection, ExchangeSyncRun, Prisma } from '@prisma/client';
 import { ApprovalsService } from '../approvals/approvals.service';
+import { parseDateOnly, todayIn } from '../common/dates';
 import { PrismaService } from '../prisma/prisma.service';
-import { parseDateOnly } from '../common/dates';
 import {
   ListParticipantsQueryDto,
   ListPaymentsByDateQueryDto,
@@ -37,6 +37,19 @@ type Row = Prisma.ExchangeParticipantGetPayload<{ include: typeof include }>;
 
 const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
+/** V35: an OGX application accepted in GIS and not (yet) approved: the forecast, never counted as approved. */
+export function isForecast(r: {
+  direction: ExchangeDirection;
+  dateApproved: Date | null;
+}): boolean {
+  return r.direction === ExchangeDirection.OGX && r.dateApproved === null;
+}
+
+/** V35: the participants counted everywhere (approved OGX, realized ICX): never the forecast. */
+export const COUNTED_PARTICIPANTS: Prisma.ExchangeParticipantWhereInput = {
+  OR: [{ direction: ExchangeDirection.ICX }, { dateApproved: { not: null } }],
+};
+
 function amountsOf(r: Row) {
   return collectionAmounts(
     r.collection?.expectedAmount ?? null,
@@ -56,6 +69,10 @@ function toListItem(r: Row) {
     gisStatus: r.gisStatus,
     dateApproved: r.dateApproved,
     dateRealized: r.dateRealized,
+    // V35: accepted (not yet approved) OGX: the forecast.
+    dateAccepted: r.dateAccepted,
+    leftAcceptedAt: r.leftAcceptedAt,
+    accepted: isForecast(r),
     needsReview: r.needsReview,
     reviewReasons: r.reviewReasons,
     personId: r.personId,
@@ -141,12 +158,48 @@ export class ExchangeService {
     private readonly approvals: ApprovalsService,
   ) {}
 
+  /**
+   * V35: the OGX forecast, newest acceptance first. `accepted`: still accepted in GIS; `left`: no
+   * longer accepted, never approved, but something was paid (a refund to look at). The summary
+   * counts what is still accepted: how many, accepted this month (Tunis time), the expected fees.
+   */
+  async listAccepted(today: Date) {
+    const rows = await this.prisma.exchangeParticipant.findMany({
+      where: {
+        direction: ExchangeDirection.OGX,
+        dateApproved: null,
+        dateAccepted: { not: null },
+      },
+      include,
+      orderBy: [{ dateAccepted: 'desc' }, { id: 'asc' }],
+    });
+    const items = rows.map(toListItem);
+    const accepted = items.filter((r) => !r.leftAcceptedAt);
+    const left = items.filter(
+      (r) => r.leftAcceptedAt && new Prisma.Decimal(r.paid).gt(0),
+    );
+    const month = todayIn(today).slice(0, 7);
+    return {
+      accepted,
+      left,
+      summary: {
+        ...summarize(accepted),
+        count: accepted.length,
+        thisMonth: accepted.filter(
+          (r) =>
+            r.dateAccepted && todayIn(r.dateAccepted).slice(0, 7) === month,
+        ).length,
+      },
+    };
+  }
+
   async list(q: ListParticipantsQueryDto) {
     const search = q.search?.trim();
     const contains = search
       ? { contains: search, mode: 'insensitive' as const }
       : undefined;
     const base: Prisma.ExchangeParticipantWhereInput = {
+      AND: [COUNTED_PARTICIPANTS],
       category: q.category,
       duration: q.duration,
       needsReview: q.needsReview,

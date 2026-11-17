@@ -75,6 +75,20 @@ class OperationsApi {
     },
   );
 
+  /// V35: the OGX forecast as the server has it (no GIS call).
+  Future<AcceptedForecast> accepted() => guardApi(() async {
+    final res = await _dio.get<Map<String, dynamic>>('/exchange/accepted');
+    return AcceptedForecast.fromJson(res.data!);
+  });
+
+  /// V35: asks GIS for the accepted list now (reused within 2 minutes), then answers the forecast.
+  Future<AcceptedForecast> refreshAccepted() => guardApi(() async {
+    final res = await _dio.post<Map<String, dynamic>>(
+      '/exchange/accepted/refresh',
+    );
+    return AcceptedForecast.fromJson(res.data!);
+  });
+
   Future<ParticipantDetail> get(String id) => guardApi(() async {
     final res = await _dio.get<Map<String, dynamic>>(
       '/exchange/participants/$id',

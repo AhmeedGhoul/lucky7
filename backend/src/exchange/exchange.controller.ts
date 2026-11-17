@@ -1,3 +1,4 @@
+import { Clock } from '../common/clock';
 import {
   Body,
   ConflictException,
@@ -45,6 +46,7 @@ export class ExchangeController {
     private readonly sync: ExchangeSyncService,
     private readonly payments: ExchangePaymentsService,
     private readonly gate: ExchangeApprovals,
+    private readonly clock: Clock,
   ) {}
 
   /** Record a payment (both roles). Posts one balanced entry. */
@@ -102,6 +104,32 @@ export class ExchangeController {
     return this.exchange.paymentsByDate(query);
   }
 
+  /** V35: the OGX forecast (accepted in GIS, not yet approved). Every role reads it. */
+  @Get('accepted')
+  accepted() {
+    return this.exchange.listAccepted(this.clock.now());
+  }
+
+  /**
+   * V35: asks GIS for the accepted list now (opening the Accepted page). Brings GIS data in only,
+   * so every role may (like a month load, V15). A refresh in the last 2 minutes is reused.
+   */
+  @Post('accepted/refresh')
+  @Roles(Role.VP_FINANCE, Role.FINANCE_MANAGER, Role.VIEWER)
+  @ViewerCanWrite()
+  @HttpCode(HttpStatus.OK)
+  async refreshAccepted(@CurrentUser() user: AuthUser) {
+    if (!this.sync.enabled)
+      throw new ConflictException(
+        'The GIS sync is turned off (EXCHANGE_SYNC_ENABLED=false)',
+      );
+    const r = await this.sync.refreshAccepted(user.id, 120_000);
+    return {
+      ...r,
+      ...(await this.exchange.listAccepted(this.clock.now())),
+    };
+  }
+
   @Get('participants/:id')
   get(@Param('id', ParseUUIDPipe) id: string) {
     return this.exchange.get(id);
@@ -128,6 +156,8 @@ export class ExchangeController {
       return { runs: runs.map(toRunView), reused };
     }
     const runs = await this.sync.runAll(ExchangeSyncTrigger.MANUAL, user.id);
+    // V35: "Sync now" also refreshes the OGX forecast.
+    await this.sync.refreshAccepted(user.id).catch(() => undefined);
     return { runs: runs.map(toRunView) };
   }
 

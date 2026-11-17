@@ -608,6 +608,10 @@ model ExchangeParticipant {
   opportunityTitle String?
   dateApproved     DateTime?
   dateRealized     DateTime?
+  /// V35: OGX "accepted" in GIS (date_matched): a forecast until GIS approves it. Same row then.
+  dateAccepted     DateTime?
+  /// V35: no longer accepted in GIS (withdrawn / rejected) and never approved: out of the forecast.
+  leftAcceptedAt   DateTime?
   gisCreatedAt     DateTime?
   slotStart        DateTime?           @db.Date
   slotEnd          DateTime?           @db.Date
@@ -626,6 +630,7 @@ model ExchangeParticipant {
   @@index([direction, category, duration])
   @@index([dateApproved])
   @@index([dateRealized])
+  @@index([dateAccepted])
   @@map("exchange_participants")
 }
 

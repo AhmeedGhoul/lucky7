@@ -40,6 +40,7 @@ extension OperationsLabels on AppLocalizations {
     'UNKNOWN_DURATION' => opsReviewUnknownDuration,
     'STATUS_REGRESSED' => opsReviewStatusRegressed,
     'FEE_TO_BE_SET' => opsReviewFeeToBeSet,
+    'LEFT_ACCEPTED' => opsReviewLeftAccepted,
     _ => code,
   };
 }
