@@ -299,9 +299,9 @@ describe('Spec §18 acceptance table', () => {
     'Pending reminder → Does not enter cash-flow forecast automatically  [dropped by VP decision V16: no forecast]',
   );
 
-  // Rows 8–12 send paymentMethod (Bank 1 / Bank 2 / Cash + optional member), as the app does
+  // Rows 8–12 send paymentMethod (UIB / Attijari / Cash + optional member), as the app does
   // since VP decision V1. The server derives the PaymentSource; the ledger rules are unchanged.
-  it('Done income directly to Bank 1 → Revenue increases once; Bank 1 increases once', async () => {
+  it('Done income directly to UIB → Revenue increases once; UIB increases once', async () => {
     const payer = await person('OTHER', 'Payer');
     let id = '';
     await expectChange(
@@ -325,7 +325,7 @@ describe('Spec §18 acceptance table', () => {
     );
   });
 
-  it('Done expense from Bank 2 → Expense increases once; Bank 2 decreases once', async () => {
+  it('Done expense from Attijari → Expense increases once; Attijari decreases once', async () => {
     const supplier = await person('OTHER', 'Supplier B2');
     await expectChange(
       () =>
@@ -431,7 +431,7 @@ describe('Spec §18 acceptance table', () => {
     );
   });
 
-  it('Transfer Bank 1 to Bank 2 → Bank 1 decreases and Bank 2 increases; P&L unchanged', async () => {
+  it('Transfer UIB to Attijari → UIB decreases and Attijari increases; P&L unchanged', async () => {
     await expectChange(
       () =>
         postOk('/treasury/transfers', {
@@ -962,7 +962,7 @@ describe('Spec §18 acceptance table', () => {
 
     const report = await get<Body>(`/reports/pnl?${ALL_TIME}`);
     expect(JSON.stringify(report)).not.toMatch(
-      /Bank Account|Petty Cash|Internal \|/,
+      /UIB|Attijari|Petty Cash|Internal \|/,
     );
   });
 });

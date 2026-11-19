@@ -30,7 +30,7 @@ void main() {
 
     testWidgets('treasury and member balances are never merged', (t) async {
       await pumpRouted(t, const DashboardScreen());
-      // Total = Bank 1 + Bank 2 + Petty Cash only.
+      // Total = UIB + Attijari + Petty Cash only.
       expect(
         inKey('dash-treasury-total', find.text(tnd('5150.5'))),
         findsOneWidget,

@@ -420,11 +420,11 @@ void main() {
       await tapKey(t, 'record-payment');
       expect(find.byKey(const Key('record-payment-sheet')), findsOneWidget);
       expect(find.byKey(const Key('pay-collector')), findsNothing);
-      await tap(t, find.text('Bank 2'));
+      await tap(t, find.text('Attijari'));
       expect(find.byKey(const Key('pay-collector')), findsNothing);
       await tap(t, find.text('Cash'));
       expect(find.byKey(const Key('pay-collector')), findsOneWidget);
-      await tap(t, find.text('Bank 1'));
+      await tap(t, find.text('UIB'));
       expect(find.byKey(const Key('pay-collector')), findsNothing);
     });
 
@@ -435,13 +435,13 @@ void main() {
       await tapKey(t, 'record-payment');
       // Prefilled with the outstanding amount; date defaults to today.
       await t.enterText(find.byKey(const Key('pay-amount')), '100');
-      await tap(t, find.text('Bank 2'));
+      await tap(t, find.text('Attijari'));
       await tapKey(t, 'pay-submit');
       expect(
         inKey(
           'pay-confirm-sentence',
           find.text(
-            '${tnd('100')} paid by Test Participant One goes into Bank Account 2.',
+            '${tnd('100')} paid by Test Participant One goes into Attijari.',
           ),
         ),
         findsOneWidget,

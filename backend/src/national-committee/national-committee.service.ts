@@ -43,8 +43,8 @@ import {
 
 const ZERO = new Prisma.Decimal(0);
 const LOCATION_NAME: Record<string, string> = {
-  BANK_1: 'Bank Account 1',
-  BANK_2: 'Bank Account 2',
+  BANK_1: 'UIB',
+  BANK_2: 'Attijari',
   PETTY_CASH: 'Petty Cash',
 };
 

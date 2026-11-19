@@ -875,10 +875,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txPaymentSourceExpense => 'Who paid / from where';
 
   @override
-  String get srcBank1 => 'Bank 1';
+  String get srcBank1 => 'UIB';
 
   @override
-  String get srcBank2 => 'Bank 2';
+  String get srcBank2 => 'Attijari';
 
   @override
   String get srcPettyCash => 'Petty Cash';
@@ -1338,10 +1338,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txComplete => 'Complete';
 
   @override
-  String get locBank1 => 'Bank Account 1';
+  String get locBank1 => 'UIB';
 
   @override
-  String get locBank2 => 'Bank Account 2';
+  String get locBank2 => 'Attijari';
 
   @override
   String get locPettyCash => 'Petty Cash';
@@ -1351,7 +1351,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trTotalExplain =>
-      'Bank Account 1 + Bank Account 2 + Petty Cash. Money held by people is not included.';
+      'UIB + Attijari + Petty Cash. Money held by people is not included.';
 
   @override
   String get trBankCaption => 'Bank account';
@@ -1630,7 +1630,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get introTransfer =>
-      'Move money between Bank Account 1, Bank Account 2 and Petty Cash.';
+      'Move money between UIB, Attijari and Petty Cash.';
 
   @override
   String get introDeposit =>
@@ -2299,7 +2299,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pnlExcludedBody =>
-      'Only money that really came in or went out is counted. Drafts, reminders, moves between Bank 1, Bank 2 and Petty Cash, handovers, reimbursements and amounts not paid yet are left out.';
+      'Only money that really came in or went out is counted. Drafts, reminders, moves between UIB, Attijari and Petty Cash, handovers, reimbursements and amounts not paid yet are left out.';
 
   @override
   String get pnlAccountTotal => 'Total for the period';
@@ -2556,10 +2556,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsRecordDisabledReapproved => 'Re-approved: nothing to collect.';
 
   @override
-  String get opsMethodBank1 => 'Bank 1';
+  String get opsMethodBank1 => 'UIB';
 
   @override
-  String get opsMethodBank2 => 'Bank 2';
+  String get opsMethodBank2 => 'Attijari';
 
   @override
   String get opsMethodCash => 'Cash';
@@ -2757,7 +2757,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get opsMethodHelp =>
-      'Bank 1 or Bank 2: a bank transfer, or virement. Cash: paid in cash.';
+      'UIB or Attijari: a bank transfer, or virement. Cash: paid in cash.';
 
   @override
   String get opsPaymentDescription => 'Description';
@@ -3579,10 +3579,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportPlace => 'Bank or cash';
 
   @override
-  String get exportBank1 => 'Bank 1';
+  String get exportBank1 => 'UIB';
 
   @override
-  String get exportBank2 => 'Bank 2';
+  String get exportBank2 => 'Attijari';
 
   @override
   String get exportPettyCash => 'Petty Cash';

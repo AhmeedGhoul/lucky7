@@ -39,8 +39,8 @@ describe('buildChartOfAccounts', () => {
   });
 
   it('marks the three treasury locations and Cash Shortage with system keys', () => {
-    expect(byName.get('LC | Bank Account 1')?.systemKey).toBe('BANK_1');
-    expect(byName.get('LC | Bank Account 2')?.systemKey).toBe('BANK_2');
+    expect(byName.get('LC | UIB')?.systemKey).toBe('BANK_1');
+    expect(byName.get('LC | Attijari')?.systemKey).toBe('BANK_2');
     expect(byName.get('LC | Petty Cash')?.systemKey).toBe('PETTY_CASH');
     const shortage = byName.get('LC | Cash Shortage / Theft');
     expect(shortage?.systemKey).toBe('CASH_SHORTAGE');

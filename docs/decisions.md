@@ -451,6 +451,13 @@ Replaces the start-up wait of V28: the app never waits for the server to show da
 - **Programme filter:** All / oGV / oGTa / oGTe, with a count on each, like Operations. The totals follow the filter.
 - Each row says its GIS step. The step is stored as `gisStage` (GIS `status`).
 
+### V38. The two banks are named UIB and Attijari (decided 2026-11-19)
+- Bank 1 is **UIB**, Bank 2 is **Attijari**, everywhere the app and the server show a name: treasury, payment
+  methods, transactions, approvals, exports, the P&L cash lines, and the Chart of Accounts ("LC | UIB",
+  "LC | Attijari", renamed by migration `20261119100000_bank_names`).
+- Only names change: the accounts keep their ids and system keys (`BANK_1`, `BANK_2`), so every journal line,
+  balance and older record stays as it is. The codes in the API stay `BANK_1` / `BANK_2`.
+
 ## Assumed, to confirm
 
 We build on these now so work is not blocked. Each one is configurable: if AIESEC answers

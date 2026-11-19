@@ -118,7 +118,7 @@ describe('Approvals (e2e)', () => {
     ).body as { approval: Approval };
     expect(res.approval).toMatchObject({
       kind: 'TREASURY_OPERATION',
-      summary: 'Transfer 25.000 TND Bank Account 1 → Bank Account 2',
+      summary: 'Transfer 25.000 TND UIB → Attijari',
     });
     expect((await ledger.accountBalance('BANK_2')).equals(before)).toBe(true);
 
@@ -132,7 +132,7 @@ describe('Approvals (e2e)', () => {
       (await ledger.accountBalance('BANK_2')).minus(before).toFixed(3),
     ).toBe('25.000');
 
-    // More than Bank 1 holds: approving fails, the request stays PENDING.
+    // More than UIB holds: approving fails, the request stays PENDING.
     const big = (
       await http()
         .post('/treasury/transfers')
@@ -159,12 +159,12 @@ describe('Approvals (e2e)', () => {
       await http()
         .post(`/approvals/${big.approval.id}/reject`)
         .set(vp.auth)
-        .send({ note: 'Bank 1 does not have this' })
+        .send({ note: 'UIB does not have this' })
         .expect(200)
     ).body as Approval;
     expect(rejected).toMatchObject({
       status: 'REJECTED',
-      note: 'Bank 1 does not have this',
+      note: 'UIB does not have this',
     });
   });
 

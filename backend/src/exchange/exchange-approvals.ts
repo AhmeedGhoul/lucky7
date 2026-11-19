@@ -15,8 +15,8 @@ import { ExchangePaymentsService } from './exchange-payments.service';
 import { ExchangeService } from './exchange.service';
 
 const METHOD: Record<string, string> = {
-  BANK_1: 'Bank 1',
-  BANK_2: 'Bank 2',
+  BANK_1: 'UIB',
+  BANK_2: 'Attijari',
   CASH: 'Cash',
 };
 

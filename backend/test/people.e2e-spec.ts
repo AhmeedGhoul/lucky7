@@ -138,7 +138,7 @@ describe('People & statements (e2e)', () => {
   // ─────────────── §3.3 examples through the statement ───────────────
 
   describe('spec §3.3 examples', () => {
-    it('member pays 100 personally, then the LC reimburses from Bank 1', async () => {
+    it('member pays 100 personally, then the LC reimburses from UIB', async () => {
       const sara = await newPerson('LC_MEMBER', 'Sara');
       const supplier = await newPerson('OTHER', 'Office supplier');
       const e = await expense({
@@ -251,7 +251,7 @@ describe('People & statements (e2e)', () => {
       ]);
     });
 
-    it('a transfer Bank 1 → Bank 2 changes nobody’s statement', async () => {
+    it('a transfer UIB → Attijari changes nobody’s statement', async () => {
       const sara = await newPerson('LC_MEMBER');
       const supplier = await newPerson('OTHER');
       await expense({

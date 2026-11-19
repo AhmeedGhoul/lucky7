@@ -1519,13 +1519,13 @@ abstract class AppLocalizations {
   /// No description provided for @srcBank1.
   ///
   /// In en, this message translates to:
-  /// **'Bank 1'**
+  /// **'UIB'**
   String get srcBank1;
 
   /// No description provided for @srcBank2.
   ///
   /// In en, this message translates to:
-  /// **'Bank 2'**
+  /// **'Attijari'**
   String get srcBank2;
 
   /// No description provided for @srcPettyCash.
@@ -2311,13 +2311,13 @@ abstract class AppLocalizations {
   /// No description provided for @locBank1.
   ///
   /// In en, this message translates to:
-  /// **'Bank Account 1'**
+  /// **'UIB'**
   String get locBank1;
 
   /// No description provided for @locBank2.
   ///
   /// In en, this message translates to:
-  /// **'Bank Account 2'**
+  /// **'Attijari'**
   String get locBank2;
 
   /// No description provided for @locPettyCash.
@@ -2335,7 +2335,7 @@ abstract class AppLocalizations {
   /// No description provided for @trTotalExplain.
   ///
   /// In en, this message translates to:
-  /// **'Bank Account 1 + Bank Account 2 + Petty Cash. Money held by people is not included.'**
+  /// **'UIB + Attijari + Petty Cash. Money held by people is not included.'**
   String get trTotalExplain;
 
   /// No description provided for @trBankCaption.
@@ -2779,7 +2779,7 @@ abstract class AppLocalizations {
   /// No description provided for @introTransfer.
   ///
   /// In en, this message translates to:
-  /// **'Move money between Bank Account 1, Bank Account 2 and Petty Cash.'**
+  /// **'Move money between UIB, Attijari and Petty Cash.'**
   String get introTransfer;
 
   /// No description provided for @introDeposit.
@@ -3961,7 +3961,7 @@ abstract class AppLocalizations {
   /// No description provided for @pnlExcludedBody.
   ///
   /// In en, this message translates to:
-  /// **'Only money that really came in or went out is counted. Drafts, reminders, moves between Bank 1, Bank 2 and Petty Cash, handovers, reimbursements and amounts not paid yet are left out.'**
+  /// **'Only money that really came in or went out is counted. Drafts, reminders, moves between UIB, Attijari and Petty Cash, handovers, reimbursements and amounts not paid yet are left out.'**
   String get pnlExcludedBody;
 
   /// No description provided for @pnlAccountTotal.
@@ -4339,13 +4339,13 @@ abstract class AppLocalizations {
   /// No description provided for @opsMethodBank1.
   ///
   /// In en, this message translates to:
-  /// **'Bank 1'**
+  /// **'UIB'**
   String get opsMethodBank1;
 
   /// No description provided for @opsMethodBank2.
   ///
   /// In en, this message translates to:
-  /// **'Bank 2'**
+  /// **'Attijari'**
   String get opsMethodBank2;
 
   /// No description provided for @opsMethodCash.
@@ -4693,7 +4693,7 @@ abstract class AppLocalizations {
   /// No description provided for @opsMethodHelp.
   ///
   /// In en, this message translates to:
-  /// **'Bank 1 or Bank 2: a bank transfer, or virement. Cash: paid in cash.'**
+  /// **'UIB or Attijari: a bank transfer, or virement. Cash: paid in cash.'**
   String get opsMethodHelp;
 
   /// No description provided for @opsPaymentDescription.
@@ -6083,13 +6083,13 @@ abstract class AppLocalizations {
   /// No description provided for @exportBank1.
   ///
   /// In en, this message translates to:
-  /// **'Bank 1'**
+  /// **'UIB'**
   String get exportBank1;
 
   /// No description provided for @exportBank2.
   ///
   /// In en, this message translates to:
-  /// **'Bank 2'**
+  /// **'Attijari'**
   String get exportBank2;
 
   /// No description provided for @exportPettyCash.

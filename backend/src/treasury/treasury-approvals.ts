@@ -27,7 +27,7 @@ const where = (l: unknown) =>
     ? LOCATION_LABELS[l as TreasuryLocation]
     : '';
 
-/** One line for the approvals list, e.g. "Transfer 100.000 TND Bank Account 1 → Bank Account 2". */
+/** One line for the approvals list, e.g. "Transfer 100.000 TND UIB → Attijari". */
 export function treasurySummary(op: TreasuryOp, dto: Body): string {
   const amount =
     typeof dto.amount === 'string'

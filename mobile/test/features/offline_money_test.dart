@@ -196,7 +196,7 @@ void main() {
   test('refused when finally sent (e.g. not enough money): kept, with a Review on its page', () async {
     c = make();
     await c.read(transactionActionsProvider).markDone(draft);
-    api.refuseWith = 'Not enough money in Bank 1: the book shows 10.000 TND';
+    api.refuseWith = 'Not enough money in UIB: the book shows 10.000 TND';
     goOnline();
     await Future<void>.delayed(Duration.zero);
     await c.read(outboxProvider.notifier).kick();
@@ -235,7 +235,7 @@ void main() {
     expect(r, isA<SavedOnPhone>());
     expect(
       c.read(outboxProvider).entries.single.label,
-      'Transfer 200.000 TND · Bank 1 → Bank 2',
+      'Transfer 200.000 TND · UIB → Attijari',
     );
     expect(treasury.submitted, isEmpty);
 

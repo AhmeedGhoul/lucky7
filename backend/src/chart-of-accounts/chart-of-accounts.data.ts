@@ -149,16 +149,16 @@ export const APPENDIX_A_ACCOUNTS: ReadonlyArray<[name: string, c: C]> = [
   ],
   ['LC | Uncollectible Accounts Costs', C.EXPENSE],
   ['LC | Miscellaneous Costs', C.EXPENSE],
-  ['LC | Bank Account 1', C.ASSET_CASH],
-  ['LC | Bank Account 2', C.ASSET_CASH],
+  ['LC | UIB', C.ASSET_CASH],
+  ['LC | Attijari', C.ASSET_CASH],
   ['LC | Petty Cash', C.ASSET_CASH],
   ['LC | Cash Shortage / Theft', C.LOSS],
 ];
 
 /** Appendix A accounts the code looks up by a stable key instead of by name. */
 export const SYSTEM_KEYS_BY_NAME: Readonly<Record<string, string>> = {
-  'LC | Bank Account 1': 'BANK_1',
-  'LC | Bank Account 2': 'BANK_2',
+  'LC | UIB': 'BANK_1',
+  'LC | Attijari': 'BANK_2',
   'LC | Petty Cash': 'PETTY_CASH',
   'LC | Cash Shortage / Theft': 'CASH_SHORTAGE',
 };

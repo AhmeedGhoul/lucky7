@@ -304,9 +304,9 @@ void main() {
           counterparty: 'Amira Ben Salah',
         ),
         from: 'Amira Ben Salah',
-        to: 'Bank 1',
+        to: 'UIB',
         note: null,
-        spoken: 'Amira Ben Salah paid 200.000 TND into Bank 1',
+        spoken: 'Amira Ben Salah paid 200.000 TND into UIB',
       );
     });
 
@@ -381,10 +381,10 @@ void main() {
           status: 'DONE',
           counterparty: 'Dar Zitouna Guesthouse',
         ),
-        from: 'Bank 1',
+        from: 'UIB',
         to: 'Dar Zitouna Guesthouse',
         note: 'Money going out of the LC',
-        spoken: '150.000 TND refunded from Bank 1 to Dar Zitouna Guesthouse',
+        spoken: '150.000 TND refunded from UIB to Dar Zitouna Guesthouse',
       );
     });
   });
@@ -411,7 +411,7 @@ void main() {
                   'credit': '0.000',
                 },
                 {
-                  'account': 'LC | Bank Account 1',
+                  'account': 'LC | UIB',
                   'person': null,
                   'debit': '0.000',
                   'credit': '50.000',

@@ -147,8 +147,8 @@ export class ExportService {
         amount: r.net,
       },
       { item: '', value: '' },
-      { item: `Bank 1 on ${r.cash.asOf}`, amount: r.cash.locations.BANK_1 },
-      { item: `Bank 2 on ${r.cash.asOf}`, amount: r.cash.locations.BANK_2 },
+      { item: `UIB on ${r.cash.asOf}`, amount: r.cash.locations.BANK_1 },
+      { item: `Attijari on ${r.cash.asOf}`, amount: r.cash.locations.BANK_2 },
       {
         item: `Petty Cash on ${r.cash.asOf}`,
         amount: r.cash.locations.PETTY_CASH,

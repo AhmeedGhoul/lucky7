@@ -94,7 +94,7 @@ extension TreasuryLabels on AppLocalizations {
       correction ? flowSuspense : flowOpeningEquity,
   };
 
-  /// "450.000 TND moves from Bank Account 1 to Petty Cash." and friends, in plain words.
+  /// "450.000 TND moves from UIB to Petty Cash." and friends, in plain words.
   String flowSentence(OperationDraft d) {
     final amount = Money.format(d.amount);
     final (from, to) = d.flow;

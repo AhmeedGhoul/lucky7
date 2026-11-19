@@ -84,6 +84,7 @@ describe('OGX accepted forecast (V35, e2e)', () => {
   const forecast = async (user: TestUser = vp) =>
     (await http().get('/exchange/accepted').set(user.auth).expect(200))
       .body as {
+      month: string;
       accepted: Body[];
       left: Body[];
       summary: { count: number; thisMonth: number; expected: string };

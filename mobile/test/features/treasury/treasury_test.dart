@@ -152,7 +152,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const Key('pick-BANK_2')), findsOneWidget);
       await tapKey(t, 'pick-BANK_2');
-      expect(within('op-to', find.text('Bank Account 2')), findsOneWidget);
+      expect(within('op-to', find.text('Attijari')), findsOneWidget);
     });
 
     testWidgets('transfer confirmation says there is no P&L effect', (t) async {
@@ -169,7 +169,7 @@ void main() {
       await tapKey(t, 'op-continue');
       expect(find.byKey(const Key('confirm-no-pnl')), findsOneWidget);
       expect(
-        find.text('150.000 TND moves from Bank Account 1 to Petty Cash.'),
+        find.text('150.000 TND moves from UIB to Petty Cash.'),
         findsOneWidget,
       );
       expect(
@@ -372,7 +372,7 @@ void main() {
     });
 
     for (final kind in [OperationKind.deposit, OperationKind.withdrawal]) {
-      testWidgets('${kind.name}: only Bank 1 / Bank 2 (V4)', (t) async {
+      testWidgets('${kind.name}: only UIB / Attijari (V4)', (t) async {
         await pump(t, MovementFormScreen(kind: kind), features: specForms);
         await tapKey(t, 'op-location');
         expect(find.byKey(const Key('pick-BANK_1')), findsOneWidget);
@@ -410,7 +410,7 @@ void main() {
   });
 
   group('V14: simple treasury operations', () {
-    testWidgets('transfer: Bank 1 <-> Bank 2 only', (t) async {
+    testWidgets('transfer: UIB <-> Attijari only', (t) async {
       await pump(t, const MovementFormScreen(kind: OperationKind.transfer));
       await tapKey(t, 'op-from');
       expect(find.byKey(const Key('pick-PETTY_CASH')), findsNothing);
@@ -496,10 +496,7 @@ void main() {
       'activity: every operation with who did it; opened from Treasury',
       (t) async {
         await pump(t, const TreasuryActivityScreen());
-        expect(
-          find.text('Deposit · Petty Cash → Bank Account 1'),
-          findsOneWidget,
-        );
+        expect(find.text('Deposit · Petty Cash → UIB'), findsOneWidget);
         expect(find.textContaining('by Vera VP'), findsWidgets);
         await pump(t, const TreasuryScreen());
         expect(find.byKey(const Key('open-activity')), findsOneWidget);
@@ -575,10 +572,7 @@ void main() {
 
     testWidgets('history lists movements with signed amounts', (t) async {
       await pump(t, const LocationScreen(location: Location.pettyCash));
-      expect(
-        find.text('Transfer from Bank Account 1 to Petty Cash'),
-        findsOneWidget,
-      );
+      expect(find.text('Transfer from UIB to Petty Cash'), findsOneWidget);
       expect(find.text('+150.000 TND'), findsOneWidget);
       expect(find.text('−50.000 TND'), findsOneWidget);
     });

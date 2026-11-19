@@ -183,7 +183,7 @@ describe('National Committee (e2e)', () => {
     ).toHaveLength(1);
   });
 
-  it('a part payment posts once: expense up, Bank 1 down, fixed component paid first', async () => {
+  it('a part payment posts once: expense up, UIB down, fixed component paid first', async () => {
     const before = await pnlTotals(app);
     const bankBefore = await bank1();
     const res = await pay('2026-06', {

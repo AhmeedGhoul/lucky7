@@ -461,7 +461,7 @@ MemoryOutboxStore matrixMoneyOutbox() => MemoryOutboxStore()
       label: 'Done expense: Printer paper, 50.000 TND',
       createdAt: DateTime(2026, 11, 5, 9, 31),
       state: OutboxState.refused,
-      error: 'Not enough money in Bank 1: the book shows 10.000 TND, and this needs 50.000 TND',
+      error: 'Not enough money in UIB: the book shows 10.000 TND, and this needs 50.000 TND',
     ),
     OutboxEntry(
       id: 'mo3',
@@ -469,7 +469,7 @@ MemoryOutboxStore matrixMoneyOutbox() => MemoryOutboxStore()
       method: 'POST',
       path: '/treasury/transfers',
       entity: 'movement',
-      label: 'Transfer 200.000 TND · Bank 1 → Bank 2',
+      label: 'Transfer 200.000 TND · UIB → Attijari',
       createdAt: DateTime(2026, 11, 5, 9, 32),
     ),
   ]);
@@ -933,7 +933,7 @@ void main() {
     ),
     'account picker': (const TransactionForm(), tap('tx-account')),
     'person picker': (const TransactionForm(), tap('tx-counterparty')),
-    // VP decision V1: Bank 1 / Bank 2 / Cash, member shown by default, hidden for a bank.
+    // VP decision V1: UIB / Attijari / Cash, member shown by default, hidden for a bank.
     'payment method menu': (const TransactionForm(), tap('tx-source')),
     'member picker (shown by default)': (
       const TransactionForm(),
@@ -941,7 +941,7 @@ void main() {
     ),
     'form with a bank chosen (member hidden)': (
       const TransactionForm(),
-      steps([tap('tx-source'), (t) => tapVisible(t, find.text('Bank 2'))]),
+      steps([tap('tx-source'), (t) => tapVisible(t, find.text('Attijari'))]),
     ),
     'form with Cash chosen (member optional)': (
       const TransactionForm(),
@@ -970,7 +970,7 @@ void main() {
         tap('op-from'),
         tap('pick-BANK_1'),
         tap('op-to'),
-        // V14: transfers are Bank 1 <-> Bank 2.
+        // V14: transfers are UIB <-> Attijari.
         tap('pick-BANK_2'),
         type('op-amount', '1250.500'),
         tap('op-continue'),
@@ -1071,7 +1071,7 @@ void main() {
                 path: '/approvals/ap-1/approve',
                 entity: 'approval',
                 entityId: 'ap-1',
-                label: 'Approve: Transfer 25.000 TND Bank Account 1 → Bank Account 2',
+                label: 'Approve: Transfer 25.000 TND UIB → Attijari',
                 createdAt: DateTime(2026, 11, 5, 9, 30),
               ),
             ),

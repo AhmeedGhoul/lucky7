@@ -72,7 +72,7 @@ export function sourceFromMethod(
   if (method === 'BANK_1' || method === 'BANK_2') {
     if (memberId) {
       throw new Error(
-        `A ${method === 'BANK_1' ? 'Bank 1' : 'Bank 2'} payment has no member`,
+        `A ${method === 'BANK_1' ? 'UIB' : 'Attijari'} payment has no member`,
       );
     }
     return method === 'BANK_1' ? S.BANK_1 : S.BANK_2;

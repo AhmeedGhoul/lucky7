@@ -149,10 +149,7 @@ void main() {
 
     testWidgets('VP Finance approves', (t) async {
       final api = await pumpApprovals(t, vp);
-      expect(
-        find.text('Transfer 25.000 TND Bank Account 1 → Bank Account 2'),
-        findsOneWidget,
-      );
+      expect(find.text('Transfer 25.000 TND UIB → Attijari'), findsOneWidget);
       await tapKey(t, 'approve-ap-1');
       expect(api.approved, ['ap-1']);
     });
@@ -198,16 +195,13 @@ void main() {
       (t) async {
         final api = FakeApprovalsApi()
           ..approveRefusal =
-              'Not enough money in Bank Account 1: the book shows 0.000 TND';
+              'Not enough money in UIB: the book shows 0.000 TND';
         await pumpAs(t, const ApprovalsScreen(), vp, more: api.overrides());
         await t.ensureVisible(find.byKey(const Key('approve-ap-1')));
         await t.tap(find.byKey(const Key('approve-ap-1')));
         await t.pump(const Duration(milliseconds: 500));
         expect(find.text('Not applied'), findsOneWidget);
-        expect(
-          find.textContaining('Not enough money in Bank Account 1'),
-          findsOneWidget,
-        );
+        expect(find.textContaining('Not enough money in UIB'), findsOneWidget);
         expect(
           find.textContaining('The request is still waiting'),
           findsOneWidget,

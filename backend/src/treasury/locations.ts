@@ -3,8 +3,8 @@ export const LOCATIONS = ['BANK_1', 'BANK_2', 'PETTY_CASH'] as const;
 export type TreasuryLocation = (typeof LOCATIONS)[number];
 
 export const LOCATION_LABELS: Readonly<Record<TreasuryLocation, string>> = {
-  BANK_1: 'Bank Account 1',
-  BANK_2: 'Bank Account 2',
+  BANK_1: 'UIB',
+  BANK_2: 'Attijari',
   PETTY_CASH: 'Petty Cash',
 };
 

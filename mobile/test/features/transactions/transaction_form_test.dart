@@ -98,14 +98,14 @@ void main() {
 
         await chooseSource(tester, 'Cash');
         expect(find.text('Paid by member'), findsOneWidget);
-        await chooseSource(tester, 'Bank 1');
+        await chooseSource(tester, 'UIB');
         expect(find.text('Paid by member'), findsNothing);
-        await chooseSource(tester, 'Bank 2');
+        await chooseSource(tester, 'Attijari');
         expect(find.byKey(const Key('tx-member')), findsNothing);
       },
     );
 
-    testWidgets('the payment method offers only Bank 1 / Bank 2 / Cash', (
+    testWidgets('the payment method offers only UIB / Attijari / Cash', (
       tester,
     ) async {
       // Even with every hidden feature on, the old member sources are gone from the form.
@@ -115,7 +115,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('tx-source')));
         await tester.pumpAndSettle();
-        for (final s in ['Bank 1', 'Bank 2', 'Cash']) {
+        for (final s in ['UIB', 'Attijari', 'Cash']) {
           expect(find.text(s), findsWidgets, reason: '$type: $s');
         }
         for (final s in [
@@ -157,7 +157,7 @@ void main() {
       await chooseSource(tester, 'Cash');
       // Payee and member are both prefilled with the LC member.
       expect(find.text('Amira Ben Salah'), findsNWidgets(2));
-      await chooseSource(tester, 'Bank 1');
+      await chooseSource(tester, 'UIB');
       expect(find.text('Amira Ben Salah'), findsOneWidget);
       await chooseSource(tester, 'Cash');
       expect(find.text('Amira Ben Salah'), findsNWidgets(2));
@@ -196,7 +196,7 @@ void main() {
       );
       final api = await pump(tester, TransactionForm(initial: t));
       expect(find.text('Ali Member'), findsOneWidget);
-      await chooseSource(tester, 'Bank 2');
+      await chooseSource(tester, 'Attijari');
       expect(find.text('Ali Member'), findsNothing);
       final body = await save(tester, api);
       expect(body['paymentMethod'], 'BANK_2');
@@ -403,9 +403,7 @@ void main() {
         expect(find.byKey(const Key('tx-mark-done')), findsNothing);
         expect(find.byKey(const Key('tx-reverse')), findsOneWidget);
         expect(
-          find.text(
-            'Effect on balances: Bank 1 −50.000 TND · Office +50.000 TND',
-          ),
+          find.text('Effect on balances: UIB −50.000 TND · Office +50.000 TND'),
           findsOneWidget,
         );
         expect(find.text('Created'), findsOneWidget);

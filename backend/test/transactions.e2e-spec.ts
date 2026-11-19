@@ -47,7 +47,7 @@ describe('Transaction book (e2e)', () => {
   const createOk = async (body: Body, user: TestUser = vp): Promise<Body> =>
     (await create(body, user).expect(201)).body as Body;
 
-  /** A complete Done income into `paymentSource` (default Bank 1). */
+  /** A complete Done income into `paymentSource` (default UIB). */
   async function doneIncome(overrides: Body = {}): Promise<Body> {
     const payer = await data.other('Participant');
     return createOk({
@@ -350,7 +350,7 @@ describe('Transaction book (e2e)', () => {
       expect(await entriesFor(tx.id as string)).toBe(0);
     });
 
-    it('Done income directly to Bank 1 → revenue increases once; Bank 1 increases once', async () => {
+    it('Done income directly to UIB → revenue increases once; UIB increases once', async () => {
       const before = await snapshot();
       const tx = await doneIncome({ amount: '150', paymentSource: 'BANK_1' });
       expect(delta(before, await snapshot())).toEqual({
@@ -369,7 +369,7 @@ describe('Transaction book (e2e)', () => {
       });
     });
 
-    it('Done expense from Bank 2 → expense increases once; Bank 2 decreases once', async () => {
+    it('Done expense from Attijari → expense increases once; Attijari decreases once', async () => {
       const before = await snapshot();
       await doneExpense({ amount: '100', paymentSource: 'BANK_2' });
       expect(delta(before, await snapshot())).toEqual({
@@ -955,7 +955,7 @@ describe('Transaction book (e2e)', () => {
     });
   });
 
-  describe('payment method Bank 1 / Bank 2 / Cash + optional member (VP decision V1)', () => {
+  describe('payment method UIB / Attijari / Cash + optional member (VP decision V1)', () => {
     it.each([
       ['INCOME', 'BANK_1', false, 'BANK_1'],
       ['INCOME', 'BANK_2', false, 'BANK_2'],

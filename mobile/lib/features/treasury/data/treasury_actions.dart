@@ -50,8 +50,8 @@ final treasuryActionsProvider = Provider<TreasuryActions>(TreasuryActions.new);
 /// "Transfer 200.000 TND: Bank 1 → Bank 2" (shown on "Changes on this phone").
 String operationLabel(OperationDraft d) {
   String place(Location l) => switch (l) {
-    Location.bank1 => 'Bank 1',
-    Location.bank2 => 'Bank 2',
+    Location.bank1 => 'UIB',
+    Location.bank2 => 'Attijari',
     Location.pettyCash => 'Petty Cash',
   };
   final kind = switch (d.kind) {

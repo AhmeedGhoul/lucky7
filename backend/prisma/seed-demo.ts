@@ -691,8 +691,8 @@ async function printReport(app: INestApplicationContext, s: DemoSummary) {
 
   const b = await app.get(TreasuryService).balances();
   console.log('\n=== Treasury balances ===');
-  line('Bank Account 1', b.locations.BANK_1);
-  line('Bank Account 2', b.locations.BANK_2);
+  line('UIB', b.locations.BANK_1);
+  line('Attijari', b.locations.BANK_2);
   line('Petty Cash', b.locations.PETTY_CASH);
   line('Treasury total', b.treasuryTotal);
   line('Member-held funds (separate)', b.memberHeldFunds);

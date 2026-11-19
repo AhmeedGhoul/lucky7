@@ -93,7 +93,7 @@ List<Map<String, dynamic>> ledgerJson() => [
   },
   {
     'date': '2026-11-03',
-    'description': 'Transfer from Bank Account 1 to Petty Cash',
+    'description': 'Transfer from UIB to Petty Cash',
     'sourceType': 'PAYMENT_MOVEMENT',
     'sourceId': 'mv-transfer',
     'isReversal': false,

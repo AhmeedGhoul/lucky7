@@ -79,7 +79,7 @@ export class TestData {
 
   /**
    * Puts money into a location with a LOAN deposit (repeatable and P&L-neutral),
-   * so tests can spend from Bank 1 / Bank 2 / Petty Cash without hitting the overdraft guard.
+   * so tests can spend from UIB / Attijari / Petty Cash without hitting the overdraft guard.
    */
   async fund(
     user: TestUser,
@@ -87,7 +87,7 @@ export class TestData {
     amount = '1000000',
   ): Promise<void> {
     const lender = await this.other('Test lender');
-    // Petty Cash can't receive a deposit (VP decision V4): fund Bank 1, then transfer the cash.
+    // Petty Cash can't receive a deposit (VP decision V4): fund UIB, then transfer the cash.
     const via = location === 'PETTY_CASH' ? 'BANK_1' : location;
     await request(this.app.getHttpServer())
       .post('/treasury/deposits')

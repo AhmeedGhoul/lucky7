@@ -208,7 +208,7 @@ describe('Treasury (e2e)', () => {
       });
     });
 
-    it('Transfer Bank 1 to Bank 2 → Bank 1 decreases and Bank 2 increases; P&L unchanged', async () => {
+    it('Transfer UIB to Attijari → UIB decreases and Attijari increases; P&L unchanged', async () => {
       const before = await snapshot();
       await postOk('/treasury/transfers', {
         fromLocation: 'BANK_1',
@@ -553,7 +553,7 @@ describe('Treasury (e2e)', () => {
     it('treasury path: transfers, withdrawals and advances above the balance are refused', async () => {
       const bank2 = await balance('BANK_2');
       const tooMuch = bank2.plus(1).toFixed(3);
-      const expected = `Insufficient balance in Bank Account 2 (book ${bank2.toFixed(3)}, requested ${tooMuch})`;
+      const expected = `Insufficient balance in Attijari (book ${bank2.toFixed(3)}, requested ${tooMuch})`;
 
       const r1 = await post('/treasury/transfers', {
         fromLocation: 'BANK_2',
@@ -967,7 +967,7 @@ describe('Treasury (e2e)', () => {
         reason: 'x',
       }).expect(400);
       expect(message(r)).toBe(
-        'Insufficient balance in Bank Account 2 (book 0.000, requested 30.000)',
+        'Insufficient balance in Attijari (book 0.000, requested 30.000)',
       );
       await data.fund(vp, 'BANK_2');
     });

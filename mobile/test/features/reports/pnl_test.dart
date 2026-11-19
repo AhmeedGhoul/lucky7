@@ -110,7 +110,7 @@ void main() {
       expect(find.byKey(const Key('pnl-section-DIRECT_COST')), findsNothing);
       expect(find.byKey(const Key('pnl-section-LOSS')), findsNothing);
       // Never as P&L lines: the banks only appear in their own card beside the P&L.
-      for (final s in ['Bank 1', 'Bank 2', 'Petty Cash']) {
+      for (final s in ['UIB', 'Attijari', 'Petty Cash']) {
         for (final section in [
           'revenue',
           'contraRevenue',

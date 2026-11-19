@@ -291,7 +291,7 @@ class HeroChip extends StatelessWidget {
             const SizedBox(width: Space.xs),
           ],
           // The name above, the amount under it: both get the full width, so a name like
-          // "Bank Account 1" is never cut to "Bank A…".
+          // "Petty Cash" is never cut to "Petty…".
           Flexible(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

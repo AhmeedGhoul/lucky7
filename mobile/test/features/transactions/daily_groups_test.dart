@@ -106,7 +106,7 @@ void main() {
           memberName: 'Amira',
         );
 
-    test('expense from Bank 1: Bank 1 −50, Office +50', () {
+    test('expense from UIB: UIB −50, Office +50', () {
       final l = impact(TxType.expense, officeRef, PaymentSource.bank1);
       expect(l.map((x) => (x.target, x.delta)), [
         (ImpactTarget.location, dec('-50')),

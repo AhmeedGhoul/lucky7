@@ -108,7 +108,7 @@ class FakeApprovalsApi extends ApprovalsApi {
       id: 'ap-1',
       kind: 'TREASURY_OPERATION',
       status: ApprovalStatus.pending,
-      summary: 'Transfer 25.000 TND Bank Account 1 → Bank Account 2',
+      summary: 'Transfer 25.000 TND UIB → Attijari',
       amount: Decimal.parse('25'),
       requestedBy: 'Farid FM',
       requestedById: 'u-fm',

@@ -55,7 +55,7 @@ describe('Ledger (e2e)', () => {
   });
 
   describe('spec §3.3 examples never double count', () => {
-    it('A: member pays 100 personally, then is reimbursed from Bank 1', async () => {
+    it('A: member pays 100 personally, then is reimbursed from UIB', async () => {
       const sara = await newMember('Sara');
       const before = await pnlTotals(app);
       const bank1Before = await ledger.accountBalance('BANK_1');
@@ -134,7 +134,7 @@ describe('Ledger (e2e)', () => {
       ).toBe('150.000');
     });
 
-    it('C: transfer 200 Bank 1 → Bank 2 has no P&L effect; confirmed shortage of 50 is one loss', async () => {
+    it('C: transfer 200 UIB → Attijari has no P&L effect; confirmed shortage of 50 is one loss', async () => {
       const before = await pnlTotals(app);
       const [b1, b2, petty] = await Promise.all(
         ['BANK_1', 'BANK_2', 'PETTY_CASH'].map((k) => ledger.accountBalance(k)),

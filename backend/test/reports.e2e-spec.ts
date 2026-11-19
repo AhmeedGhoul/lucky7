@@ -196,7 +196,7 @@ describe('P&L report (e2e)', () => {
     expect(r.totalExpenses).toBe('10.000');
     expect(r.revenue.total).toBe('0.000');
     expect(JSON.stringify(r)).not.toMatch(
-      /Bank Account|Petty Cash|Internal \|/,
+      /UIB|Attijari|Petty Cash|Internal \|/,
     );
   });
 
@@ -429,7 +429,7 @@ describe('P&L report (e2e)', () => {
         }
       ).cash;
     expect(cash(oct).asOf).toBe('2025-10-31');
-    // October booked +300 +100 −50 on Bank 1 (previous test); nothing else moved.
+    // October booked +300 +100 −50 on UIB (previous test); nothing else moved.
     expect(
       new Prisma.Decimal(cash(oct).locations.BANK_1)
         .minus(cash(sep).locations.BANK_1)
