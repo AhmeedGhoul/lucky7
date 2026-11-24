@@ -312,3 +312,24 @@ then redeploy (the service reads `latest`). Files never uploaded to Google are l
 (no `.env` file ever leaves the Mac).
 
 **Switching back to Render:** rebuild the apps with `API_BASE_URL=https://lucky7-br5o.onrender.com`.
+
+## 13. Website (Cloud Run `lucky7-web`)
+
+The website in `web/` is a static React build served by nginx. It talks to the same API (`lucky7-api`).
+
+**Update it** (from `web/`, after `gcloud auth login`):
+
+```bash
+gcloud run deploy lucky7-web --source . --project lucky7-514812 --region europe-west1 --allow-unauthenticated --port 8080 --memory 256Mi --max-instances 2 --quiet
+```
+
+The API address is built in from `web/.env.production` (`VITE_API_BASE_URL`, not a secret). The API must list the
+website in `CORS_ORIGINS` (already set):
+
+```bash
+gcloud run services update lucky7-api --project lucky7-514812 --region europe-west1 --update-env-vars '^@^CORS_ORIGINS=https://lucky7-web-745642031370.europe-west1.run.app,https://lucky7-web-zduhiswasq-ew.a.run.app'
+```
+
+**Run it on a computer:** `cd web && npm install && npm run dev` (uses `web/.env.development`, the API on
+`http://localhost:3100`; start the API with `CORS_ORIGINS=http://localhost:5173`). Tests: `npm test`.
+

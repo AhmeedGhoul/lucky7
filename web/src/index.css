@@ -1,0 +1,150 @@
+@font-face {
+  font-family: 'Lato';
+  src: url('/fonts/Lato-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Lato';
+  src: url('/fonts/Lato-Italic.ttf') format('truetype');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Lato';
+  src: url('/fonts/Lato-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Lato';
+  src: url('/fonts/Lato-Black.ttf') format('truetype');
+  font-weight: 900;
+  font-display: swap;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Lucky7 tokens (RGB triplets). Light: paper board, ink outlines. Dark: warm night board. */
+:root {
+  --paper: 247 242 231;
+  --card: 255 253 248;
+  --sunken: 239 232 218;
+  --ink: 22 19 15;
+  --line: 22 19 15;
+  --muted: 92 84 74;
+  --faint: 140 130 117;
+  --brand: 227 27 35;
+  --primary: 200 16 46;
+  --on-primary: 255 255 255;
+  --mint: 168 221 191;
+  --gold: 242 183 5;
+  --sky: 120 170 225;
+  --income: 21 122 66;
+  --expense: 190 24 40;
+  --warn: 176 104 0;
+  --ok: 21 122 66;
+  --hero: 200 16 46;
+  --hero-2: 227 27 35;
+  --shadow: 22 19 15;
+  color-scheme: light;
+}
+
+.dark {
+  --paper: 24 21 18;
+  --card: 34 30 26;
+  --sunken: 28 25 21;
+  --ink: 244 236 222;
+  --line: 92 82 70;
+  --muted: 190 180 165;
+  --faint: 140 130 117;
+  --brand: 255 110 104;
+  --primary: 255 122 112;
+  --on-primary: 22 19 15;
+  --mint: 120 200 160;
+  --gold: 242 190 60;
+  --sky: 140 185 235;
+  --income: 110 210 150;
+  --expense: 255 128 120;
+  --warn: 240 180 80;
+  --ok: 110 210 150;
+  --hero: 125 16 24;
+  --hero-2: 165 26 36;
+  --shadow: 0 0 0;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-paper font-sans text-ink antialiased;
+}
+
+/* Printed-board halftone, used on hero panels. */
+.halftone {
+  background-image: radial-gradient(rgb(255 255 255 / 0.18) 1.2px, transparent 1.6px);
+  background-size: 14px 14px;
+}
+.halftone-ink {
+  background-image: radial-gradient(rgb(var(--brand) / 0.09) 1.2px, transparent 1.6px);
+  background-size: 16px 16px;
+}
+
+@layer components {
+  .tile {
+    @apply rounded-tile border-[1.5px] border-line bg-card shadow-tile;
+  }
+  .tile-flat {
+    @apply rounded-tile border-[1.5px] border-line/20 bg-card;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border-[1.5px] border-line px-4 py-2.5 text-sm font-bold shadow-tile-sm transition active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-primary text-on-primary hover:brightness-110;
+  }
+  .btn-secondary {
+    @apply btn bg-card text-ink hover:bg-sunken;
+  }
+  .btn-danger {
+    @apply btn bg-expense text-white hover:brightness-110;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold text-primary hover:bg-primary/10 disabled:opacity-50;
+  }
+  .input {
+    @apply w-full rounded-xl border-[1.5px] border-line/30 bg-card px-3.5 py-2.5 text-[15px] text-ink outline-none transition placeholder:text-faint focus:border-brand focus:ring-4 focus:ring-brand/15 disabled:opacity-60;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-bold text-ink;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-bold;
+  }
+  .eyebrow {
+    @apply text-[11px] font-bold uppercase tracking-[0.18em] text-muted;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+::selection {
+  background: rgb(var(--brand) / 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

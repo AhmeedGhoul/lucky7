@@ -469,6 +469,21 @@ Replaces the start-up wait of V28: the app never waits for the server to show da
 - Nothing new in the ledger: no P&L effect when the money is given or returned; the expense counts once, when
   recorded. The overdraft guard (D3) still refuses spending more than they hold. §18 row 17 covers it.
 
+### V40. A website next to the app, and new sign-in designs (decided 2026-11-24)
+- **Website** (`web/`, React + TypeScript + Vite + Tailwind): every feature of the app on a big screen, on the
+  **same backend and database** (no new endpoint, no second source of truth). Same rules as the app: VIEWER is
+  read-only (buttons hidden, the server refuses writes), Finance Manager changes go to Approvals (V17), money is
+  exact decimals end to end (decimal.js; charts use numbers for bar heights only).
+- Not in the website: the phone-only offline outbox (V29) and Face ID / passcode unlock (V26). The site needs
+  the server; offline conflicts made by phones can be decided on the Profile page (V31).
+- Sign-in on the web: refresh token in localStorage ("Keep me signed in") or sessionStorage; the 15-minute
+  access token is kept for the browser tab so a reload needs no refresh call (the server allows 10 per minute).
+- **Hosting:** Cloud Run service `lucky7-web` (nginx serving the build), project `lucky7-514812`, `europe-west1`,
+  0–2 instances. The API allows it through `CORS_ORIGINS` (`docs/DEPLOYMENT.md` §13).
+- **Design:** the same board-game theme (paper board, game red, ink outlines, property-colour board edges), laid
+  out for each screen: the app's login is a title-deed card between board edges; the website's login is a board
+  with a red "GO" panel and property cards beside the deed card.
+
 ## Assumed, to confirm
 
 We build on these now so work is not blocked. Each one is configurable: if AIESEC answers
