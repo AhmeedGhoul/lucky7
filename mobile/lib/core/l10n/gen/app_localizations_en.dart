@@ -37,6 +37,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginTagline => 'Count it before you play it.';
 
   @override
+  String get loginDeedLabel => 'LC FINANCE · TITLE DEED';
+
+  @override
+  String get loginFooter => 'AIESEC in Bardo · every dinar on the board';
+
+  @override
   String get emailLabel => 'Email';
 
   @override
@@ -294,6 +300,25 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accParticipantNote =>
       'Accepted in GIS, not yet approved. Payments and the contract you record now stay with them when GIS approves them.';
+
+  @override
+  String get txWhoseMoney => 'Whose money paid it?';
+
+  @override
+  String get txWhoseMoneyGiven => 'LC money given to them';
+
+  @override
+  String get txWhoseMoneyOwn => 'Their own money';
+
+  @override
+  String txWhoseMoneyGivenHelp(String name, String amount) {
+    return 'Paid out of the LC money $name holds ($amount TND). The LC owes them nothing.';
+  }
+
+  @override
+  String txWhoseMoneyOwnHelp(String name) {
+    return '$name paid personally: the LC owes it back to them.';
+  }
 
   @override
   String get syncSavedOnPhone =>
@@ -899,7 +924,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get srcMemberHeld => 'From money a member holds';
 
   @override
-  String get srcMemberAdvance => 'From a member\'s advance';
+  String get srcMemberAdvance => 'LC money given to a member';
 
   @override
   String get txPayer => 'Who paid';
@@ -1403,7 +1428,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trOwedTitle => 'Owed to members';
 
   @override
-  String get trAdvancesTitle => 'Outstanding advances';
+  String get trAdvancesTitle => 'Money given to members';
 
   @override
   String get trHeldExplain =>
@@ -1449,22 +1474,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opWithdrawal => 'Withdrawal';
 
   @override
-  String get opHandover => 'Handover';
+  String get opHandover => 'Member hands over';
 
   @override
   String get opReimburse => 'Reimburse';
 
   @override
-  String get opAdvance => 'Advance';
+  String get opAdvance => 'Give to a member';
 
   @override
   String get opAdvanceReturn => 'Advance return';
 
   @override
-  String get opAdvanceSettle => 'Settle advance';
+  String get opAdvanceSettle => 'Member returns money';
 
   @override
-  String get opReturnAdvance => 'Return advance';
+  String get opReturnAdvance => 'Member returns money';
 
   @override
   String get opOpeningBalance => 'Opening balance';
@@ -1646,10 +1671,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get introAdvance =>
-      'Give LC money to a member before they spend it. It becomes an expense only when they record what they spent.';
+      'Give LC money to a member who will spend it for the LC. It is not an expense yet: when they pay, record the expense with Cash, the member, and \"LC money given to them\". Money left over comes back with \"Member returns money\".';
 
   @override
-  String get introAdvanceReturn => 'Return unused advance money to a location.';
+  String get introAdvanceReturn =>
+      'The member gives back LC money they did not spend.';
 
   @override
   String get introOpening =>
@@ -1664,7 +1690,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settleExpensesBody =>
-      'Record each one in the transaction book as a Done expense with payment source \"Member advance\". Then return the unused money here.';
+      'Record each one as a Done expense: Cash, the member, and \"LC money given to them\". Then return the unused money here.';
 
   @override
   String get settleRecordExpense => 'Record an expense';

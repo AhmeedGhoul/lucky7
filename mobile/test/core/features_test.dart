@@ -5,19 +5,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('Features (VP decisions V2-V4)', () {
-    test('defaults are the VP choice: all three features hidden', () {
+    test('defaults are the VP choice: Reconcile and Petty Cash deposits hidden, '
+        'giving money to a member on (V39)', () {
       final c = ProviderContainer();
       addTearDown(c.dispose);
       final f = c.read(featuresProvider);
       expect(f.reconciliation, isFalse);
-      expect(f.advances, isFalse);
+      expect(f.advances, isTrue);
       expect(f.pettyCashDepositWithdrawal, isFalse);
       // V5 (Q6 still open): exchange payments shown in Transactions by default.
       expect(f.exchangeInTransactions, isTrue);
     });
 
     test('flags off: hidden routes redirect to Treasury', () {
-      const off = Features();
+      const off = Features(advances: false);
       for (final r in [
         Routes.reconciliations,
         Routes.reconciliationNew,

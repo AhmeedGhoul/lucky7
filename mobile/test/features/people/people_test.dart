@@ -382,13 +382,13 @@ void main() {
     });
 
     testWidgets(
-      'Return advance (VP decision V3: still offered for open advances)',
+      'Member returns money (V39) opens the return form, person preselected',
       (t) async {
         await pumpRouter(t, Routes.person('p-hamza'));
         expect(
           find.descendant(
             of: find.byKey(const Key('action-settle-advance')),
-            matching: find.text('Return advance'),
+            matching: find.text('Member returns money'),
           ),
           findsOneWidget,
         );
@@ -401,14 +401,8 @@ void main() {
       },
     );
 
-    for (final route in [
-      Routes.reconciliations,
-      Routes.reconciliationNew,
-      Routes.treasuryOperation('advance'),
-    ]) {
-      testWidgets('hidden route $route redirects to Treasury (V2/V3)', (
-        t,
-      ) async {
+    for (final route in [Routes.reconciliations, Routes.reconciliationNew]) {
+      testWidgets('hidden route $route redirects to Treasury (V2)', (t) async {
         await pumpRouter(t, route);
         expect(find.byType(TreasuryScreen), findsOneWidget);
         expect(find.byType(MovementFormScreen), findsNothing);

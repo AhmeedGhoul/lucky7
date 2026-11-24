@@ -295,15 +295,17 @@ void main() {
 
   group('VP decisions V2-V4 (feature flags)', () {
     testWidgets(
-      'flags off: no Reconcile, no Advance; open advances can be returned',
+      'V39: no Reconcile; Give to a member and Member returns money are offered',
       (t) async {
         await pump(t, const TreasuryScreen());
         expect(find.byKey(const Key('open-reconciliations')), findsNothing);
         expect(find.byKey(const Key('action-reconcile')), findsNothing);
-        expect(find.byKey(const Key('action-advance')), findsNothing);
-        // 300 TND of advances is still open, so it can be returned.
         expect(
-          within('action-advance-return', find.text('Return advance')),
+          within('action-advance', find.text('Give to a member')),
+          findsOneWidget,
+        );
+        expect(
+          within('action-advance-return', find.text('Member returns money')),
           findsOneWidget,
         );
         for (final key in ['transfer', 'deposit', 'withdrawal', 'handover']) {
@@ -312,13 +314,14 @@ void main() {
       },
     );
 
-    testWidgets('flags off and no open advance: no Return advance either', (
+    testWidgets('advances off (V3) and no open advance: no Return either', (
       t,
     ) async {
       await pump(
         t,
         const TreasuryScreen(),
         api: FakeTreasuryApi(balances: balancesJson(advances: '0.000')),
+        features: const Features(advances: false),
       );
       expect(find.byKey(const Key('action-advance-return')), findsNothing);
       expect(find.byKey(const Key('action-advance')), findsNothing);
@@ -337,7 +340,7 @@ void main() {
       expect(find.byKey(const Key('action-reconcile')), findsOneWidget);
       expect(find.byKey(const Key('action-advance')), findsOneWidget);
       expect(
-        within('action-advance-return', find.text('Settle advance')),
+        within('action-advance-return', find.text('Member returns money')),
         findsOneWidget,
       );
     });
@@ -366,9 +369,10 @@ void main() {
       await pump(
         t,
         const MovementFormScreen(kind: OperationKind.advanceReturn),
+        features: const Features(advances: false),
       );
       expect(find.byKey(const Key('advance-expenses-hint')), findsNothing);
-      expect(find.text('Return advance'), findsWidgets);
+      expect(find.text('Member returns money'), findsWidgets);
     });
 
     for (final kind in [OperationKind.deposit, OperationKind.withdrawal]) {

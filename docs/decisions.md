@@ -458,6 +458,17 @@ Replaces the start-up wait of V28: the app never waits for the server to show da
 - Only names change: the accounts keep their ids and system keys (`BANK_1`, `BANK_2`), so every journal line,
   balance and older record stays as it is. The codes in the API stay `BANK_1` / `BANK_2`.
 
+### V39. Give money to a member, and spend it (decided 2026-11-24; reverses V3)
+- The VP sometimes hands LC money to a member to pay for something. That is the spec's advance (§5.4), so the
+  `advances` flag is back **on**, with plainer words: Treasury → **"Give to a member"** (Dr Member advances [m] /
+  Cr location) and **"Member returns money"** (the unused part comes back). "Member hands over" is the old
+  Handover (money a member collected comes into the LC).
+- **Spending it:** a Done expense paid in Cash by a member who holds LC money given to them asks
+  **"Whose money paid it?"**: *LC money given to them* (default; source `MEMBER_ADVANCE`, their balance goes down,
+  the LC owes them nothing) or *Their own money* (`PERSONAL_FUNDS`, the LC owes it back: A14 unchanged).
+- Nothing new in the ledger: no P&L effect when the money is given or returned; the expense counts once, when
+  recorded. The overdraft guard (D3) still refuses spending more than they hold. §18 row 17 covers it.
+
 ## Assumed, to confirm
 
 We build on these now so work is not blocked. Each one is configurable: if AIESEC answers

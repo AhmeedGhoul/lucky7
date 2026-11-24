@@ -148,6 +148,18 @@ abstract class AppLocalizations {
   /// **'Count it before you play it.'**
   String get loginTagline;
 
+  /// No description provided for @loginDeedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'LC FINANCE · TITLE DEED'**
+  String get loginDeedLabel;
+
+  /// No description provided for @loginFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'AIESEC in Bardo · every dinar on the board'**
+  String get loginFooter;
+
   /// No description provided for @emailLabel.
   ///
   /// In en, this message translates to:
@@ -543,6 +555,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Accepted in GIS, not yet approved. Payments and the contract you record now stay with them when GIS approves them.'**
   String get accParticipantNote;
+
+  /// No description provided for @txWhoseMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Whose money paid it?'**
+  String get txWhoseMoney;
+
+  /// No description provided for @txWhoseMoneyGiven.
+  ///
+  /// In en, this message translates to:
+  /// **'LC money given to them'**
+  String get txWhoseMoneyGiven;
+
+  /// No description provided for @txWhoseMoneyOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Their own money'**
+  String get txWhoseMoneyOwn;
+
+  /// No description provided for @txWhoseMoneyGivenHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid out of the LC money {name} holds ({amount} TND). The LC owes them nothing.'**
+  String txWhoseMoneyGivenHelp(String name, String amount);
+
+  /// No description provided for @txWhoseMoneyOwnHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} paid personally: the LC owes it back to them.'**
+  String txWhoseMoneyOwnHelp(String name);
 
   /// No description provided for @syncSavedOnPhone.
   ///
@@ -1567,7 +1609,7 @@ abstract class AppLocalizations {
   /// No description provided for @srcMemberAdvance.
   ///
   /// In en, this message translates to:
-  /// **'From a member\'s advance'**
+  /// **'LC money given to a member'**
   String get srcMemberAdvance;
 
   /// No description provided for @txPayer.
@@ -2425,7 +2467,7 @@ abstract class AppLocalizations {
   /// No description provided for @trAdvancesTitle.
   ///
   /// In en, this message translates to:
-  /// **'Outstanding advances'**
+  /// **'Money given to members'**
   String get trAdvancesTitle;
 
   /// No description provided for @trHeldExplain.
@@ -2503,7 +2545,7 @@ abstract class AppLocalizations {
   /// No description provided for @opHandover.
   ///
   /// In en, this message translates to:
-  /// **'Handover'**
+  /// **'Member hands over'**
   String get opHandover;
 
   /// No description provided for @opReimburse.
@@ -2515,7 +2557,7 @@ abstract class AppLocalizations {
   /// No description provided for @opAdvance.
   ///
   /// In en, this message translates to:
-  /// **'Advance'**
+  /// **'Give to a member'**
   String get opAdvance;
 
   /// No description provided for @opAdvanceReturn.
@@ -2527,13 +2569,13 @@ abstract class AppLocalizations {
   /// No description provided for @opAdvanceSettle.
   ///
   /// In en, this message translates to:
-  /// **'Settle advance'**
+  /// **'Member returns money'**
   String get opAdvanceSettle;
 
   /// No description provided for @opReturnAdvance.
   ///
   /// In en, this message translates to:
-  /// **'Return advance'**
+  /// **'Member returns money'**
   String get opReturnAdvance;
 
   /// No description provided for @opOpeningBalance.
@@ -2803,13 +2845,13 @@ abstract class AppLocalizations {
   /// No description provided for @introAdvance.
   ///
   /// In en, this message translates to:
-  /// **'Give LC money to a member before they spend it. It becomes an expense only when they record what they spent.'**
+  /// **'Give LC money to a member who will spend it for the LC. It is not an expense yet: when they pay, record the expense with Cash, the member, and \"LC money given to them\". Money left over comes back with \"Member returns money\".'**
   String get introAdvance;
 
   /// No description provided for @introAdvanceReturn.
   ///
   /// In en, this message translates to:
-  /// **'Return unused advance money to a location.'**
+  /// **'The member gives back LC money they did not spend.'**
   String get introAdvanceReturn;
 
   /// No description provided for @introOpening.
@@ -2833,7 +2875,7 @@ abstract class AppLocalizations {
   /// No description provided for @settleExpensesBody.
   ///
   /// In en, this message translates to:
-  /// **'Record each one in the transaction book as a Done expense with payment source \"Member advance\". Then return the unused money here.'**
+  /// **'Record each one as a Done expense: Cash, the member, and \"LC money given to them\". Then return the unused money here.'**
   String get settleExpensesBody;
 
   /// No description provided for @settleRecordExpense.

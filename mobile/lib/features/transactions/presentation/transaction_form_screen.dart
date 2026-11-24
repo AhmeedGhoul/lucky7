@@ -1,8 +1,11 @@
+import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../treasury/domain/treasury.dart';
 import '../../treasury/presentation/reason_sheet.dart';
+import '../../treasury/presentation/treasury_providers.dart';
 import '../../../core/offline/outbox_controller.dart';
 import '../../auth/domain/user.dart';
 import '../data/transaction_actions.dart';
@@ -120,6 +123,10 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
   late PersonRef? _counterparty = widget.initial?.counterparty ?? widget.person;
   late PersonRef? _member = widget.initial?.member;
 
+  /// V39: an expense paid in cash by a member out of LC money given to them (an advance).
+  late bool _fromGiven =
+      widget.initial?.paymentSource == PaymentSource.memberAdvance;
+
   /// True once the user changes the method or the member. Until then an old record keeps
   /// its stored source (see [_keepsLegacySource]).
   bool _paymentTouched = false;
@@ -175,14 +182,41 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
   bool get _keepsLegacySource {
     final s = widget.initial?.paymentSource;
     if (_paymentTouched || s == null) return false;
-    return s == PaymentSource.memberAdvance ||
-        (widget.initial!.type == TxType.expense &&
-            s == PaymentSource.memberHeld);
+    return widget.initial!.type == TxType.expense &&
+        s == PaymentSource.memberHeld;
   }
+
+  /// V39: LC money [_member] still holds from "Give to a member" (their open advance).
+  Decimal get _memberGiven {
+    final m = _member;
+    if (m == null) return Decimal.zero;
+    final positions = ref.watch(memberPositionsProvider).value;
+    return positions
+            ?.of(MemberBalanceKind.advances)
+            .where((p) => p.person.id == m.id)
+            .firstOrNull
+            ?.amount ??
+        Decimal.zero;
+  }
+
+  /// V39: the "whose money?" choice shows for a cash expense paid by a member who holds LC
+  /// money given to them (or a record already paid that way).
+  bool get _asksWhoseMoney =>
+      !_keepsLegacySource &&
+      _type == TxType.expense &&
+      !_refund &&
+      _method == PaymentMethod.cash &&
+      _member != null &&
+      (_memberGiven > Decimal.zero ||
+          widget.initial?.paymentSource == PaymentSource.memberAdvance);
+
+  bool get _paysFromGiven => _asksWhoseMoney && _fromGiven;
 
   /// The source the backend will store (it derives it the same way).
   PaymentSource? get _source => _keepsLegacySource
       ? widget.initial!.paymentSource
+      : _paysFromGiven
+      ? PaymentSource.memberAdvance
       : _method?.sourceFor(_type, hasMember: _member != null);
 
   /// The member field shows by default and hides only for a bank.
@@ -210,6 +244,8 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
   void _setMember(PersonRef? p) => setState(() {
     _member = p;
     _paymentTouched = true;
+    // V39: a member who holds LC money given to them most likely paid with it.
+    _fromGiven = true;
   });
 
   // Picker validation (the text fields use their own validators).
@@ -243,7 +279,11 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
           ? null
           : _description.text.trim(),
       // The backend derives the payment source from the method and the member.
-      if (!_keepsLegacySource) ...{
+      if (_paysFromGiven) ...{
+        // V39: paid out of LC money given to the member (their advance goes down).
+        'paymentSource': PaymentSource.memberAdvance.apiValue,
+        'paidByMemberId': _member!.id,
+      } else if (!_keepsLegacySource) ...{
         'paymentMethod': _method?.apiValue,
         income ? 'receivedByMemberId' : 'paidByMemberId': _member?.id,
       },
@@ -550,6 +590,36 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
                     if (p != null) _setMember(p);
                   },
                 ),
+                if (_asksWhoseMoney) ...[
+                  const SizedBox(height: Space.md),
+                  Text(l10n.txWhoseMoney, style: context.text.labelLarge),
+                  const SizedBox(height: Space.xs),
+                  AppSegmented<bool>(
+                    key: const Key('tx-whose-money'),
+                    segments: [
+                      AppSegment(true, l10n.txWhoseMoneyGiven),
+                      AppSegment(false, l10n.txWhoseMoneyOwn),
+                    ],
+                    selected: _fromGiven,
+                    onChanged: (v) => setState(() {
+                      _fromGiven = v;
+                      _paymentTouched = true;
+                    }),
+                  ),
+                  const SizedBox(height: Space.xs),
+                  Text(
+                    _fromGiven
+                        ? l10n.txWhoseMoneyGivenHelp(
+                            _member!.fullName,
+                            Money.format(_memberGiven),
+                          )
+                        : l10n.txWhoseMoneyOwnHelp(_member!.fullName),
+                    key: const Key('tx-whose-money-help'),
+                    style: context.text.bodySmall?.copyWith(
+                      color: context.colors.textSecondary,
+                    ),
+                  ),
+                ],
               ],
               if (!widget.correction) ...[
                 const SizedBox(height: Space.md),

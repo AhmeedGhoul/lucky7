@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/server_address.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/widgets/sections.dart';
-import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/board.dart';
 import '../../../core/widgets/lucky7_logo.dart';
 import '../../../core/layout/breakpoints.dart';
@@ -187,41 +186,259 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ),
     );
 
-    // Light status-bar icons over the red header.
+    // V40: a board-game "title deed": property strips along the edges, a red deed band with
+    // the badge, and the form on an ink-outlined tile with a hard shadow.
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        body: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const _BrandHeader(),
-              // The form card overlaps the bottom of the header.
-              Transform.translate(
-                offset: const Offset(0, -Space.xl),
-                child: Center(
+        backgroundColor: c.background,
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: Halftone(color: c.brand.withValues(alpha: 0.07)),
+            ),
+            SafeArea(
+              child: LayoutBuilder(
+                builder: (context, box) => SingleChildScrollView(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: Sizes.maxContentWidth,
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: context.gutter),
-                      child: _Entrance(
-                        delay: true,
-                        child: AppCard(
-                          padding: const EdgeInsets.all(Space.lg),
-                          child: form,
+                    constraints: BoxConstraints(minHeight: box.maxHeight),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const BoardEdge(key: Key('login.edge-top')),
+                        Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              maxWidth: Sizes.maxContentWidth,
+                            ),
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: context.gutter,
+                                vertical: Space.lg,
+                              ),
+                              child: _Entrance(
+                                delay: true,
+                                child: BoardTile(
+                                  key: const Key('login.deed'),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      const _DeedBand(),
+                                      Padding(
+                                        padding: const EdgeInsets.all(Space.lg),
+                                        child: form,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                        const _Footer(),
+                      ],
                     ),
                   ),
                 ),
               ),
-              SizedBox(height: MediaQuery.paddingOf(context).bottom),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A row of property-colour strips, like the edge of a game board (decorative).
+class BoardEdge extends StatelessWidget {
+  const BoardEdge({super.key, this.height = 14});
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final colors = [
+      c.brand,
+      c.warning,
+      c.accent,
+      c.info,
+      c.primary,
+      c.success,
+      c.warning,
+      c.brand,
+    ];
+    return ExcludeSemantics(
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          border: Border.symmetric(
+            horizontal: BorderSide(color: c.tileBorder, width: 1.5),
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, color) in colors.indexed)
+              Expanded(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: color,
+                    border: i == 0
+                        ? null
+                        : Border(
+                            left: BorderSide(color: c.tileBorder, width: 1.5),
+                          ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The red band at the top of the deed: the badge dropping in, the name and the tagline.
+class _DeedBand extends StatelessWidget {
+  const _DeedBand();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final l10n = context.l10n;
+    final small =
+        MediaQuery.sizeOf(context).height < 700 ||
+        MediaQuery.textScalerOf(context).scale(1) > 1.6;
+    final logo = small ? 52.0 : 68.0;
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [c.heroStart, c.heroEnd],
+        ),
+        border: Border(bottom: BorderSide(color: c.tileBorder, width: 1.5)),
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Halftone(color: c.onHero.withValues(alpha: 0.12)),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(Space.lg),
+            child: Row(
+              children: [
+                LogoDrop(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(logo * 0.22),
+                      border: Border.all(color: c.tileBorder, width: 2),
+                      boxShadow: [
+                        BoxShadow(color: c.shadow, offset: const Offset(3, 4)),
+                      ],
+                    ),
+                    child: Lucky7Logo(size: logo),
+                  ),
+                ),
+                const SizedBox(width: Space.md),
+                Expanded(
+                  child: _Entrance(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.loginDeedLabel,
+                          style: context.text.labelSmall?.copyWith(
+                            color: c.onHeroMuted,
+                            letterSpacing: 2,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Semantics(
+                          header: true,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(
+                              l10n.appName,
+                              style: context.text.headlineMedium?.copyWith(
+                                color: c.onHero,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: Space.xxs),
+                        DashedRoute(color: c.onHero, width: 48, height: 3),
+                        const SizedBox(height: Space.xs),
+                        Text(
+                          l10n.loginTagline,
+                          style: context.text.bodyMedium?.copyWith(
+                            color: c.onHeroMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Two dice and the LC line, above the bottom board edge.
+class _Footer extends StatelessWidget {
+  const _Footer();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            context.gutter,
+            0,
+            context.gutter,
+            Space.md,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const ExcludeSemantics(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Die(face: 3, size: 18, red: true),
+                    SizedBox(width: 4),
+                    Die(face: 4, size: 18),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Space.sm),
+              Flexible(
+                child: Text(
+                  context.l10n.loginFooter,
+                  textAlign: TextAlign.center,
+                  style: context.text.bodySmall?.copyWith(
+                    color: c.textSecondary,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
-      ),
+        const BoardEdge(key: Key('login.edge-bottom')),
+      ],
     );
   }
 }
@@ -257,106 +474,6 @@ class _ServerAddressRow extends ConsumerWidget {
           onPressed: () => showServerAddressSheet(context),
         ),
       ],
-    );
-  }
-}
-
-/// Lucky7 header: a red board banner with a halftone, the badge dropping in, the name and the
-/// tagline, and a dashed route along the bottom.
-class _BrandHeader extends StatelessWidget {
-  const _BrandHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final l10n = context.l10n;
-    final top = MediaQuery.paddingOf(context).top;
-    // Short screens (small phones, landscape) get a compact header so the form stays in view.
-    final short = MediaQuery.sizeOf(context).height < 720;
-    final logo = short || MediaQuery.textScalerOf(context).scale(1) > 1.6
-        ? 56.0
-        : 88.0;
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: [c.heroStart, c.heroEnd],
-        ),
-        border: Border(bottom: BorderSide(color: c.tileBorder, width: 2)),
-      ),
-      constraints: BoxConstraints(
-        minHeight: MediaQuery.sizeOf(context).height * (short ? 0.28 : 0.34),
-      ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: Halftone(color: c.onHero.withValues(alpha: 0.12)),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              context.gutter + Space.xs,
-              top + (short ? Space.md : Space.xl),
-              context.gutter + Space.xs,
-              Space.xl + (short ? Space.md : Space.xl),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                LogoDrop(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(logo * 0.2),
-                      border: Border.all(color: c.tileBorder, width: 2),
-                      boxShadow: [
-                        BoxShadow(color: c.shadow, offset: const Offset(3, 4)),
-                      ],
-                    ),
-                    child: Lucky7Logo(size: logo),
-                  ),
-                ),
-                SizedBox(height: short ? Space.xs : Space.md),
-                _Entrance(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Semantics(
-                        header: true,
-                        label: l10n.appName,
-                        excludeSemantics: true,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            l10n.appName,
-                            style: context.text.displaySmall?.copyWith(
-                              color: c.onHero,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -0.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: Space.xxs),
-                      DashedRoute(color: c.onHero, width: 64, height: 3),
-                      const SizedBox(height: Space.xs),
-                      Text(
-                        l10n.loginTagline,
-                        style: context.text.titleMedium?.copyWith(
-                          color: c.onHeroMuted,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -9,6 +9,9 @@ import 'package:finbardo/features/transactions/domain/transaction.dart';
 import 'package:finbardo/features/transactions/presentation/transaction_detail_screen.dart';
 import 'package:finbardo/features/transactions/presentation/transaction_form_screen.dart';
 import 'package:finbardo/features/transactions/presentation/transaction_providers.dart';
+import 'package:finbardo/features/treasury/domain/treasury.dart';
+import 'package:finbardo/features/treasury/presentation/treasury_providers.dart';
+import 'package:decimal/decimal.dart';
 import 'package:finbardo/features/attachments/data/attachments_api.dart';
 import 'package:finbardo/features/attachments/data/receipt_picker.dart';
 import 'package:finbardo/features/attachments/domain/attachment.dart';
@@ -28,6 +31,7 @@ Future<FakeTransactionsApi> pump(
   Features features = const Features(),
   FakeAttachmentsApi? attachments,
   FakeReceiptPicker? picker,
+  MemberPositions? positions,
 }) async {
   // Tall screen: the whole form is built (ListView is lazy).
   tester.view.physicalSize = const Size(900, 4000);
@@ -46,6 +50,9 @@ Future<FakeTransactionsApi> pump(
           attachments ?? FakeAttachmentsApi(),
         ),
         receiptPickerProvider.overrideWithValue(picker ?? FakeReceiptPicker()),
+        memberPositionsProvider.overrideWith(
+          (_) async => positions ?? const MemberPositions({}),
+        ),
       ],
       child: wrap(child),
     ),
@@ -215,7 +222,67 @@ void main() {
       expect(body['paidByMemberId'], 'm1');
     });
 
-    for (final legacy in ['MEMBER_ADVANCE', 'MEMBER_HELD']) {
+    // V39: Ali Member holds 200 TND the LC gave them.
+    final given = MemberPositions({
+      MemberBalanceKind.advances: [
+        MemberPosition(
+          const PersonRef(id: 'm1', fullName: 'Ali Member'),
+          _d200,
+        ),
+      ],
+    });
+
+    testWidgets('V39: an expense paid in cash by a member who holds LC money asks whose money, '
+        'LC money first', (tester) async {
+      final t = Transaction.fromJson(
+        txJson(paymentSource: 'PERSONAL_FUNDS', member: 'Ali Member'),
+      );
+      final api = await pump(
+        tester,
+        TransactionForm(initial: t),
+        positions: given,
+      );
+      expect(find.byKey(const Key('tx-whose-money')), findsOneWidget);
+      // An existing own-money record keeps "Their own money".
+      expect(find.textContaining('paid personally'), findsOneWidget);
+      await tester.tap(find.text('LC money given to them'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('200.000 TND'), findsOneWidget);
+      final body = await save(tester, api);
+      expect(body['paymentSource'], 'MEMBER_ADVANCE');
+      expect(body['paidByMemberId'], 'm1');
+      expect(body.containsKey('paymentMethod'), isFalse);
+    });
+
+    testWidgets(
+      'V39: an expense paid from LC money can be switched to their own',
+      (tester) async {
+        final t = Transaction.fromJson(
+          txJson(paymentSource: 'MEMBER_ADVANCE', member: 'Ali Member'),
+        );
+        final api = await pump(tester, TransactionForm(initial: t));
+        expect(find.text('Cash'), findsOneWidget);
+        // Shown even with nothing left: the record was paid that way.
+        expect(find.byKey(const Key('tx-whose-money')), findsOneWidget);
+        await tester.tap(find.text('Their own money'));
+        await tester.pumpAndSettle();
+        final body = await save(tester, api);
+        expect(body['paymentMethod'], 'CASH');
+        expect(body['paidByMemberId'], 'm1'); // -> PERSONAL_FUNDS (A14)
+      },
+    );
+
+    testWidgets('V39: no question for a member who holds no LC money', (
+      tester,
+    ) async {
+      final t = Transaction.fromJson(
+        txJson(paymentSource: 'PERSONAL_FUNDS', member: 'Ali Member'),
+      );
+      await pump(tester, TransactionForm(initial: t));
+      expect(find.byKey(const Key('tx-whose-money')), findsNothing);
+    });
+
+    for (final legacy in ['MEMBER_HELD']) {
       testWidgets('an old $legacy expense saved untouched keeps its source', (
         tester,
       ) async {
@@ -467,3 +534,5 @@ void main() {
     },
   );
 }
+
+final _d200 = Decimal.fromInt(200);
