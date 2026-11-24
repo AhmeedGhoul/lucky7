@@ -478,8 +478,8 @@ Replaces the start-up wait of V28: the app never waits for the server to show da
   the server; offline conflicts made by phones can be decided on the Profile page (V31).
 - Sign-in on the web: refresh token in localStorage ("Keep me signed in") or sessionStorage; the 15-minute
   access token is kept for the browser tab so a reload needs no refresh call (the server allows 10 per minute).
-- **Hosting:** Cloud Run service `lucky7-web` (nginx serving the build), project `lucky7-514812`, `europe-west1`,
-  0–2 instances. The API allows it through `CORS_ORIGINS` (`docs/DEPLOYMENT.md` §13).
+- **Hosting:** Cloudflare (Worker `lucky7-web`, free, `https://lucky7-web.lucky7-web.workers.dev`); a Cloud Run
+  copy (`lucky7-web`, nginx) also exists. The API allows it through `CORS_ORIGINS` (`docs/DEPLOYMENT.md` §13).
 - **Design:** the same board-game theme (paper board, game red, ink outlines, property-colour board edges), laid
   out for each screen: the app's login is a title-deed card between board edges; the website's login is a board
   with a red "GO" panel and property cards beside the deed card.

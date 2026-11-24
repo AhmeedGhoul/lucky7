@@ -129,6 +129,7 @@ export default function TransactionForm({ open, onClose, initial, correction, on
       open={open}
       onClose={() => (reset(), onClose())}
       title={title}
+      side
       wide
       footer={
         <>

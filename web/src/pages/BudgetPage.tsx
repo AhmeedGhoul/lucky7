@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileUp, Pencil } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api, upload } from '../api/client';
-import { Chip, DiceLoader, EmptyState, ErrorBox, Field, Modal, Money, Notice, PageHeader, SectionTitle, Spinner, Table, Tile, clsx, errorText, useToast } from '../components/ui';
+import { Chip, EmptyState, ErrorBox, Field, Modal, Money, Notice, PageHeader, SectionTitle, Spinner, Table, Tile, clsx, errorText, useToast, PageSkeleton } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { fmtMonth } from '../lib/dates';
 import { shortAccount } from '../lib/domain';
@@ -100,11 +100,11 @@ export default function BudgetPage() {
         }
       />
       {list.isLoading ? (
-        <DiceLoader />
+        <PageSkeleton />
       ) : !sem?.hasBudget ? (
         <Tile><EmptyState title="No budget for this semester" body="Import the semester budget (Excel or PDF) to compare it with the books." action={canEdit && <button className="btn-primary" onClick={() => setImporting(true)}>Import a budget</button>} /></Tile>
       ) : report.isLoading ? (
-        <DiceLoader />
+        <PageSkeleton />
       ) : report.error ? (
         <ErrorBox error={report.error} />
       ) : (
@@ -265,7 +265,7 @@ function ImportBudget({ semesters, onClose, onSaved }: { semesters: SemesterRow[
     }
   };
   return (
-    <Modal open onClose={onClose} title="Import a budget" wide footer={preview && <><button className="btn-secondary" onClick={() => setPreview(null)}>Choose another file</button><button className="btn-primary" disabled={busy} onClick={save}>{busy && <Spinner />} Save budget</button></>}>
+    <Modal open side onClose={onClose} title="Import a budget" wide footer={preview && <><button className="btn-secondary" onClick={() => setPreview(null)}>Choose another file</button><button className="btn-primary" disabled={busy} onClick={save}>{busy && <Spinner />} Save budget</button></>}>
       {error ? <div className="mb-4"><ErrorBox error={error} /></div> : null}
       {!preview ? (
         <div className="flex flex-col items-center rounded-tile border-[1.5px] border-dashed border-line/30 px-6 py-12 text-center">

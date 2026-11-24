@@ -1,10 +1,11 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Gift, HandCoins, Landmark, RotateCcw, Undo2, Wallet } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { useUrlState } from '../hooks/useUrlState';
 import { api } from '../api/client';
 import TreasuryOperationForm, { type OperationKind } from '../components/TreasuryOperationForm';
-import { Chip, DiceLoader, EmptyState, ErrorBox, Money, PageHeader, SectionTitle, Segmented, Table, Tile, clsx, errorText, useConfirm, useToast } from '../components/ui';
+import { Chip, PageSkeleton, EmptyState, ErrorBox, Money, PageHeader, SectionTitle, Segmented, Table, Tile, clsx, errorText, useConfirm, useToast } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { fmtDay, fmtTime } from '../lib/dates';
 import { LOCATION_LABEL, LOCATIONS, type Location, type PersonRef } from '../lib/domain';
@@ -62,14 +63,22 @@ const LOC_COLOR: Record<Location, string> = { BANK_1: 'bg-sky', BANK_2: 'bg-gold
 
 export default function TreasuryPage() {
   const { canEdit, isVp } = useAuth();
-  const [params] = useSearchParams();
-  const [tab, setTab] = useState<'overview' | 'members' | 'activity'>('overview');
-  const [location, setLocation] = useState<Location>((params.get('location') as Location) ?? 'BANK_1');
-  const [op, setOp] = useState<{ kind: OperationKind; person?: PersonRef } | null>(null);
+  // Tab, location and an open operation live in the address bar (links from search and Home work).
+  const [u, setU] = useUrlState({ tab: 'overview', location: 'BANK_1', op: '' });
+  const tab = u.tab as 'overview' | 'members' | 'activity';
+  const setTab = (t: string) => setU({ tab: t });
+  const location = (LOCATIONS.includes(u.location as Location) ? u.location : 'BANK_1') as Location;
+  const setLocation = (l: Location) => setU({ location: l });
+  const [opPerson, setOpPerson] = useState<PersonRef | undefined>();
+  const op = u.op && canEdit ? { kind: u.op as OperationKind, person: opPerson } : null;
+  const setOp = (o: { kind: OperationKind; person?: PersonRef } | null) => {
+    setOpPerson(o?.person);
+    setU({ op: o?.kind ?? '' });
+  };
   const b = useQuery({ queryKey: ['treasury', 'balances'], queryFn: () => api<Balances>('/treasury/balances') });
   const pos = useQuery({ queryKey: ['treasury', 'positions'], queryFn: () => api<Positions>('/treasury/member-positions') });
 
-  if (b.isLoading) return <DiceLoader />;
+  if (b.isLoading) return <PageSkeleton />;
   if (b.error) return <ErrorBox error={b.error} onRetry={() => b.refetch()} />;
   const bal = b.data!;
   const unsetOpening = LOCATIONS.some((l) => !bal.openingBalanceSet[l]);
@@ -220,7 +229,7 @@ function LocationStatement({ location }: { location: Location }) {
         />
       </div>
       {q.isLoading ? (
-        <DiceLoader />
+        <PageSkeleton />
       ) : q.error ? (
         <div className="p-4"><ErrorBox error={q.error} /></div>
       ) : rows.length === 0 ? (
@@ -294,7 +303,7 @@ function Activity() {
     }
   };
   const rows = q.data?.pages.flatMap((p) => p.items) ?? [];
-  if (q.isLoading) return <DiceLoader />;
+  if (q.isLoading) return <PageSkeleton />;
   if (q.error) return <ErrorBox error={q.error} />;
   return (
     <Tile className="overflow-hidden">

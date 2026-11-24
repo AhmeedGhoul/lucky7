@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../api/client';
-import { DiceLoader, ErrorBox, Money, PageHeader, SectionTitle, Segmented, Tile } from '../components/ui';
+import { ErrorBox, Money, PageHeader, SectionTitle, Segmented, Tile, PageSkeleton } from '../components/ui';
 import { fmtMonth } from '../lib/dates';
 import { shortAccount } from '../lib/domain';
 import { fmt } from '../lib/money';
@@ -27,7 +27,7 @@ export default function StatisticsPage() {
     <>
       <PageHeader eyebrow="Reports" title="Statistics" subtitle="How the LC is doing month by month: income, costs and exchanges." actions={<Segmented value={months} onChange={setMonths} options={[{ value: '3', label: '3 months' }, { value: '6', label: '6 months' }, { value: '12', label: '12 months' }]} />} />
       {q.isLoading ? (
-        <DiceLoader />
+        <PageSkeleton />
       ) : q.error ? (
         <ErrorBox error={q.error} />
       ) : (

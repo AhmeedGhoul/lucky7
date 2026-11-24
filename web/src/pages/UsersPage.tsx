@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { api, type PublicUser } from '../api/client';
 import { Avatar } from '../components/Layout';
-import { Chip, DiceLoader, ErrorBox, Field, Modal, PageHeader, Segmented, Spinner, Table, Tile, useToast } from '../components/ui';
+import { Chip, ErrorBox, Field, Modal, PageHeader, Segmented, Spinner, Table, Tile, useToast, PageSkeleton } from '../components/ui';
 import { ROLE_LABEL, useAuth } from '../lib/auth';
 import { fmtDay } from '../lib/dates';
 
@@ -18,7 +18,7 @@ export default function UsersPage() {
     <>
       <PageHeader eyebrow="VP Finance" title="Users" subtitle="Who can sign in, and what they can do. Viewers only read; Finance Managers' Done and reversals wait for your approval." actions={<button className="btn-primary" onClick={() => setEditing('new')}><Plus className="h-4 w-4" /> Add a user</button>} />
       {q.isLoading ? (
-        <DiceLoader />
+        <PageSkeleton />
       ) : q.error ? (
         <ErrorBox error={q.error} />
       ) : (
@@ -67,7 +67,7 @@ function UserForm({ initial, isMe, onClose }: { initial: User | null; isMe: bool
     }
   };
   return (
-    <Modal open onClose={onClose} title={initial ? 'Edit user' : 'Add a user'} footer={<><button className="btn-secondary" onClick={onClose}>Cancel</button><button className="btn-primary" disabled={busy || !ok} onClick={save}>{busy && <Spinner />} Save</button></>}>
+    <Modal open side onClose={onClose} title={initial ? 'Edit user' : 'Add a user'} footer={<><button className="btn-secondary" onClick={onClose}>Cancel</button><button className="btn-primary" disabled={busy || !ok} onClick={save}>{busy && <Spinner />} Save</button></>}>
       <div className="space-y-4">
         {error ? <ErrorBox error={error} /> : null}
         <Field label="Full name"><input className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} /></Field>

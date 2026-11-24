@@ -3,7 +3,7 @@ import { ArrowLeft, Calculator, Plus, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api/client';
-import { Chip, DiceLoader, ErrorBox, Field, Modal, Money, Notice, SectionTitle, Spinner, Table, Tile, clsx, errorText, useConfirm, useToast } from '../components/ui';
+import { Chip, ErrorBox, Field, Modal, Money, Notice, SectionTitle, Spinner, Table, Tile, clsx, errorText, useConfirm, useToast, PageSkeleton } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { fmtDay, fmtMonth, todayIso } from '../lib/dates';
 import { LOCATION_LABEL, LOCATIONS, type Location } from '../lib/domain';
@@ -44,7 +44,7 @@ export default function NcMonthPage() {
   const { canEdit, isVp } = useAuth();
   const [paying, setPaying] = useState(false);
   const q = useQuery({ queryKey: ['nc', 'month', month], queryFn: () => api<NcMonth>(`/national-committee/${month}`) });
-  if (q.isLoading) return <DiceLoader />;
+  if (q.isLoading) return <PageSkeleton />;
   if (q.error) return <ErrorBox error={q.error} onRetry={() => q.refetch()} />;
   const m = q.data!;
   const refresh = () => {
@@ -192,7 +192,7 @@ function NcPaymentForm({ month, onClose, onSaved }: { month: NcMonth; onClose: (
     }
   };
   return (
-    <Modal open onClose={onClose} title={`Pay ${fmtMonth(month.month)}`} footer={<><button className="btn-secondary" onClick={onClose}>Cancel</button><button className="btn-primary" disabled={busy || !a || !!tooMuch} onClick={save}>{busy && <Spinner />} Record payment</button></>}>
+    <Modal open side onClose={onClose} title={`Pay ${fmtMonth(month.month)}`} footer={<><button className="btn-secondary" onClick={onClose}>Cancel</button><button className="btn-primary" disabled={busy || !a || !!tooMuch} onClick={save}>{busy && <Spinner />} Record payment</button></>}>
       <div className="space-y-4">
         {error ? <ErrorBox error={error} /> : null}
         <div className="grid gap-4 sm:grid-cols-2">

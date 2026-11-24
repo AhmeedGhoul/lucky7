@@ -313,7 +313,18 @@ then redeploy (the service reads `latest`). Files never uploaded to Google are l
 
 **Switching back to Render:** rebuild the apps with `API_BASE_URL=https://lucky7-br5o.onrender.com`.
 
-## 13. Website (Cloud Run `lucky7-web`)
+## 13. Website
+
+**Main address: Cloudflare** (`https://lucky7-web.lucky7-web.workers.dev`, Worker `lucky7-web` serving the
+static build, config in `web/wrangler.jsonc`). Update it from `web/` (after `npx wrangler login` once):
+
+```bash
+npm run build && npx wrangler deploy
+```
+
+The Cloud Run copy below (`lucky7-web` on Cloud Run) still works and can be deleted once nobody uses it.
+
+### Cloud Run copy
 
 The website in `web/` is a static React build served by nginx. It talks to the same API (`lucky7-api`).
 
@@ -327,7 +338,7 @@ The API address is built in from `web/.env.production` (`VITE_API_BASE_URL`, not
 website in `CORS_ORIGINS` (already set):
 
 ```bash
-gcloud run services update lucky7-api --project lucky7-514812 --region europe-west1 --update-env-vars '^@^CORS_ORIGINS=https://lucky7-web-745642031370.europe-west1.run.app,https://lucky7-web-zduhiswasq-ew.a.run.app'
+gcloud run services update lucky7-api --project lucky7-514812 --region europe-west1 --update-env-vars '^@^CORS_ORIGINS=https://lucky7-web.lucky7-web.workers.dev,https://lucky7-web-745642031370.europe-west1.run.app,https://lucky7-web-zduhiswasq-ew.a.run.app'
 ```
 
 **Run it on a computer:** `cd web && npm install && npm run dev` (uses `web/.env.development`, the API on

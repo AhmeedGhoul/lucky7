@@ -139,6 +139,7 @@ export default function TreasuryOperationForm({ kind, onClose, presetPerson, ope
       open
       onClose={onClose}
       title={op.title}
+      side
       wide={kind === 'reimbursement'}
       footer={
         <>

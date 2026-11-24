@@ -50,6 +50,10 @@ export default {
           '70%': { opacity: '1', transform: 'translateY(3px) rotate(2deg)' },
           '100%': { transform: 'none' },
         },
+        slide: {
+          from: { opacity: '0.4', transform: 'translateX(32px)' },
+          to: { opacity: '1', transform: 'none' },
+        },
         roll: {
           '0%': { transform: 'rotate(0deg)' },
           '100%': { transform: 'rotate(360deg)' },
@@ -59,6 +63,7 @@ export default {
         rise: 'rise .35s cubic-bezier(.2,.8,.2,1) both',
         drop: 'drop .7s cubic-bezier(.2,.8,.2,1) both',
         roll: 'roll 1s linear infinite',
+        slide: 'slide .25s cubic-bezier(.2,.8,.2,1) both',
       },
     },
   },

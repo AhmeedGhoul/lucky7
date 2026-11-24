@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { Avatar } from '../components/Layout';
-import { Chip, DiceLoader, EmptyState, ErrorBox, Field, Modal, PageHeader, Pager, Segmented, Spinner, Table, Tile, useToast } from '../components/ui';
+import { Chip, TableSkeleton, EmptyState, ErrorBox, Field, Modal, PageHeader, Pager, Segmented, Spinner, Table, Tile, useToast } from '../components/ui';
+import { useUrlState } from '../hooks/useUrlState';
 import { useAuth } from '../lib/auth';
 import type { Paged } from '../lib/domain';
 import { D, fmt } from '../lib/money';
@@ -22,16 +23,19 @@ export interface PersonRow {
 export default function PeoplePage() {
   const nav = useNavigate();
   const { canEdit } = useAuth();
-  const [q, setQ] = useState('');
-  const [search, setSearch] = useState('');
-  const [type, setType] = useState<'ALL' | 'LC_MEMBER' | 'OTHER'>('ALL');
-  const [page, setPage] = useState(1);
-  const [adding, setAdding] = useState(false);
+  const [u, setU] = useUrlState({ q: '', type: 'ALL', page: '1', new: '' });
+  const [q, setQ] = useState(u.q);
   useEffect(() => {
-    const t = setTimeout(() => setSearch(q.trim()), 300);
+    const t = setTimeout(() => q.trim() !== u.q && setU({ q: q.trim(), page: '1' }), 300);
     return () => clearTimeout(t);
-  }, [q]);
-  useEffect(() => setPage(1), [search, type]);
+  }, [q, u.q, setU]);
+  const search = u.q;
+  const type = u.type as 'ALL' | 'LC_MEMBER' | 'OTHER';
+  const setType = (t: string) => setU({ type: t, page: '1' });
+  const page = Number(u.page) || 1;
+  const setPage = (p: number) => setU({ page: String(p) });
+  const adding = u.new === '1' && canEdit;
+  const setAdding = (v: boolean) => setU({ new: v ? '1' : '' });
   const list = useQuery({
     queryKey: ['people', 'list', search, type, page],
     queryFn: () => api<Paged<PersonRow>>('/people', { query: { q: search, type: type === 'ALL' ? undefined : type, page, pageSize: 30 } }),
@@ -54,14 +58,14 @@ export default function PeoplePage() {
           <Segmented size="sm" value={type} onChange={setType} options={[{ value: 'ALL', label: 'Everyone' }, { value: 'LC_MEMBER', label: 'LC members' }, { value: 'OTHER', label: 'Others' }]} />
         </div>
         {list.isLoading ? (
-          <DiceLoader />
+          <TableSkeleton rows={10} cols={4} />
         ) : list.error ? (
           <div className="p-4"><ErrorBox error={list.error} /></div>
         ) : list.data!.items.length === 0 ? (
           <EmptyState title="Nobody found" />
         ) : (
           <>
-            <Table head={<><th className="px-5 py-3">Name</th><th className="px-3 py-3">Type</th><th className="px-3 py-3">Contact</th><th className="px-5 py-3">Open with the LC</th></>}>
+            <Table head={<><th className="px-5 py-3">Name</th><th className="hidden px-3 py-3 md:table-cell">Type</th><th className="hidden px-3 py-3 lg:table-cell">Contact</th><th className="px-5 py-3">Open with the LC</th></>}>
               {list.data!.items.map((p) => {
                 const b = p.openBalances;
                 const open = b && [
@@ -78,8 +82,8 @@ export default function PeoplePage() {
                         {!p.isActive && <Chip>Inactive</Chip>}
                       </div>
                     </td>
-                    <td className="px-3 py-3 text-muted">{p.type === 'LC_MEMBER' ? 'LC member' : 'Other'}</td>
-                    <td className="px-3 py-3 text-sm text-muted">{p.email ?? p.phone ?? '—'}</td>
+                    <td className="hidden px-3 py-3 text-muted md:table-cell">{p.type === 'LC_MEMBER' ? 'LC member' : 'Other'}</td>
+                    <td className="hidden px-3 py-3 text-sm text-muted lg:table-cell">{p.email ?? p.phone ?? '—'}</td>
                     <td className="px-5 py-3"><div className="flex flex-wrap gap-1.5">{open?.length ? open : <span className="text-sm text-faint">All settled</span>}</div></td>
                   </tr>
                 );
@@ -122,7 +126,7 @@ export function PersonForm({ initial, onClose, onSaved }: { initial?: PersonRow;
     }
   };
   return (
-    <Modal open onClose={onClose} title={initial ? 'Edit person' : 'Add a person'} footer={<><button className="btn-secondary" onClick={onClose}>Cancel</button><button className="btn-primary" disabled={busy || fullName.trim().length < 2} onClick={save}>{busy && <Spinner />} Save</button></>}>
+    <Modal open side onClose={onClose} title={initial ? 'Edit person' : 'Add a person'} footer={<><button className="btn-secondary" onClick={onClose}>Cancel</button><button className="btn-primary" disabled={busy || fullName.trim().length < 2} onClick={save}>{busy && <Spinner />} Save</button></>}>
       <div className="space-y-4">
         {error ? <ErrorBox error={error} /> : null}
         <Field label="Full name"><input className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} autoFocus /></Field>

@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
-import { Chip, DiceLoader, ErrorBox, Modal, Money, PageHeader, Segmented, Table, Tile, clsx } from '../components/ui';
+import { Chip, ErrorBox, Modal, Money, PageHeader, Segmented, Table, Tile, clsx, PageSkeleton } from '../components/ui';
 import { addMonths, fmtDay, monthIso } from '../lib/dates';
 import { LOCATION_LABEL, LOCATIONS, shortAccount, type Location } from '../lib/domain';
 import { D } from '../lib/money';
@@ -99,7 +99,7 @@ export default function PnlPage() {
       {!ready ? (
         <Tile className="p-8 text-center text-muted">Choose both dates.</Tile>
       ) : q.isLoading ? (
-        <DiceLoader />
+        <PageSkeleton />
       ) : q.error ? (
         <ErrorBox error={q.error} />
       ) : q.data ? (
@@ -192,7 +192,7 @@ function DrillModal({ drill, onClose }: { drill: { title: string; path: string }
   return (
     <Modal open={!!drill} onClose={onClose} title={drill?.title ?? ''} wide>
       {q.isLoading ? (
-        <DiceLoader />
+        <PageSkeleton />
       ) : q.data ? (
         <>
           <div className="mb-3 flex justify-between font-black"><span>Total</span><Money value={q.data.total} /></div>

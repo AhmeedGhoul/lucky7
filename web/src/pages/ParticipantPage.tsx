@@ -5,7 +5,8 @@ import { Link, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import Attachments from '../components/Attachments';
 import { PersonPicker } from '../components/pickers';
-import { Chip, DiceLoader, ErrorBox, Field, Modal, Money, Notice, SectionTitle, Spinner, StatusChip, Tile, clsx, errorText, useConfirm, useToast } from '../components/ui';
+import { Chip, ErrorBox, Field, Modal, Money, Notice, SectionTitle, Spinner, StatusChip, Tile, clsx, errorText, useConfirm, useToast, PageSkeleton } from '../components/ui';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { useAuth } from '../lib/auth';
 import { fmtDay, todayIso } from '../lib/dates';
 import { METHOD_LABEL, type PaymentMethod, type PersonRef } from '../lib/domain';
@@ -23,7 +24,8 @@ export default function ParticipantPage() {
   const [contract, setContract] = useState(false);
   const [proofFor, setProofFor] = useState<string | null>(null);
   const q = useQuery({ queryKey: ['exchange', 'participant', id], queryFn: () => api<ParticipantDetail>(`/exchange/participants/${id}`) });
-  if (q.isLoading) return <DiceLoader />;
+  usePageTitle(q.data?.fullName, 'Operations');
+  if (q.isLoading) return <PageSkeleton />;
   if (q.error) return <ErrorBox error={q.error} onRetry={() => q.refetch()} />;
   const p = q.data!;
   const c = p.collection;
@@ -247,6 +249,7 @@ function PaymentForm({ participant, onClose, onSaved }: { participant: Participa
       open
       onClose={onClose}
       title={`Payment from ${participant.fullName}`}
+      side
       footer={
         <>
           <button className="btn-secondary" onClick={onClose}>Cancel</button>

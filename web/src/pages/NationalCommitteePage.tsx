@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
-import { Chip, DiceLoader, ErrorBox, Money, PageHeader, Table, Tile, clsx } from '../components/ui';
+import { Chip, ErrorBox, Money, PageHeader, Table, Tile, clsx, PageSkeleton } from '../components/ui';
 import { fmtDay, fmtMonth } from '../lib/dates';
 import { sum } from '../lib/money';
 
@@ -47,7 +47,7 @@ export default function NationalCommitteePage() {
         }
       />
       {q.isLoading ? (
-        <DiceLoader />
+        <PageSkeleton />
       ) : q.error ? (
         <ErrorBox error={q.error} />
       ) : (

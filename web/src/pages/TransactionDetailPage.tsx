@@ -5,7 +5,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import Attachments from '../components/Attachments';
 import TransactionForm from '../components/TransactionForm';
-import { DiceLoader, ErrorBox, Money, Notice, SectionTitle, StatusChip, Table, Tile, clsx, errorText, useConfirm, useToast } from '../components/ui';
+import { ErrorBox, PageSkeleton, Money, Notice, SectionTitle, StatusChip, Table, Tile, clsx, errorText, useConfirm, useToast } from '../components/ui';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { useAuth } from '../lib/auth';
 import { fmtDay, fmtTime } from '../lib/dates';
 import { counterpartyLabel, memberOf, methodText, shortAccount, type TransactionDetail } from '../lib/domain';
@@ -22,6 +23,21 @@ const ACTION_LABEL: Record<string, string> = {
 
 export default function TransactionDetailPage() {
   const { id } = useParams();
+  return (
+    <>
+      <Link to="/transactions" className="btn-ghost -ml-3 mb-3">
+        <ArrowLeft className="h-4 w-4" /> Transactions
+      </Link>
+      <TransactionDetail id={id!} />
+    </>
+  );
+}
+
+/**
+ * One transaction: facts, actions, the journal lines, receipts and history. Used as a page and,
+ * with [panel], inside the side panel of the Transactions list (one column).
+ */
+export function TransactionDetail({ id, panel, onGone }: { id: string; panel?: boolean; onGone?: () => void }) {
   const nav = useNavigate();
   const qc = useQueryClient();
   const toast = useToast();
@@ -31,7 +47,8 @@ export default function TransactionDetailPage() {
   const [busy, setBusy] = useState(false);
   const q = useQuery({ queryKey: ['transaction', id], queryFn: () => api<TransactionDetail>(`/transactions/${id}`) });
 
-  if (q.isLoading) return <DiceLoader />;
+  usePageTitle(q.data ? q.data.description || shortAccount(q.data.account.name) : undefined, 'Transactions');
+  if (q.isLoading) return <PageSkeleton />;
   if (q.error) return <ErrorBox error={q.error} onRetry={() => q.refetch()} />;
   const t = q.data!;
   const income = t.type === 'INCOME';
@@ -90,7 +107,8 @@ export default function TransactionDetailPage() {
       await api(`/transactions/${t.id}`, { method: 'DELETE', body: posted ? { reason } : {} });
       toast('Transaction deleted.');
       refresh();
-      nav('/transactions');
+      if (onGone) onGone();
+      else nav('/transactions');
     } catch (e) {
       toast(errorText(e), 'error');
     } finally {
@@ -104,11 +122,7 @@ export default function TransactionDetailPage() {
 
   return (
     <>
-      <Link to="/transactions" className="btn-ghost -ml-3 mb-3">
-        <ArrowLeft className="h-4 w-4" /> Transactions
-      </Link>
-
-      <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
+      <div className={clsx('grid gap-5', !panel && 'xl:grid-cols-[1.5fr_1fr]')}>
         <div className="space-y-5">
           <Tile className="overflow-hidden animate-rise">
             <div className={clsx('h-3 border-b-[1.5px] border-line', income !== t.isRefund ? 'bg-mint' : 'bg-brand')} />

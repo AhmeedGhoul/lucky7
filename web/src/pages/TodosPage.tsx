@@ -3,7 +3,7 @@ import { Check, Circle, CircleDot, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../api/client';
 import { AccountPicker, PersonPicker } from '../components/pickers';
-import { Chip, DiceLoader, EmptyState, ErrorBox, Field, Modal, Money, PageHeader, Segmented, Spinner, Tile, clsx, errorText, useConfirm, useToast } from '../components/ui';
+import { Chip, EmptyState, ErrorBox, Field, Modal, Money, PageHeader, Segmented, Spinner, Tile, clsx, errorText, useConfirm, useToast, PageSkeleton } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { fmtDay } from '../lib/dates';
 import { shortAccount, type AccountRef, type PersonRef } from '../lib/domain';
@@ -72,7 +72,7 @@ export default function TodosPage() {
         <Segmented value={show} onChange={setShow} options={[{ value: 'open', label: 'Open' }, { value: 'done', label: 'Done' }]} />
       </div>
       {q.isLoading ? (
-        <DiceLoader />
+        <PageSkeleton />
       ) : q.error ? (
         <ErrorBox error={q.error} />
       ) : items.length === 0 ? (
@@ -153,7 +153,7 @@ function TodoForm({ initial, onClose }: { initial: Todo | null; onClose: () => v
     }
   };
   return (
-    <Modal open onClose={onClose} title={initial ? 'Edit To-Do' : 'New To-Do'} footer={<><button className="btn-secondary" onClick={onClose}>Cancel</button><button className="btn-primary" disabled={busy || !title.trim()} onClick={save}>{busy && <Spinner />} Save</button></>}>
+    <Modal open side onClose={onClose} title={initial ? 'Edit To-Do' : 'New To-Do'} footer={<><button className="btn-secondary" onClick={onClose}>Cancel</button><button className="btn-primary" disabled={busy || !title.trim()} onClick={save}>{busy && <Spinner />} Save</button></>}>
       <div className="space-y-4">
         {error ? <ErrorBox error={error} /> : null}
         <Field label="Title"><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus /></Field>

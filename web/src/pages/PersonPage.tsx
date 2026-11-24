@@ -5,7 +5,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { Avatar } from '../components/Layout';
 import TreasuryOperationForm, { type OperationKind } from '../components/TreasuryOperationForm';
-import { Chip, DiceLoader, ErrorBox, Money, SectionTitle, Segmented, Table, Tile, clsx, errorText, useConfirm, useToast } from '../components/ui';
+import { Chip, ErrorBox, Money, SectionTitle, Segmented, Table, Tile, clsx, errorText, useConfirm, useToast, PageSkeleton } from '../components/ui';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { useAuth } from '../lib/auth';
 import { fmtDay } from '../lib/dates';
 import { D } from '../lib/money';
@@ -73,7 +74,8 @@ export default function PersonPage() {
     queryKey: ['person', id, 'statement', period],
     queryFn: () => api<Statement>(`/people/${id}/statement`, { query: { dateFrom: period === 'year' ? `${new Date().getFullYear()}-01-01` : undefined } }),
   });
-  if (p.isLoading) return <DiceLoader />;
+  usePageTitle(p.data?.fullName, 'People');
+  if (p.isLoading) return <PageSkeleton />;
   if (p.error) return <ErrorBox error={p.error} onRetry={() => p.refetch()} />;
   const person = p.data!;
   const sm = person.summary;
@@ -143,7 +145,7 @@ export default function PersonPage() {
           </div>
         )}
         {s.isLoading ? (
-          <DiceLoader />
+          <PageSkeleton />
         ) : !s.data?.history.length ? (
           <p className="p-5 text-sm text-muted">Nothing with this person yet.</p>
         ) : (

@@ -3,7 +3,8 @@ import { ArrowRight, ChevronLeft, ChevronRight, Hourglass, RefreshCw, Search } f
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
-import { Chip, DiceLoader, EmptyState, ErrorBox, Money, PageHeader, Pager, Segmented, StatusChip, Table, Tile, clsx, errorText, useToast } from '../components/ui';
+import { Chip, TableSkeleton, EmptyState, ErrorBox, Money, PageHeader, Pager, Segmented, StatusChip, Table, Tile, clsx, errorText, useToast } from '../components/ui';
+import { useUrlState } from '../hooks/useUrlState';
 import { useAuth } from '../lib/auth';
 import { addMonths, fmtDay, fmtMonth, fmtTime, monthIso } from '../lib/dates';
 import { CATEGORY_LABEL, DURATION_LABEL, PAY_STATUS_LABEL, type Direction, type ParticipantItem } from '../lib/exchange';
@@ -27,18 +28,24 @@ export default function OperationsPage() {
   const toast = useToast();
   const nav = useNavigate();
   const { isVp } = useAuth();
-  const [direction, setDirection] = useState<Direction>('OGX');
-  const [programme, setProgramme] = useState<'GV' | 'GT'>('GV');
-  const [month, setMonth] = useState<string | null>(null);
-  const [status, setStatus] = useState('');
-  const [q, setQ] = useState('');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
+  // Filters live in the address bar: a shared link or a refresh keeps them.
+  const [u, setU] = useUrlState({ direction: 'OGX', programme: 'GV', month: '', status: '', search: '', page: '1' });
+  const direction = u.direction as Direction;
+  const setDirection = (d: Direction) => setU({ direction: d, page: '1' });
+  const programme = u.programme as 'GV' | 'GT';
+  const setProgramme = (p: 'GV' | 'GT') => setU({ programme: p, page: '1' });
+  const month = u.month || null;
+  const setMonth = (m: string | null) => setU({ month: m ?? '', page: '1' });
+  const status = u.status;
+  const setStatus = (v: string) => setU({ status: v, page: '1' });
+  const search = u.search;
+  const page = Number(u.page) || 1;
+  const setPage = (p: number) => setU({ page: String(p) });
+  const [q, setQ] = useState(u.search);
   useEffect(() => {
-    const t = setTimeout(() => setSearch(q.trim()), 300);
+    const t = setTimeout(() => q.trim() !== u.search && setU({ search: q.trim(), page: '1' }), 300);
     return () => clearTimeout(t);
-  }, [q]);
-  useEffect(() => setPage(1), [direction, programme, month, status, search]);
+  }, [q, u.search, setU]);
 
   const current = monthIso();
   const past = month !== null && month < current;
@@ -145,7 +152,7 @@ export default function OperationsPage() {
             </select>
           </div>
           {list.isLoading ? (
-            <DiceLoader />
+            <TableSkeleton rows={8} cols={6} />
           ) : list.error ? (
             <div className="p-4"><ErrorBox error={list.error} /></div>
           ) : list.data!.items.length === 0 ? (
@@ -157,9 +164,9 @@ export default function OperationsPage() {
                   <>
                     <th className="px-5 py-3">Participant</th>
                     <th className="px-3 py-3">Product</th>
-                    <th className="px-3 py-3">{direction === 'OGX' ? 'Approved' : 'Realized'}</th>
+                    <th className="hidden px-3 py-3 lg:table-cell">{direction === 'OGX' ? 'Approved' : 'Realized'}</th>
                     <th className="px-3 py-3">Status</th>
-                    <th className="px-3 py-3 text-right">Paid</th>
+                    <th className="hidden px-3 py-3 text-right md:table-cell">Paid</th>
                     <th className="px-5 py-3 text-right">Still due</th>
                   </>
                 }
@@ -177,11 +184,11 @@ export default function OperationsPage() {
                       {p.category ? <Chip tone="brand">{CATEGORY_LABEL[p.category]}</Chip> : <Chip>?</Chip>}
                       {p.duration && <span className="ml-1.5 text-xs text-muted">{DURATION_LABEL[p.duration]}</span>}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-muted">{fmtDay(direction === 'OGX' ? p.dateApproved : p.dateRealized)}</td>
+                    <td className="hidden whitespace-nowrap px-3 py-3 text-muted lg:table-cell">{fmtDay(direction === 'OGX' ? p.dateApproved : p.dateRealized)}</td>
                     <td className="px-3 py-3">
                       <StatusChip status={p.status} label={PAY_STATUS_LABEL[p.status]} />
                     </td>
-                    <td className="px-3 py-3 text-right">
+                    <td className="hidden px-3 py-3 text-right md:table-cell">
                       <Money value={p.paid} unit={false} />
                     </td>
                     <td className="px-5 py-3 text-right font-black">{p.outstanding == null ? <span className="text-muted">—</span> : <Money value={p.outstanding} unit={false} />}</td>

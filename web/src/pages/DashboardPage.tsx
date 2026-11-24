@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, ArrowDownLeft, ArrowRight, ArrowUpRight, CalendarClock, Globe2, Landmark, Plus, ShieldCheck, Target, Users, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../api/client';
-import { Chip, DiceLoader, ErrorBox, Money, PageHeader, SectionTitle, Tile, clsx } from '../components/ui';
+import MiniBars from '../components/MiniBars';
+import { Chip, ErrorBox, PageSkeleton, Money, PageHeader, SectionTitle, Tile, clsx } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { fmtDay } from '../lib/dates';
 import { LOCATION_LABEL, LOCATIONS, type Location } from '../lib/domain';
@@ -48,7 +48,7 @@ const LOC_STYLE: Record<Location, string> = {
 export default function DashboardPage() {
   const { user, canEdit } = useAuth();
   const q = useQuery({ queryKey: ['dashboard'], queryFn: () => api<Dashboard>('/dashboard'), refetchInterval: 60_000 });
-  if (q.isLoading) return <DiceLoader />;
+  if (q.isLoading) return <PageSkeleton />;
   if (q.error) return <ErrorBox error={q.error} onRetry={() => q.refetch()} />;
   const d = q.data!;
   const hour = new Date().getHours();
@@ -125,30 +125,8 @@ export default function DashboardPage() {
           <div className="mt-3">
             <Chip tone={net.gt(0) ? 'ok' : net.lt(0) ? 'expense' : 'muted'}>{net.gt(0) ? 'Surplus' : net.lt(0) ? 'Deficit' : 'Break even'}</Chip>
           </div>
-          <div className="mt-4 h-36 min-h-[144px] shrink-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={d.trend.map((t) => ({ ...t, v: Number(t.net), short: t.label.slice(0, 3) }))} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-                <XAxis dataKey="short" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: 'rgb(var(--muted))' }} />
-                <YAxis hide />
-                <ReferenceLine y={0} stroke="rgb(var(--line) / .3)" />
-                <Tooltip
-                  cursor={{ fill: 'rgb(var(--sunken))' }}
-                  content={({ payload }) =>
-                    payload?.[0] ? (
-                      <div className="tile px-3 py-2 text-sm">
-                        <div className="font-bold">{payload[0].payload.label}</div>
-                        <Money value={payload[0].payload.net} tone="auto" sign />
-                      </div>
-                    ) : null
-                  }
-                />
-                <Bar dataKey="v" radius={[5, 5, 5, 5]} stroke="rgb(var(--line))" strokeWidth={1.5}>
-                  {d.trend.map((t) => (
-                    <Cell key={t.month} fill={D(t.net).gte(0) ? 'rgb(var(--mint))' : 'rgb(var(--brand))'} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="mt-4 h-40 shrink-0">
+            <MiniBars data={d.trend.map((t) => ({ key: t.month, label: t.label, value: t.net }))} />
           </div>
         </Tile>
       </div>

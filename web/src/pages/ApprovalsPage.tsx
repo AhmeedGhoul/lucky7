@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import { Avatar } from '../components/Layout';
-import { DiceLoader, EmptyState, ErrorBox, Modal, Money, Notice, PageHeader, Segmented, StatusChip, Tile, errorText, useConfirm, useToast } from '../components/ui';
+import { EmptyState, ErrorBox, Modal, Money, Notice, PageHeader, Segmented, StatusChip, Tile, errorText, useConfirm, useToast, PageSkeleton } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { fmtTime, relative } from '../lib/dates';
 
@@ -101,7 +101,7 @@ export default function ApprovalsPage() {
         actions={<Segmented value={status} onChange={setStatus} options={[{ value: 'PENDING', label: 'Waiting' }, { value: 'ALL', label: 'All' }]} />}
       />
       {q.isLoading ? (
-        <DiceLoader />
+        <PageSkeleton />
       ) : q.error ? (
         <ErrorBox error={q.error} />
       ) : items.length === 0 ? (

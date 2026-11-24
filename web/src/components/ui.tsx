@@ -280,22 +280,47 @@ export function Field({ label, hint, error, children, className }: { label: Reac
 
 /* ── Dialogs ──────────────────────────────────────────────────────────────── */
 
-export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+export function Modal({ open, onClose, title, children, footer, wide, side, subtitle }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean; side?: boolean; subtitle?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
-    ref.current?.querySelector<HTMLElement>('input,select,textarea,button')?.focus();
-    return () => window.removeEventListener('keydown', onKey);
+    const prev = document.activeElement as HTMLElement | null;
+    ref.current?.querySelector<HTMLElement>('[autofocus],input:not([type=hidden]),select,textarea')?.focus();
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+      prev?.focus?.();
+    };
   }, [open, onClose]);
   if (!open) return null;
+  // Side panel: big forms slide in from the right and keep the page visible behind them.
+  if (side)
+    return (
+      <div className="fixed inset-0 z-50 flex justify-end bg-ink/30 backdrop-blur-[1px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+        <div ref={ref} role="dialog" aria-modal aria-label={typeof title === 'string' ? title : undefined} className={clsx('flex h-full w-full flex-col border-l-[1.5px] border-line bg-card shadow-tile-lg animate-slide', wide ? 'sm:max-w-2xl' : 'sm:max-w-xl')}>
+          <div className="flex items-start justify-between gap-3 border-b-[1.5px] border-line/15 px-6 py-4">
+            <div className="min-w-0">
+              <h2 className="truncate text-xl font-black">{title}</h2>
+              {subtitle && <div className="mt-0.5 text-sm text-muted">{subtitle}</div>}
+            </div>
+            <button className="rounded-lg p-1.5 text-muted hover:bg-sunken hover:text-ink" onClick={onClose} aria-label="Close (Esc)">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+          {footer && <div className="flex flex-wrap justify-end gap-2 border-t-[1.5px] border-line/15 bg-sunken/40 px-6 py-4">{footer}</div>}
+        </div>
+      </div>
+    );
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} role="dialog" aria-modal className={clsx('tile flex max-h-[92vh] w-full flex-col animate-rise shadow-tile-lg', wide ? 'sm:max-w-3xl' : 'sm:max-w-lg')}>
         <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-line/15 px-6 py-4">
           <h2 className="text-xl font-black">{title}</h2>
-          <button className="rounded-lg p-1.5 text-muted hover:bg-sunken hover:text-ink" onClick={onClose} aria-label="Close">
+          <button className="rounded-lg p-1.5 text-muted hover:bg-sunken hover:text-ink" onClick={onClose} aria-label="Close (Esc)">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -304,6 +329,51 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
       </div>
     </div>
   );
+}
+
+/* ── Skeletons (loading without layout jumps) ─────────────────────────────── */
+
+export function Skeleton({ className }: { className?: string }) {
+  return <div className={clsx('animate-pulse rounded-lg bg-line/10', className)} />;
+}
+
+export function TableSkeleton({ rows = 8, cols = 5 }: { rows?: number; cols?: number }) {
+  return (
+    <div className="divide-y divide-line/10" aria-busy="true" aria-label="Loading">
+      {Array.from({ length: rows }).map((_, r) => (
+        <div key={r} className="flex items-center gap-4 px-5 py-4">
+          {Array.from({ length: cols }).map((_, c) => (
+            <Skeleton key={c} className={clsx('h-4', c === 1 ? 'flex-[2]' : 'flex-1', c === cols - 1 && 'max-w-[90px]')} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function PageSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading">
+      <Skeleton className="mb-2 h-3 w-28" />
+      <Skeleton className="mb-8 h-9 w-72" />
+      <div className="mb-5 grid gap-4 sm:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="tile p-5">
+            <Skeleton className="mb-3 h-3 w-24" />
+            <Skeleton className="h-7 w-36" />
+          </div>
+        ))}
+      </div>
+      <div className="tile overflow-hidden">
+        <TableSkeleton rows={6} />
+      </div>
+    </div>
+  );
+}
+
+/** Keyboard key, as shown in hints ("⌘ K"). */
+export function Kbd({ children }: { children: ReactNode }) {
+  return <kbd className="inline-flex min-w-[22px] items-center justify-center rounded-md border border-line/30 bg-card px-1.5 py-0.5 font-sans text-[11px] font-bold text-muted shadow-[0_1px_0_0_rgb(var(--line)/0.3)]">{children}</kbd>;
 }
 
 interface ConfirmOptions {
