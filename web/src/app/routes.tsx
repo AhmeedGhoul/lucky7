@@ -8,7 +8,6 @@ import {
   PieChart,
   ReceiptText,
   ShieldCheck,
-  Sparkles,
   Target,
   UserCog,
   Users,
@@ -64,7 +63,7 @@ export const PAGES: PageDef[] = [
   { path: '/export', title: 'Export', load: page(() => import('../pages/ExportPage')), nav: { group: 'Reports', icon: FileSpreadsheet, keywords: 'excel xlsx download' } },
   { path: '/users', title: 'Users', load: page(() => import('../pages/UsersPage')), nav: { group: 'Reports', icon: UserCog, keywords: 'accounts roles' }, vpOnly: true },
   { path: '/profile', title: 'Profile', load: page(() => import('../pages/ProfilePage')) },
-  { path: '/credits', title: 'Credits', load: page(() => import('../pages/CreditsPage')), nav: { group: 'Reports', icon: Sparkles, keywords: 'team thanks about department finance' } },
+  { path: '/credits', title: 'Credits', load: page(() => import('../pages/CreditsPage')), parent: '/profile' },
 ];
 
 // One lazy component per page, created once.

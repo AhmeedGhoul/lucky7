@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Bell, ChevronDown, ChevronRight, Keyboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } from 'lucide-react';
+import { Bell, ChevronDown, ChevronRight, Keyboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sparkles, Sun } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
@@ -392,6 +392,9 @@ function UserMenu({ onSignOut, onHelp }: { onSignOut: () => void; onHelp: () => 
           <button className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-bold hover:bg-sunken" onClick={() => (setOpen(false), onHelp())}>
             <Keyboard className="h-4 w-4" /> Keyboard shortcuts
           </button>
+          <Link to="/credits" className="flex items-center gap-2 px-4 py-2.5 text-sm font-bold hover:bg-sunken" onClick={() => setOpen(false)}>
+            <Sparkles className="h-4 w-4" /> Credits
+          </Link>
           <button className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-bold text-expense hover:bg-sunken" onClick={onSignOut}>
             <LogOut className="h-4 w-4" /> Sign out
           </button>

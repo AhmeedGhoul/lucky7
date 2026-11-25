@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { LogOut, Moon, Sun } from 'lucide-react';
+import { LogOut, Moon, Sparkles, Sun } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { api, API_BASE } from '../api/client';
 import { Avatar } from '../components/Layout';
 import { Chip, Notice, PageHeader, SectionTitle, Tile, errorText, useConfirm, useToast } from '../components/ui';
@@ -62,6 +63,9 @@ export default function ProfilePage() {
             <div className="truncate text-xs text-faint">{API_BASE}</div>
             <div className="flex flex-wrap gap-2 pt-2">
               <button className="btn-secondary" onClick={toggle}>{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />} {dark ? 'Light' : 'Dark'} board</button>
+              <Link to="/credits" className="btn-secondary">
+                <Sparkles className="h-4 w-4 text-brand" /> Credits
+              </Link>
               <button className="btn-secondary text-expense" onClick={signOut}><LogOut className="h-4 w-4" /> Sign out</button>
             </div>
           </div>
