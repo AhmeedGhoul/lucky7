@@ -126,6 +126,31 @@ export function journalLinesAfter(
   };
 }
 
+/** Newest first (V41: statements read from today backwards). */
+export const journalLineOrderDesc: Prisma.JournalLineOrderByWithRelationInput[] =
+  [
+    { entry: { entryDate: 'desc' } },
+    { entry: { createdAt: 'desc' } },
+    { id: 'desc' },
+  ];
+
+/** Lines strictly before the cursor in journalLineOrder (the next page when reading newest first). */
+export function journalLinesBefore(
+  key: CursorKey,
+): Prisma.JournalLineWhereInput {
+  const k = keyParts(key);
+  return {
+    OR: [
+      { entry: { entryDate: { lt: k.date } } },
+      { entry: { entryDate: k.date, createdAt: { lt: k.createdAt } } },
+      {
+        entry: { entryDate: k.date, createdAt: k.createdAt },
+        id: { lt: k.id },
+      },
+    ],
+  };
+}
+
 /** Lines at or before the cursor in journalLineOrder (what earlier pages already showed). */
 export function journalLinesUpTo(key: CursorKey): Prisma.JournalLineWhereInput {
   return { NOT: journalLinesAfter(key) };

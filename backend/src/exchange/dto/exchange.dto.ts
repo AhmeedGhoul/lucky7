@@ -21,7 +21,11 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { PROGRAMME_GROUPS, type ProgrammeGroup } from '../list-filters';
-import { IsDateOnly, IsMoney } from '../../common/validators';
+import {
+  IsDateOnly,
+  IsMoney,
+  IsNonNegativeMoney,
+} from '../../common/validators';
 
 export const PAYMENT_STATUSES = [
   'TO_BE_SET',
@@ -89,6 +93,15 @@ export class ListParticipantsQueryDto extends PageQueryDto {
   @Matches(/^\d{4}-(0[1-9]|1[0-2])$/, { message: 'month must be YYYY-MM' })
   month?: string;
 
+  /** V41: a date range on the same stream date (approved / realized), inclusive, Tunis days. */
+  @IsOptional()
+  @IsDateOnly()
+  dateFrom?: string;
+
+  @IsOptional()
+  @IsDateOnly()
+  dateTo?: string;
+
   /** V11: GV, GT (GTa + GTe) or UNKNOWN (no category yet). */
   @IsOptional()
   @IsIn(PROGRAMME_GROUPS)
@@ -118,8 +131,8 @@ const trim = ({ value }: { value: unknown }) =>
 
 /** POST /exchange/participants/:id/payments (VP §8). */
 export class CreateExchangePaymentDto {
-  /** Decimal string, > 0, at most 3 decimals. */
-  @IsMoney()
+  /** Decimal string, 0 or more (V41: 0 = recorded, nothing paid, nothing posts), at most 3 decimals. */
+  @IsNonNegativeMoney()
   amount: string;
 
   /** Default: today in Tunisia (A12). */

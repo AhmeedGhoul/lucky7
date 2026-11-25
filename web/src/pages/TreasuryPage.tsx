@@ -198,7 +198,7 @@ function LocationStatement({ location }: { location: Location }) {
   const [period, setPeriod] = useState<'this_month' | 'this_week' | 'all'>('this_month');
   const q = useInfiniteQuery({
     queryKey: ['treasury', 'statement', location, period],
-    queryFn: ({ pageParam }) => api<Statement>(`/treasury/locations/${location}/movements`, { query: { period: period === 'all' ? undefined : period, cursor: pageParam, limit: 50 } }),
+    queryFn: ({ pageParam }) => api<Statement>(`/treasury/locations/${location}/movements`, { query: { period: period === 'all' ? undefined : period, cursor: pageParam, limit: 50, order: 'desc' } }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (p) => p.nextCursor ?? undefined,
   });

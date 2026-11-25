@@ -40,6 +40,8 @@ import {
   decodeCursor,
   journalLineKey,
   journalLineOrder,
+  journalLineOrderDesc,
+  journalLinesBefore,
   journalLinesAfter,
   journalLinesUpTo,
   toPage,
@@ -557,28 +559,58 @@ export class TreasuryService {
       return (s._sum.debit ?? ZERO).minus(s._sum.credit ?? ZERO);
     };
 
+    const desc = query.order === 'desc';
     const [opening, rangeChange, before, lines] = await Promise.all([
       this.ledger.balanceIn(this.prisma, account, {
         to: parseDateOnly(addDays(range.from, -1)),
       }),
       net(inRange),
-      cursor ? net({ AND: [inRange, journalLinesUpTo(cursor)] }) : ZERO,
+      // Ascending: what earlier pages showed (up to the cursor). Descending: everything from the
+      // cursor on (the newer lines earlier pages showed), taken off the closing balance.
+      cursor
+        ? net({
+            AND: [
+              inRange,
+              desc
+                ? { NOT: journalLinesBefore(cursor) }
+                : journalLinesUpTo(cursor),
+            ],
+          })
+        : ZERO,
       this.prisma.journalLine.findMany({
-        where: cursor ? { AND: [inRange, journalLinesAfter(cursor)] } : inRange,
+        where: cursor
+          ? {
+              AND: [
+                inRange,
+                desc ? journalLinesBefore(cursor) : journalLinesAfter(cursor),
+              ],
+            }
+          : inRange,
         include: { entry: true },
-        orderBy: journalLineOrder,
+        orderBy: desc ? journalLineOrderDesc : journalLineOrder,
         take: query.limit + 1,
       }),
     ]);
 
-    let balance = opening.plus(before);
+    // Newest first: start from the closing balance and walk back; each row shows the balance
+    // right after it.
+    let balance = desc
+      ? opening.plus(rangeChange).minus(before)
+      : opening.plus(before);
     const participants = await exchangeParticipantIds(
       this.prisma,
       lines.map((l) => l.entry),
     );
     const page = toPage(lines, query.limit, journalLineKey, (l) => {
       const change = l.debit.minus(l.credit);
-      balance = balance.plus(change);
+      let shown: Prisma.Decimal;
+      if (desc) {
+        shown = balance;
+        balance = balance.minus(change);
+      } else {
+        balance = balance.plus(change);
+        shown = balance;
+      }
       return {
         date: formatDateOnly(l.entry.entryDate),
         description: l.entry.description,
@@ -590,7 +622,7 @@ export class TreasuryService {
         debit: l.debit.toFixed(3),
         credit: l.credit.toFixed(3),
         change: change.toFixed(3),
-        balance: balance.toFixed(3),
+        balance: shown.toFixed(3),
       };
     });
     return {

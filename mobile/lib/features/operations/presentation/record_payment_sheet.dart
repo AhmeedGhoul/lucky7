@@ -146,6 +146,8 @@ class _RecordPaymentSheetState extends ConsumerState<RecordPaymentSheet> {
           MoneyInput(
             key: const Key('pay-amount'),
             controller: _amount,
+            // V41: 0 is allowed (they paid nothing: recorded, nothing posts).
+            allowZero: true,
             extraValidator: (v) => outstanding != null && v > outstanding
                 ? l10n.opsAmountTooHigh(Money.format(outstanding))
                 : null,

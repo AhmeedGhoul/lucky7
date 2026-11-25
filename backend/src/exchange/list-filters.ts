@@ -30,6 +30,19 @@ export function inMonth(p: ListedParticipant, month: string): boolean {
   return d !== null && todayIn(d).slice(0, 7) === month;
 }
 
+/** V41: True when the stream date falls between [from] and [to] (inclusive "YYYY-MM-DD", Tunis). */
+export function inDateRange(
+  p: ListedParticipant,
+  from?: string,
+  to?: string,
+): boolean {
+  if (!from && !to) return true;
+  const d = streamDateOf(p);
+  if (d === null) return false;
+  const day = todayIn(d);
+  return (!from || day >= from) && (!to || day <= to);
+}
+
 export function programmeGroupOf(
   category: ExchangeCategory | null,
 ): ProgrammeGroup {

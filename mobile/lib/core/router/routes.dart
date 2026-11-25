@@ -61,6 +61,9 @@ abstract final class Routes {
   /// V31: offline edits that clashed with a newer version (VP Finance: everyone's).
   static const conflicts = '/profile/conflicts';
 
+  /// V41: the team behind Lucky7.
+  static const credits = '/profile/credits';
+
   /// Export data to an Excel file, shared by email.
   static const export = '/profile/export';
 

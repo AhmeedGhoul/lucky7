@@ -94,22 +94,25 @@ export class ExchangePaymentsService {
           createdById: actor.user.id,
         },
       });
-      const lines = paymentLines(
-        payment,
-        collection.revenueAccountId,
-        await loadPostingAccounts(tx),
-      );
-      await this.ledger.postEntry(
-        {
-          entryDate: payment.date,
-          description: `Exchange payment: ${collection.participant.fullName} (${collection.participant.category ?? 'exchange'})`,
-          sourceType: JournalSourceType.EXCHANGE_PAYMENT,
-          sourceId: payment.id,
-          createdById: actor.user.id,
-          lines,
-        },
-        tx,
-      );
+      // V41: a payment of 0 is only a note on the participant: no money moved, nothing posts.
+      if (!amount.isZero()) {
+        const lines = paymentLines(
+          payment,
+          collection.revenueAccountId,
+          await loadPostingAccounts(tx),
+        );
+        await this.ledger.postEntry(
+          {
+            entryDate: payment.date,
+            description: `Exchange payment: ${collection.participant.fullName} (${collection.participant.category ?? 'exchange'})`,
+            sourceType: JournalSourceType.EXCHANGE_PAYMENT,
+            sourceId: payment.id,
+            createdById: actor.user.id,
+            lines,
+          },
+          tx,
+        );
+      }
       await this.audit.record(
         {
           actorUserId: actor.user.id,
@@ -143,7 +146,8 @@ export class ExchangePaymentsService {
       if (count === 0)
         throw new ConflictException('This payment was already reversed');
 
-      const entry = await tx.journalEntry.findFirstOrThrow({
+      // V41: a payment of 0 never posted, so there is no entry to reverse.
+      const entry = await tx.journalEntry.findFirst({
         where: {
           sourceType: JournalSourceType.EXCHANGE_PAYMENT,
           sourceId: paymentId,
@@ -151,17 +155,19 @@ export class ExchangePaymentsService {
         },
         include: { lines: true },
       });
-      // Reversing cash that was already handed over or spent would overdraw: same guard as transactions.
-      await this.guard.assertNoOverdraw(
-        tx,
-        entry.lines.map((l) => ({
-          accountId: l.accountId,
-          personId: l.personId,
-          debit: l.credit,
-          credit: l.debit,
-        })),
-      );
-      await this.ledger.reverseEntry(entry.id, reason, actor.user.id, tx);
+      if (entry) {
+        // Reversing cash that was already handed over or spent would overdraw: same guard as transactions.
+        await this.guard.assertNoOverdraw(
+          tx,
+          entry.lines.map((l) => ({
+            accountId: l.accountId,
+            personId: l.personId,
+            debit: l.credit,
+            credit: l.debit,
+          })),
+        );
+        await this.ledger.reverseEntry(entry.id, reason, actor.user.id, tx);
+      }
       await this.audit.record(
         {
           actorUserId: actor.user.id,

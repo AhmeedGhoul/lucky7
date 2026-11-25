@@ -484,6 +484,23 @@ Replaces the start-up wait of V28: the app never waits for the server to show da
   out for each screen: the app's login is a title-deed card between board edges; the website's login is a board
   with a red "GO" panel and property cards beside the deed card.
 
+### V41. Final touches: zero payments, People, filters, reminders, credits (decided 2026-11-25)
+- **Exchange payment of 0:** allowed (the participant paid nothing for now). It is recorded on the participant and
+  posts nothing (no money moved; no journal entry); reversing it posts nothing either. Negative amounts are refused.
+  Migration `20261125100000_exchange_zero_payment` relaxes the check to `amount >= 0`.
+- **People:** "Other" no longer lists exchange participants that only came from GIS. A person shows once used in
+  the books (transaction, treasury move) or a To-Do. LC members are unchanged. Participants stay in Operations.
+- **Statements newest first:** `GET /treasury/locations/:location/movements?order=desc` (the apps and the website);
+  each row still shows the balance right after it. Default stays oldest first for older apps.
+- **Same date filters:** Operations accepts `dateFrom`/`dateTo` (on the approval / realization date) like
+  Transactions. Website: one date filter (Today, This week, This month, Last month, a month, a custom range, All).
+  App: Operations keeps its month bar and gains a custom range, like Transactions.
+- **Phone reminders:** alerts and warnings still open pop up again about once a day (every 20 hours at most);
+  iPhones also check in their background refresh.
+- **Credits:** a credits page (app: Profile → Credits; website: Credits) for the Lucky7 department, Finance,
+  AIESEC in Bardo, term 2026/27.
+- **Website address:** `https://aiesec.luckyseven.tech` (Cloudflare).
+
 ## Assumed, to confirm
 
 We build on these now so work is not blocked. Each one is configurable: if AIESEC answers

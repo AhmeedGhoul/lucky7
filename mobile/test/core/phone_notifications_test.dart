@@ -13,11 +13,22 @@ AppNotification n(String id, String severity) => AppNotification(
 
 void main() {
   group('phone notifications (V24)', () {
+    final now = DateTime(2026, 11, 25, 9);
     test('only new alerts and warnings pop up; info stays in the bell', () {
       final items = [n('a', 'alert'), n('w', 'warning'), n('i', 'info')];
-      expect(toAnnounce(items, {}).map((x) => x.id), ['a', 'w']);
-      expect(toAnnounce(items, {'a'}).map((x) => x.id), ['w']);
-      expect(toAnnounce(items, {'a', 'w'}), isEmpty);
+      expect(toAnnounce(items, {}, now).map((x) => x.id), ['a', 'w']);
+      expect(toAnnounce(items, {'a': now}, now).map((x) => x.id), ['w']);
+      expect(toAnnounce(items, {'a': now, 'w': now}, now), isEmpty);
+    });
+
+    test('V41: still open after a while, it pops up again as a reminder', () {
+      final items = [n('todo', 'warning'), n('nc', 'alert')];
+      final shown = {
+        'todo': now.subtract(const Duration(hours: 21)),
+        'nc': now.subtract(const Duration(hours: 2)),
+      };
+      expect(toAnnounce(items, shown, now).map((x) => x.id), ['todo']);
+      expect(remindEvery, const Duration(hours: 20));
     });
 
     test('a stable phone id per notification', () {

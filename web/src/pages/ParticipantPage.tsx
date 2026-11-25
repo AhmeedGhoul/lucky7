@@ -11,7 +11,7 @@ import { useAuth } from '../lib/auth';
 import { fmtDay, todayIso } from '../lib/dates';
 import { METHOD_LABEL, type PaymentMethod, type PersonRef } from '../lib/domain';
 import { CATEGORY_LABEL, DURATION_LABEL, PAY_STATUS_LABEL, REVIEW_LABEL, STAGE_LABEL, type ParticipantDetail } from '../lib/exchange';
-import { D, fmt, parseAmount } from '../lib/money';
+import { D, fmt, parseAmount, parseAmountOrZero } from '../lib/money';
 
 export default function ParticipantPage() {
   const { id } = useParams();
@@ -224,7 +224,8 @@ function PaymentForm({ participant, onClose, onSaved }: { participant: Participa
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const amountApi = parseAmount(amount);
+  // V41: 0 is allowed (they paid nothing: recorded, nothing posts).
+  const amountApi = parseAmountOrZero(amount);
   const tooMuch = amountApi && participant.outstanding !== null && D(amountApi).gt(D(participant.outstanding));
   const save = async () => {
     if (!amountApi || tooMuch) return;
@@ -235,7 +236,7 @@ function PaymentForm({ participant, onClose, onSaved }: { participant: Participa
         method: 'POST',
         body: { amount: amountApi, date, method, ...(method === 'CASH' && member ? { collectedByMemberId: member.id } : {}), ...(description.trim() ? { description: description.trim() } : {}) },
       });
-      toast(res?.approval ? 'Sent to VP Finance for approval.' : 'Collect! Payment recorded.');
+      toast(res?.approval ? 'Sent to VP Finance for approval.' : D(amountApi).isZero() ? 'Recorded: nothing paid.' : 'Collect! Payment recorded.');
       onSaved();
       onClose();
     } catch (e) {

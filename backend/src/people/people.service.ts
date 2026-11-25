@@ -57,6 +57,16 @@ export class PeopleService {
       OR: contains
         ? [{ fullName: contains }, { email: contains }, { phone: contains }]
         : undefined,
+      // V41: exchange participants that only came from GIS stay in Operations, not in People.
+      // A person shows here once someone uses them (a transaction, a treasury move, a To-Do).
+      NOT: {
+        type: PersonType.OTHER,
+        gisPersonId: { not: null },
+        eventsAsCounterparty: { none: {} },
+        eventsAsMember: { none: {} },
+        movements: { none: {} },
+        todos: { none: {} },
+      },
     };
     const [total, rows] = await Promise.all([
       this.prisma.person.count({ where }),

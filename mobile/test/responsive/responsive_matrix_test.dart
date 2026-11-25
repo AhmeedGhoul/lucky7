@@ -29,6 +29,7 @@ import 'package:finbardo/features/auth/data/device_lock.dart';
 import 'package:finbardo/features/auth/domain/session.dart';
 import 'package:finbardo/features/auth/domain/user.dart';
 import 'package:finbardo/features/auth/presentation/login_screen.dart';
+import 'package:finbardo/features/profile/presentation/credits_screen.dart';
 import 'package:finbardo/features/auth/presentation/session_controller.dart';
 import 'package:finbardo/features/auth/presentation/splash_screen.dart';
 import 'package:finbardo/features/auth/presentation/unlock_screen.dart';
@@ -512,6 +513,8 @@ void main() {
     'person profile (open balances)': const PersonProfileScreen(id: 'p-hamza'),
     'person profile (all settled)': const PersonProfileScreen(id: 'p-dar'),
     'Profile': const ProfileScreen(),
+    // V41: the team behind Lucky7.
+    'Credits': const CreditsScreen(),
     'Export data': const ExportScreen(),
   };
 

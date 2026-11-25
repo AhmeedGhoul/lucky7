@@ -24,6 +24,13 @@ export function parseAmount(input: string): string | null {
   return d.toFixed(3);
 }
 
+/** Like parseAmount, but 0 is allowed (V41: an exchange payment of 0). */
+export function parseAmountOrZero(input: string): string | null {
+  const s = input.replace(/[\s\u202f]/g, '').replace(',', '.');
+  if (!/^\d+(\.\d{0,3})?$/.test(s)) return null;
+  return new Decimal(s).toFixed(3);
+}
+
 export function sum<T>(rows: T[], pick: (r: T) => string | null | undefined): Decimal {
   return rows.reduce((s, r) => s.plus(D(pick(r) ?? 0)), new Decimal(0));
 }

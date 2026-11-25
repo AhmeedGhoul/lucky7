@@ -1,12 +1,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, ChevronLeft, ChevronRight, Hourglass, RefreshCw, Search } from 'lucide-react';
+import { ArrowRight, Hourglass, RefreshCw, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { Chip, TableSkeleton, EmptyState, ErrorBox, Money, PageHeader, Pager, Segmented, StatusChip, Table, Tile, clsx, errorText, useToast } from '../components/ui';
+import DateFilter, { isFiltered, monthsIn, resolveRange, type DatePreset, type DateValue } from '../components/DateFilter';
 import { useUrlState } from '../hooks/useUrlState';
 import { useAuth } from '../lib/auth';
-import { addMonths, fmtDay, fmtMonth, fmtTime, monthIso } from '../lib/dates';
+import { fmtDay, fmtMonth, fmtTime, monthIso } from '../lib/dates';
 import { CATEGORY_LABEL, DURATION_LABEL, PAY_STATUS_LABEL, type Direction, type ParticipantItem } from '../lib/exchange';
 
 interface List {
@@ -29,13 +30,14 @@ export default function OperationsPage() {
   const nav = useNavigate();
   const { isVp } = useAuth();
   // Filters live in the address bar: a shared link or a refresh keeps them.
-  const [u, setU] = useUrlState({ direction: 'OGX', programme: 'GV', month: '', status: '', search: '', page: '1' });
+  const [u, setU] = useUrlState({ direction: 'OGX', programme: 'GV', preset: 'all', month: '', from: '', to: '', status: '', search: '', page: '1' });
   const direction = u.direction as Direction;
   const setDirection = (d: Direction) => setU({ direction: d, page: '1' });
   const programme = u.programme as 'GV' | 'GT';
   const setProgramme = (p: 'GV' | 'GT') => setU({ programme: p, page: '1' });
-  const month = u.month || null;
-  const setMonth = (m: string | null) => setU({ month: m ?? '', page: '1' });
+  // V41: the same date filter as Transactions (presets, a month, or any range).
+  const dates: DateValue = { preset: u.preset as DatePreset, month: u.month, from: u.from, to: u.to };
+  const range = resolveRange(dates);
   const status = u.status;
   const setStatus = (v: string) => setU({ status: v, page: '1' });
   const search = u.search;
@@ -48,18 +50,21 @@ export default function OperationsPage() {
   }, [q, u.search, setU]);
 
   const current = monthIso();
-  const past = month !== null && month < current;
-  // V13: a past month is loaded from GIS first, then listed.
+  // V13: past months are loaded from GIS first (once each), then listed.
+  const pastMonths = monthsIn(range.from, range.to).filter((m) => m < current);
   const monthLoad = useQuery({
-    queryKey: ['exchange', 'month-load', month],
-    queryFn: () => api('/exchange/sync', { method: 'POST', body: { month } }),
-    enabled: past,
+    queryKey: ['exchange', 'month-load', pastMonths.join(',')],
+    queryFn: async () => {
+      for (const m of pastMonths) await api('/exchange/sync', { method: 'POST', body: { month: m } });
+      return true;
+    },
+    enabled: pastMonths.length > 0,
     staleTime: 10 * 60_000,
     retry: false,
   });
   const query = useMemo(
-    () => ({ direction, programme, month: month ?? undefined, paymentStatus: status || undefined, search: search || undefined, page, pageSize: 30 }),
-    [direction, programme, month, status, search, page],
+    () => ({ direction, programme, dateFrom: range.from ?? undefined, dateTo: range.to ?? undefined, paymentStatus: status || undefined, search: search || undefined, page, pageSize: 30 }),
+    [direction, programme, range.from, range.to, status, search, page],
   );
   const list = useQuery({
     queryKey: ['exchange', 'participants', query, monthLoad.dataUpdatedAt],
@@ -114,17 +119,7 @@ export default function OperationsPage() {
             { value: 'GT', label: `${direction === 'OGX' ? 'o' : 'i'}GT${list.data ? ` · ${list.data.programmeCounts.GT}` : ''}` },
           ]}
         />
-        <div className="flex items-center gap-1 rounded-xl border-[1.5px] border-line/25 bg-card p-1">
-          <button className="rounded-lg p-1.5 hover:bg-sunken" onClick={() => setMonth(addMonths(month ?? current, -1))} aria-label="Previous month">
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <button className="min-w-[130px] px-2 text-sm font-bold" onClick={() => setMonth(null)}>
-            {month ? fmtMonth(month) : 'All months'}
-          </button>
-          <button className="rounded-lg p-1.5 hover:bg-sunken disabled:opacity-30" disabled={!month || month >= current} onClick={() => setMonth(addMonths(month!, 1))} aria-label="Next month">
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
+        <DateFilter value={dates} onChange={(v) => setU({ ...v, page: '1' })} />
         {last && (
           <span className="text-xs text-muted">
             Last GIS sync {fmtTime(last.finishedAt ?? last.startedAt)} · {last.status.toLowerCase()}
@@ -132,8 +127,8 @@ export default function OperationsPage() {
         )}
       </div>
 
-      {past && monthLoad.isFetching && <div className="mb-4"><Chip tone="sky">Loading {fmtMonth(month!)} from GIS…</Chip></div>}
-      {past && monthLoad.error ? <div className="mb-4"><ErrorBox error={monthLoad.error} /></div> : null}
+      {pastMonths.length > 0 && monthLoad.isFetching && <div className="mb-4"><Chip tone="sky">Loading {pastMonths.length === 1 ? fmtMonth(pastMonths[0]) : `${pastMonths.length} months`} from GIS…</Chip></div>}
+      {pastMonths.length > 0 && monthLoad.error ? <div className="mb-4"><ErrorBox error={monthLoad.error} /></div> : null}
 
       <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
         <Tile className="overflow-hidden">
@@ -156,7 +151,7 @@ export default function OperationsPage() {
           ) : list.error ? (
             <div className="p-4"><ErrorBox error={list.error} /></div>
           ) : list.data!.items.length === 0 ? (
-            <EmptyState title="No participants here" body={month ? 'Nobody in this month for these filters.' : 'GIS has not sent anyone for these filters yet.'} />
+            <EmptyState title="No participants here" body={isFiltered(dates) ? 'Nobody in these dates for these filters.' : 'GIS has not sent anyone for these filters yet.'} />
           ) : (
             <>
               <Table

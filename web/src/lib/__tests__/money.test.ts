@@ -22,3 +22,13 @@ describe('money (exact decimals, TND, 3 places)', () => {
     expect(D('798.180').times(11).toFixed(3)).toBe('8779.980');
   });
 });
+
+describe('parseAmountOrZero (V41)', () => {
+  it('accepts 0 for an exchange payment, still refuses bad input', async () => {
+    const { parseAmountOrZero } = await import('../money');
+    expect(parseAmountOrZero('0')).toBe('0.000');
+    expect(parseAmountOrZero('12,5')).toBe('12.500');
+    expect(parseAmountOrZero('-1')).toBeNull();
+    expect(parseAmountOrZero('')).toBeNull();
+  });
+});

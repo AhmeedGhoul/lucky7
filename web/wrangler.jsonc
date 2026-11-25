@@ -8,5 +8,7 @@
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"
-  }
+  },
+  // V40: the website address (DNS on Cloudflare; the record and certificate are created on deploy).
+  "routes": [{ "pattern": "aiesec.luckyseven.tech", "custom_domain": true }]
 }

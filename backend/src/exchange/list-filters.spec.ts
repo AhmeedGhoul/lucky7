@@ -1,5 +1,6 @@
 import {
   compareParticipants,
+  inDateRange,
   inMonth,
   ListedParticipant,
   programmeCounts,
@@ -86,5 +87,28 @@ describe('Operations list filters (V11)', () => {
       'E',
       'Unknown',
     ]);
+  });
+});
+
+describe('inDateRange (V41)', () => {
+  const ogx = (approved: string | null) =>
+    ({
+      direction: 'OGX',
+      dateApproved: approved ? new Date(approved) : null,
+      dateRealized: null,
+    }) as unknown as Parameters<typeof inDateRange>[0];
+  it('keeps the approval day between from and to (inclusive, Tunis time)', () => {
+    expect(
+      inDateRange(ogx('2026-11-10T09:00:00Z'), '2026-11-01', '2026-11-10'),
+    ).toBe(true);
+    // 23:30 UTC on the 10th is already the 11th in Tunis.
+    expect(
+      inDateRange(ogx('2026-11-10T23:30:00Z'), '2026-11-01', '2026-11-10'),
+    ).toBe(false);
+    expect(
+      inDateRange(ogx('2026-10-31T09:00:00Z'), '2026-11-01', undefined),
+    ).toBe(false);
+    expect(inDateRange(ogx(null), '2026-11-01', '2026-11-30')).toBe(false);
+    expect(inDateRange(ogx(null), undefined, undefined)).toBe(true);
   });
 });

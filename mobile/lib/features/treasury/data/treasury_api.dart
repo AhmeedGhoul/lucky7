@@ -58,6 +58,8 @@ class TreasuryApi {
   }) async {
     final j = await _get('/treasury/locations/${location.apiValue}/movements', {
       if (allTime) 'dateFrom': '2000-01-01' else 'period': 'this_month',
+      // V41: newest first, like a bank app.
+      'order': 'desc',
       'limit': 50,
       'cursor': ?cursor,
     });

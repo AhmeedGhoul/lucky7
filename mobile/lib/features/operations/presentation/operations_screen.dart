@@ -32,6 +32,8 @@ import '../../auth/presentation/session_controller.dart';
 import '../../transactions/presentation/transactions_screen.dart'
     show SlotAmountText;
 import '../data/operations_api.dart';
+import '../../transactions/domain/dates.dart';
+import '../../transactions/presentation/tx_labels.dart' show formatRange;
 import '../domain/operations_filters.dart';
 import '../domain/participant.dart';
 import 'operations_filters_sheet.dart';
@@ -78,17 +80,26 @@ class _OperationsScreenState extends ConsumerState<OperationsScreen> {
     );
     // V13: a past month is loaded from GIS first, then the list is reloaded.
     final today = ref.watch(clockProvider)();
-    final month = f.month;
-    final loadsMonth = month != null && month.isBefore(monthOf(today));
+    // V41: a custom range loads each of its past months.
+    final pastMonths = [
+      for (final m in f.months)
+        if (m.isBefore(monthOf(today))) m,
+    ];
     AsyncValue<void>? monthLoad;
-    if (loadsMonth) {
-      monthLoad = ref.watch(gisMonthProvider(month));
-      ref.listen(gisMonthProvider(month), (prev, next) {
+    DateTime? month;
+    for (final m in pastMonths) {
+      final load = ref.watch(gisMonthProvider(m));
+      ref.listen(gisMonthProvider(m), (prev, next) {
         if (next is AsyncData && prev is! AsyncData) {
           ref.invalidate(participantListProvider);
           ref.invalidate(participantsSummaryProvider);
         }
       });
+      // Show the first month still loading (or failed), else the last one.
+      if (monthLoad == null || monthLoad is AsyncData) {
+        monthLoad = load;
+        month = m;
+      }
     }
     final summary = ref.watch(participantsSummaryProvider).value;
     final counts = summary?.counts;
@@ -207,6 +218,8 @@ class _OperationsScreenState extends ConsumerState<OperationsScreen> {
             // V11: the small month filter; the team works month by month.
             OperationsMonthBar(
               month: f.month,
+              range: f.range,
+              onRange: (r) => _set(f.withRange(r)),
               today: today,
               onChanged: (m) => _set(f.withMonth(m)),
             ),
@@ -321,19 +334,29 @@ class OperationsMonthBar extends StatelessWidget {
     required this.month,
     required this.today,
     required this.onChanged,
+    this.range,
+    this.onRange,
   });
 
-  /// First day of the month shown; null = all months.
+  /// First day of the month shown; null = all months (or a custom [range]).
   final DateTime? month;
   final DateTime today;
   final ValueChanged<DateTime?> onChanged;
 
+  /// V41: a custom range of days, as in Transactions.
+  final DayRange? range;
+  final ValueChanged<DayRange>? onRange;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final m = month;
+    final r = range;
+    // With a custom range, the arrows step from the month it ends in.
+    final m = month ?? (r == null ? null : monthOf(r.to));
     final current = monthOf(today);
-    final label = m == null
+    final label = r != null
+        ? formatRange(r.from, r.to)
+        : m == null
         ? l10n.opsAllMonths
         : DateFormat('MMMM yyyy').format(m);
     return Padding(
@@ -357,7 +380,8 @@ class OperationsMonthBar extends StatelessWidget {
                   avatar: const Icon(Icons.calendar_month, size: Sizes.iconSm),
                   label: OneLineLabel(label),
                   // Tap: back to this month, or (on this month) all months.
-                  onPressed: () => onChanged(m == current ? null : current),
+                  onPressed: () =>
+                      onChanged(m == current && r == null ? null : current),
                 ),
               ),
             ),
@@ -370,6 +394,31 @@ class OperationsMonthBar extends StatelessWidget {
                 ? null
                 : () => onChanged(DateTime(m.year, m.month + 1)),
           ),
+          if (onRange != null)
+            IconButton(
+              key: const Key('ops-range'),
+              tooltip: l10n.filterCustom,
+              isSelected: r != null,
+              icon: const Icon(Icons.date_range_outlined),
+              selectedIcon: const Icon(Icons.date_range),
+              onPressed: () async {
+                final base = m ?? current;
+                final picked = await showDateRangePicker(
+                  context: context,
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime(today.year + 1, 12, 31),
+                  initialDateRange: r == null
+                      ? DateTimeRange(
+                          start: base,
+                          end: DateTime(base.year, base.month + 1, 0),
+                        )
+                      : DateTimeRange(start: r.from, end: r.to),
+                );
+                if (picked != null) {
+                  onRange!(DayRange(dayOf(picked.start), dayOf(picked.end)));
+                }
+              },
+            ),
         ],
       ),
     );

@@ -24,15 +24,21 @@ import '../router/routes.dart';
 /// background (Android WorkManager), and pops up the alerts and warnings it has not shown
 /// yet. Tapping one opens the right screen.
 
-/// Pure: the alerts and warnings worth a pop-up that were not announced yet.
-/// Info items stay in the bell only (no noise on the lock screen).
+/// V41: how long before something still open pops up again, like a reminder.
+const remindEvery = Duration(hours: 20);
+
+/// Pure: the alerts and warnings worth a pop-up: new ones, and (V41) ones still open whose last
+/// pop-up is older than [remindEvery], so a forgotten To-Do or payment comes back once a day.
+/// [lastShown]: notification id → when it last popped up. Info items stay in the bell only.
 List<AppNotification> toAnnounce(
   List<AppNotification> items,
-  Set<String> alreadyShown,
+  Map<String, DateTime> lastShown,
+  DateTime now,
 ) => [
   for (final n in items)
     if ((n.severity == 'alert' || n.severity == 'warning') &&
-        !alreadyShown.contains(n.id))
+        (lastShown[n.id] == null ||
+            now.difference(lastShown[n.id]!) >= remindEvery))
       n,
 ];
 
@@ -149,7 +155,7 @@ abstract final class PhoneNotifications {
     if (!ready) return;
     if (Platform.isAndroid) await Workmanager().cancelByUniqueName(taskName);
     await _plugin.cancelAll();
-    await _saveShown({});
+    await _saveShown(const {});
   }
 
   /// V31: found while the app was closed: a change made on this phone was refused or clashed with
@@ -178,12 +184,14 @@ abstract final class PhoneNotifications {
     );
   }
 
-  /// Pops up what is new; remembers what is still current, so a fixed problem that comes
-  /// back later is announced again.
+  /// Pops up what is new, and (V41) what is still open after [remindEvery]. Remembers only what is
+  /// still current, so a fixed problem that comes back later is announced again.
   static Future<void> announce(List<AppNotification> items) async {
     if (!ready) return;
+    final now = DateTime.now();
     final shown = await _loadShown();
-    for (final n in toAnnounce(items, shown)) {
+    final due = toAnnounce(items, shown, now);
+    for (final n in due) {
       await _plugin.show(
         id: phoneIdOf(n.id),
         title: n.title,
@@ -203,28 +211,41 @@ abstract final class PhoneNotifications {
         ),
       );
     }
-    await _saveShown({for (final n in items) n.id});
+    final dueIds = {for (final n in due) n.id};
+    await _saveShown({
+      for (final n in items)
+        if (dueIds.contains(n.id) || shown[n.id] != null)
+          n.id: dueIds.contains(n.id) ? now : shown[n.id]!,
+    });
   }
 
   static Future<File> _file() async => File(
     '${(await getApplicationSupportDirectory()).path}/shown_notifications.json',
   );
 
-  static Future<Set<String>> _loadShown() async {
+  /// id → last pop-up. The older file (a plain list of ids) counts as "shown just now".
+  static Future<Map<String, DateTime>> _loadShown() async {
     try {
       final f = await _file();
       if (!f.existsSync()) return {};
+      final j = jsonDecode(await f.readAsString());
+      if (j is List) return {for (final v in j) v as String: DateTime.now()};
       return {
-        for (final v in jsonDecode(await f.readAsString()) as List) v as String,
+        for (final e in (j as Map<String, dynamic>).entries)
+          e.key: DateTime.fromMillisecondsSinceEpoch(e.value as int),
       };
     } catch (_) {
       return {};
     }
   }
 
-  static Future<void> _saveShown(Set<String> ids) async {
+  static Future<void> _saveShown(Map<String, DateTime> shown) async {
     try {
-      await (await _file()).writeAsString(jsonEncode(ids.toList()));
+      await (await _file()).writeAsString(
+        jsonEncode({
+          for (final e in shown.entries) e.key: e.value.millisecondsSinceEpoch,
+        }),
+      );
     } catch (_) {}
   }
 }
@@ -254,8 +275,9 @@ void lucky7BackgroundDispatcher() {
     } catch (e) {
       debugPrint('[outbox] background send failed: $e');
     }
-    if (task == BackgroundTasks.sendOutbox ||
-        task == BackgroundTasks.outboxRefresh) {
+    // Sending only. iOS background refresh (outboxRefresh) also checks the notifications (V41):
+    // it is the only time an iPhone runs Lucky7 while it is closed.
+    if (task == BackgroundTasks.sendOutbox) {
       return sent; // false: Android tries again when it can
     }
     try {
@@ -272,6 +294,7 @@ void lucky7BackgroundDispatcher() {
     } catch (e) {
       debugPrint('[notifications] background check failed: $e');
     }
+    if (task == BackgroundTasks.outboxRefresh) return sent;
     return true; // never retried in a loop: the next period tries again
   });
 }

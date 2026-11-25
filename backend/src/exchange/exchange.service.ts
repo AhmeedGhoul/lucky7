@@ -11,6 +11,7 @@ import {
 import {
   compareParticipants,
   inMonth,
+  inDateRange,
   programmeCounts,
   programmeGroupOf,
 } from './list-filters';
@@ -238,6 +239,7 @@ export class ExchangeService {
       .map(toListItem)
       .filter((r) => !q.paymentStatus || r.status === q.paymentStatus)
       .filter((r) => !q.month || inMonth(r, q.month))
+      .filter((r) => inDateRange(r, q.dateFrom, q.dateTo))
       .sort(compareParticipants);
     const counts = {
       OGX: rows.filter((r) => r.direction === 'OGX').length,

@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, ExternalLink, Paperclip, Plus, Search, X } from 'lu
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
+import DateFilter, { isFiltered, resolveRange, type DatePreset, type DateValue } from '../components/DateFilter';
 import TransactionForm from '../components/TransactionForm';
 import { EmptyState, ErrorBox, Kbd, Modal, Money, PageHeader, Pager, Segmented, StatusChip, TableSkeleton, Tile, clsx } from '../components/ui';
 import { useUrlState } from '../hooks/useUrlState';
@@ -26,7 +27,7 @@ const inflow = (t: Transaction) => t.type === 'INCOME' !== t.isRefund;
  */
 export default function TransactionsPage() {
   const { canEdit } = useAuth();
-  const [f, setF] = useUrlState({ q: '', type: 'ALL', status: 'ALL', period: 'all', from: '', to: '', sort: 'date', order: 'desc', page: '1', open: '', new: '' });
+  const [f, setF] = useUrlState({ q: '', type: 'ALL', status: 'ALL', preset: 'all', month: '', from: '', to: '', sort: 'date', order: 'desc', page: '1', open: '', new: '' });
   const [q, setQ] = useState(f.q);
   useEffect(() => {
     const t = setTimeout(() => q.trim() !== f.q && setF({ q: q.trim(), page: '1' }), 300);
@@ -34,12 +35,13 @@ export default function TransactionsPage() {
   }, [q, f.q, setF]);
   const page = Number(f.page) || 1;
 
+  const dates: DateValue = { preset: f.preset as DatePreset, month: f.month, from: f.from, to: f.to };
+  const range = resolveRange(dates);
   const query = useMemo(
     () => ({
       q: f.q,
-      period: f.period !== 'all' && f.period !== 'custom' ? f.period : undefined,
-      dateFrom: f.period === 'custom' ? f.from : undefined,
-      dateTo: f.period === 'custom' ? f.to : undefined,
+      dateFrom: range.from ?? undefined,
+      dateTo: range.to ?? undefined,
       type: f.type === 'ALL' ? undefined : f.type,
       status: f.status === 'ALL' ? undefined : f.status,
       sort: f.sort,
@@ -47,14 +49,14 @@ export default function TransactionsPage() {
       page,
       pageSize: PAGE_SIZE,
     }),
-    [f.q, f.period, f.from, f.to, f.type, f.status, f.sort, f.order, page],
+    [f.q, range.from, range.to, f.type, f.status, f.sort, f.order, page],
   );
   const list = useQuery({
     queryKey: ['transactions', query],
     queryFn: () => api<TxList>('/transactions', { query }),
     placeholderData: keepPreviousData,
   });
-  const filtered = f.q || f.type !== 'ALL' || f.status !== 'ALL' || f.period !== 'all';
+  const filtered = f.q || f.type !== 'ALL' || f.status !== 'ALL' || isFiltered(dates);
   const sortBy = (col: 'date' | 'amount') => setF({ sort: col, order: f.sort === col && f.order === 'desc' ? 'asc' : 'desc', page: '1' });
   const SortIcon = ({ col }: { col: string }) => (f.sort === col ? f.order === 'desc' ? <ArrowDown className="h-3.5 w-3.5" /> : <ArrowUp className="h-3.5 w-3.5" /> : null);
 
@@ -98,22 +100,9 @@ export default function TransactionsPage() {
             <option value="DONE">Done</option>
             <option value="VOIDED">Reversed</option>
           </select>
-          <select className="input w-auto py-2" value={f.period} onChange={(e) => setF({ period: e.target.value, page: '1' })} aria-label="Dates">
-            <option value="all">All dates</option>
-            <option value="today">Today</option>
-            <option value="this_week">This week</option>
-            <option value="this_month">This month</option>
-            <option value="custom">Custom range…</option>
-          </select>
-          {f.period === 'custom' && (
-            <div className="flex items-center gap-2">
-              <input type="date" className="input w-auto py-2" value={f.from} onChange={(e) => setF({ from: e.target.value, page: '1' })} aria-label="From" />
-              <span className="text-muted">to</span>
-              <input type="date" className="input w-auto py-2" value={f.to} onChange={(e) => setF({ to: e.target.value, page: '1' })} aria-label="To" />
-            </div>
-          )}
+          <DateFilter value={dates} onChange={(v) => setF({ ...v, page: '1' })} />
           {filtered && (
-            <button className="btn-ghost px-2 py-1.5 text-xs" onClick={() => (setQ(''), setF({ q: '', type: 'ALL', status: 'ALL', period: 'all', from: '', to: '', page: '1' }))}>
+            <button className="btn-ghost px-2 py-1.5 text-xs" onClick={() => (setQ(''), setF({ q: '', type: 'ALL', status: 'ALL', preset: 'all', month: '', from: '', to: '', page: '1' }))}>
               Clear filters
             </button>
           )}

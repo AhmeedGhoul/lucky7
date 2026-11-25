@@ -23,6 +23,7 @@ import '../../features/national_committee/presentation/nc_screen.dart';
 import '../../features/notifications/notifications.dart';
 import '../../features/statistics/statistics_screen.dart';
 import '../../features/todos/presentation/todos_screen.dart';
+import '../../features/profile/presentation/credits_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/profile/presentation/users_screen.dart';
 import '../../features/people/presentation/people_screen.dart';
@@ -110,6 +111,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'conflicts',
             parentNavigatorKey: _rootKey,
             pageBuilder: (_, s) => fadeThroughPage(s, const ConflictsScreen()),
+          ),
+          GoRoute(
+            path: 'credits',
+            parentNavigatorKey: _rootKey,
+            pageBuilder: (_, s) => fadeThroughPage(s, const CreditsScreen()),
           ),
         ],
       ),

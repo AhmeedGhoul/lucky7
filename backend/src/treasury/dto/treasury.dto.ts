@@ -182,6 +182,11 @@ export class HistoryQueryDto extends CursorQueryDto {
   @IsOptional()
   @IsDateOnly()
   dateTo?: string;
+
+  /** V41: 'desc' lists newest first (the apps); default 'asc' keeps older apps working. */
+  @IsOptional()
+  @IsIn(['asc', 'desc'])
+  order?: 'asc' | 'desc';
 }
 
 export class CreateReconciliationDto {

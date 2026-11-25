@@ -20,7 +20,7 @@ import '../../operations/presentation/operations_providers.dart';
 import '../../operations/presentation/operations_widgets.dart';
 
 /// Keep equal to `version:` in pubspec.yaml (without the build number).
-const appVersion = '1.4.0';
+const appVersion = '1.5.0';
 
 String roleLabel(AppLocalizations l10n, Role role) => switch (role) {
   Role.vpFinance => l10n.roleVpFinance,
@@ -125,6 +125,14 @@ class ProfileScreen extends ConsumerWidget {
             const _OutboxTile(),
             if (ref.watch(canEditProvider)) const _ConflictsTile(),
             const _QuickUnlockTile(),
+            AppListTile(
+              key: const Key('profile-credits'),
+              title: 'Credits',
+              subtitle: 'The Lucky7 team, term 2026/27',
+              leading: const Icon(Icons.auto_awesome_outlined),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(Routes.credits),
+            ),
             const SizedBox(height: Space.lg),
             AppButton.secondary(
               label: l10n.signOut,
