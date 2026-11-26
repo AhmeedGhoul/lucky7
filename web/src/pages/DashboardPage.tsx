@@ -3,6 +3,7 @@ import { AlertCircle, ArrowDownLeft, ArrowRight, ArrowUpRight, CalendarClock, Gl
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import MiniBars from '../components/MiniBars';
+import TermOpeningCard, { useTerm } from '../components/TermOpeningCard';
 import { Chip, ErrorBox, PageSkeleton, Money, PageHeader, SectionTitle, Tile, clsx } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { fmtDay } from '../lib/dates';
@@ -47,6 +48,7 @@ const LOC_STYLE: Record<Location, string> = {
 
 export default function DashboardPage() {
   const { user, canEdit } = useAuth();
+  const term = useTerm().data;
   const q = useQuery({ queryKey: ['dashboard'], queryFn: () => api<Dashboard>('/dashboard'), refetchInterval: 60_000 });
   if (q.isLoading) return <PageSkeleton />;
   if (q.error) return <ErrorBox error={q.error} onRetry={() => q.refetch()} />;
@@ -58,7 +60,7 @@ export default function DashboardPage() {
   return (
     <>
       <PageHeader
-        eyebrow={d.thisMonth.range.label}
+        eyebrow={term ? `Term ${term.label} · ${d.thisMonth.range.label}` : d.thisMonth.range.label}
         title={`${hello}, ${user?.fullName.split(' ')[0]}`}
         subtitle="Where the LC money stands right now, from the same books as the app."
         actions={
@@ -74,6 +76,9 @@ export default function DashboardPage() {
           )
         }
       />
+
+      {/* V42: a new term: the VP chooses how each account starts. */}
+      <TermOpeningCard />
 
       {/* Treasury hero */}
       <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">

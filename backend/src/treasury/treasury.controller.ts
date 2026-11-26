@@ -22,6 +22,7 @@ import {
   AdvanceReturnDto,
   DepositDto,
   HandoverDto,
+  TermOpeningDto,
   HistoryQueryDto,
   OpeningBalanceDto,
   ReasonDto,
@@ -106,6 +107,23 @@ export class TreasuryController {
     @Ip() ip: string,
   ) {
     return this.gate.run('advanceReturn', dto, { user, ip });
+  }
+
+  /** V42: the current term and the VP's starting choice per location. Every role reads it. */
+  @Get('term')
+  term() {
+    return this.treasury.termStatus();
+  }
+
+  /** V42: VP Finance starts the term with the balance as it is (KEEP) or a new value (SET). */
+  @Post('term-openings')
+  @Roles(Role.VP_FINANCE)
+  termOpening(
+    @Body() dto: TermOpeningDto,
+    @CurrentUser() user: AuthUser,
+    @Ip() ip: string,
+  ) {
+    return this.treasury.setTermOpening(dto, { user, ip });
   }
 
   @Post('opening-balances')

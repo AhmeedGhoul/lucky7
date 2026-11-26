@@ -21,6 +21,7 @@ export const LABEL: Record<string, string> = {
   DEPOSIT: 'Deposit',
   WITHDRAWAL: 'Withdrawal',
   OPENING_BALANCE: 'Opening balance',
+  TERM_OPENING: 'New term starting value',
   CASH_SHORTAGE: 'Cash shortage',
   LOAN: 'Loan',
   CORRECTION: 'Correction',

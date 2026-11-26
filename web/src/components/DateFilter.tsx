@@ -6,7 +6,7 @@ import { clsx } from './ui';
  * V41: one date filter for every list (Transactions, Operations…): quick presets, a month you can
  * step through, or any custom range. It always resolves to an inclusive from/to pair of days.
  */
-export type DatePreset = 'all' | 'today' | 'week' | 'month' | 'last_month' | 'pick_month' | 'custom';
+export type DatePreset = 'all' | 'today' | 'week' | 'month' | 'last_month' | 'term' | 'last_term' | 'pick_month' | 'custom';
 
 export interface DateValue {
   preset: DatePreset;
@@ -23,6 +23,14 @@ const monthEnd = (m: string) => {
   const [y, mo] = m.split('-').map(Number);
   return iso(new Date(y, mo, 0));
 };
+
+/** V42: the AIESEC term containing a day runs 1 February → 31 January; returns its start year. */
+export function termStartYear(day: string): number {
+  const y = Number(day.slice(0, 4));
+  return Number(day.slice(5, 7)) >= 2 ? y : y - 1;
+}
+export const termLabel = (y: number) => `${y}.${String(y + 1).slice(2)}`;
+export const termRange = (y: number) => ({ from: `${y}-02-01`, to: `${y + 1}-01-31` });
 
 /** The inclusive range a filter means, or nulls for "all dates". */
 export function resolveRange(v: DateValue): { from: string | null; to: string | null } {
@@ -41,6 +49,10 @@ export function resolveRange(v: DateValue): { from: string | null; to: string | 
       const m = addMonths(monthIso(), -1);
       return { from: `${m}-01`, to: monthEnd(m) };
     }
+    case 'term':
+      return termRange(termStartYear(today));
+    case 'last_term':
+      return termRange(termStartYear(today) - 1);
     case 'pick_month':
       return v.month ? { from: `${v.month}-01`, to: monthEnd(v.month) } : { from: null, to: null };
     case 'custom':
@@ -68,6 +80,8 @@ const LABEL: Record<DatePreset, string> = {
   week: 'This week',
   month: 'This month',
   last_month: 'Last month',
+  term: `This term (${termLabel(termStartYear(todayIso()))})`,
+  last_term: `Last term (${termLabel(termStartYear(todayIso()) - 1)})`,
   pick_month: 'A month…',
   custom: 'Custom range…',
 };

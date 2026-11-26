@@ -30,6 +30,7 @@ import {
   periodRange,
   todayIn,
 } from '../common/dates';
+import { termLabel, termRange, termStartYear } from '../budget/term';
 import { LedgerService } from '../ledger/ledger.service';
 import { toPositions } from './member-positions';
 import { movementActivity } from './activity';
@@ -61,6 +62,7 @@ import {
   ReimbursementDto,
   TransferDto,
   WithdrawalDto,
+  TermOpeningDto,
 } from './dto/treasury.dto';
 import { LOCATION_LABELS, LOCATIONS, type TreasuryLocation } from './locations';
 import { buildMovementLines, type MovementAccounts } from './movement-posting';
@@ -365,7 +367,8 @@ export class TreasuryService {
     if (existing.reversedAt)
       throw new ConflictException('This movement has already been reversed');
     if (
-      existing.type === M.OPENING_BALANCE &&
+      (existing.type === M.OPENING_BALANCE ||
+        existing.type === M.TERM_OPENING) &&
       actor.user.role !== Role.VP_FINANCE
     ) {
       throw new ForbiddenException(
@@ -397,6 +400,9 @@ export class TreasuryService {
       }));
       await this.guard.assertNoOverdraw(tx, reversalLines);
       await this.ledger.reverseEntry(entry.id, reason, actor.user.id, tx);
+      // V42: undoing a new term's starting value lets the VP decide again.
+      if (existing.type === M.TERM_OPENING)
+        await tx.termOpening.deleteMany({ where: { movementId: id } });
 
       const row = await tx.paymentMovement.findUniqueOrThrow({
         where: { id },
@@ -414,6 +420,141 @@ export class TreasuryService {
       );
       return view;
     });
+  }
+
+  /**
+   * V42: when a term starts (1 February), VP Finance decides for each location: KEEP the balance
+   * the books carry over, or SET a new starting value. Only the difference posts, dated the first
+   * day of the term, against opening balance equity (never P&L). One decision per location per
+   * term; reversing the movement (Treasury activity) undoes a SET.
+   */
+  async setTermOpening(dto: TermOpeningDto, actor: Actor) {
+    const startYear = termStartYear(todayIn(this.clock.now()));
+    const term = termRange(startYear);
+    if (dto.mode === 'SET' && dto.amount === undefined)
+      throw new BadRequestException('Give the starting value for the new term');
+    if (await this.isFirstTerm(term.from))
+      throw new ConflictException(
+        'This is the first term in Lucky7: its opening balances already set where each account starts',
+      );
+    const existing = await this.prisma.termOpening.findUnique({
+      where: {
+        termStartYear_location: {
+          termStartYear: startYear,
+          location: dto.location,
+        },
+      },
+    });
+    if (existing)
+      throw new ConflictException(
+        `${LOCATION_LABELS[dto.location]} is already decided for term ${termLabel(startYear)}`,
+      );
+    const account = await this.prisma.chartOfAccount.findUniqueOrThrow({
+      where: { systemKey: dto.location },
+    });
+    const book = await this.ledger.balanceIn(this.prisma, account, {
+      to: parseDateOnly(addDays(term.from, -1)),
+    });
+    const start = dto.mode === 'SET' ? money(dto.amount!) : book;
+    const diff = start.minus(book);
+    let movementId: string | null = null;
+    if (!diff.isZero()) {
+      const view = await this.record(actor, () =>
+        Promise.resolve({
+          movement: {
+            type: M.TERM_OPENING,
+            amount: diff.abs(),
+            date: term.from,
+            ...(diff.isPositive()
+              ? { to: dto.location }
+              : { from: dto.location }),
+            description: `Term ${termLabel(startYear)} starts at ${start.toFixed(3)} TND (books: ${book.toFixed(3)})`,
+          },
+        }),
+      );
+      movementId = view.id;
+    }
+    const row = await this.prisma.termOpening.create({
+      data: {
+        termStartYear: startYear,
+        location: dto.location,
+        mode: dto.mode,
+        bookAmount: book,
+        startAmount: start,
+        movementId,
+        decidedById: actor.user.id,
+      },
+    });
+    await this.audit.record({
+      ...this.auditBase(actor, row.id),
+      entityType: 'TermOpening',
+      action: 'treasury.term_opening',
+      after: {
+        term: termLabel(startYear),
+        location: dto.location,
+        mode: dto.mode,
+        book: book.toFixed(3),
+        start: start.toFixed(3),
+      },
+    });
+    return this.termStatus();
+  }
+
+  /** True when nothing was in the books before [from] (the term Lucky7 started in). */
+  private async isFirstTerm(from: string): Promise<boolean> {
+    const before = await this.prisma.journalEntry.count({
+      where: { entryDate: { lt: parseDateOnly(from) } },
+    });
+    return before === 0;
+  }
+
+  /** V42: the current term and, per location, what the VP chose (or still has to choose). */
+  async termStatus() {
+    const startYear = termStartYear(todayIn(this.clock.now()));
+    const term = termRange(startYear);
+    const rows = await this.prisma.termOpening.findMany({
+      where: { termStartYear: startYear },
+      include: { decidedBy: { select: { id: true, fullName: true } } },
+    });
+    const accounts = await this.prisma.chartOfAccount.findMany({
+      where: { systemKey: { in: [...LOCATIONS] } },
+    });
+    const openings = Object.fromEntries(
+      await Promise.all(
+        LOCATIONS.map(async (l) => {
+          const r = rows.find((x) => x.location === l);
+          const account = accounts.find((a) => a.systemKey === l)!;
+          const book = await this.ledger.balanceIn(this.prisma, account, {
+            to: parseDateOnly(addDays(term.from, -1)),
+          });
+          return [
+            l,
+            {
+              decided: !!r,
+              mode: r?.mode ?? null,
+              bookAmount: (r?.bookAmount ?? book).toFixed(3),
+              startAmount: r ? r.startAmount.toFixed(3) : null,
+              decidedBy: r?.decidedBy ?? null,
+              decidedAt: r?.decidedAt ?? null,
+            },
+          ] as const;
+        }),
+      ),
+    );
+    return {
+      startYear,
+      label: termLabel(startYear),
+      from: term.from,
+      to: term.to,
+      // The term Lucky7 started in: its opening balances already did this job.
+      firstTerm: await this.isFirstTerm(term.from),
+      previous: {
+        startYear: startYear - 1,
+        label: termLabel(startYear - 1),
+        ...termRange(startYear - 1),
+      },
+      openings,
+    };
   }
 
   // ───────────────────────── Queries ─────────────────────────
@@ -975,6 +1116,7 @@ function describe(m: NewMovement): string {
     ADVANCE_TO_MEMBER: `Advance to member from ${where(m.from)}`,
     ADVANCE_RETURN: `Advance returned to ${where(m.to)}`,
     OPENING_BALANCE: `Opening balance ${where(m.to)}`,
+    TERM_OPENING: `New term starting value ${where(m.to ?? m.from)}`,
   };
   return m.description ? `${label[m.type]}: ${m.description}` : label[m.type];
 }

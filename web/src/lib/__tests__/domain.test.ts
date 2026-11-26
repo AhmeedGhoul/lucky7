@@ -36,3 +36,13 @@ describe('labels and accounts', () => {
     expect(postable(tree).map((a) => [a.id, a.group])).toEqual([['a', 'Overhead Costs']]);
   });
 });
+
+describe('terms (V42)', () => {
+  it('a term runs 1 February to 31 January', async () => {
+    const { termStartYear, termRange, termLabel } = await import('../../components/DateFilter');
+    expect(termStartYear('2027-01-31')).toBe(2026);
+    expect(termStartYear('2027-02-01')).toBe(2027);
+    expect(termRange(2026)).toEqual({ from: '2026-02-01', to: '2027-01-31' });
+    expect(termLabel(2026)).toBe('2026.27');
+  });
+});

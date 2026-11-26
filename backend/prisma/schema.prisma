@@ -76,6 +76,7 @@ enum MovementType {
   DEPOSIT // money entering the LC that is NOT revenue (see nature)
   WITHDRAWAL // money leaving the LC that is NOT an expense (see nature)
   OPENING_BALANCE // starting balance of a cash location (VP only, once)
+  TERM_OPENING // V42: new term, new starting value: the difference to the books (VP only)
 }
 
 /// Why non-revenue money entered or left the LC (spec §6.2). Only for DEPOSIT / WITHDRAWAL.
@@ -145,6 +146,7 @@ model User {
   syncConflicts               SyncConflict[]       @relation("SyncConflictOwner")
   syncConflictsCausedBy       SyncConflict[]       @relation("SyncConflictChangedBy")
   syncConflictsResolved       SyncConflict[]       @relation("SyncConflictResolver")
+  termOpenings                TermOpening[]        @relation("TermOpeningDecidedBy")
 
   @@map("users")
 }
@@ -294,6 +296,30 @@ model PaymentMovement {
   @@index([date])
   @@index([personId, type])
   @@map("payment_movements")
+}
+
+/// V42: what VP Finance chose for a location when a term starts (1 February): keep the balance
+/// as it is, or start the term from a new value (the difference posts as a TERM_OPENING movement
+/// against opening balance equity: never P&L). One per location per term.
+model TermOpening {
+  id            String   @id @default(uuid()) @db.Uuid
+  /// The year the term starts (2027 for 2027.28).
+  termStartYear Int
+  /// BANK_1, BANK_2 or PETTY_CASH.
+  location      String
+  /// KEEP or SET.
+  mode          String
+  /// What the books showed the day before the term started.
+  bookAmount    Decimal  @db.Decimal(14, 3)
+  /// The starting value chosen (= bookAmount when kept).
+  startAmount   Decimal  @db.Decimal(14, 3)
+  movementId    String?  @unique @db.Uuid
+  decidedById   String   @db.Uuid
+  decidedBy     User     @relation("TermOpeningDecidedBy", fields: [decidedById], references: [id], onDelete: Restrict)
+  decidedAt     DateTime @default(now())
+
+  @@unique([termStartYear, location])
+  @@map("term_openings")
 }
 
 /// Bank statement / petty cash count (spec §6.3).

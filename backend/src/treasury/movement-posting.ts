@@ -46,6 +46,8 @@ export interface PostableMovement {
  * | ADVANCE_TO_MEMBER              | Member advances [m]      | location                 |
  * | ADVANCE_RETURN                 | location                 | Member advances [m]      |
  * | OPENING_BALANCE                | location                 | Opening balance equity   |
+ * | TERM_OPENING (up, `to`)        | location                 | Opening balance equity   |
+ * | TERM_OPENING (down, `from`)    | Opening balance equity   | location                 |
  */
 export function buildMovementLines(
   m: PostableMovement,
@@ -97,6 +99,11 @@ export function buildMovementLines(
       );
     case M.OPENING_BALANCE:
       return entry(loc(m.to), control('OPENING_BALANCE_EQUITY', null));
+    // V42: a new term starts from a new value; only the difference to the books posts.
+    case M.TERM_OPENING:
+      return m.to
+        ? entry(loc(m.to), control('OPENING_BALANCE_EQUITY', null))
+        : entry(control('OPENING_BALANCE_EQUITY', null), loc(m.from));
   }
 }
 

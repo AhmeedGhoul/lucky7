@@ -1,5 +1,7 @@
 import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
+import 'package:finbardo/core/money/money.dart';
+import 'package:finbardo/features/treasury/presentation/term_opening_card.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:finbardo/core/offline/outbox.dart';
 import 'package:finbardo/core/offline/outbox_controller.dart';
@@ -180,9 +182,44 @@ Map<String, dynamic> reconciliationJson({
 
 /// Answers from memory; records every submitted operation. [submitError] makes submit fail.
 class FakeTreasuryApi extends TreasuryApi {
-  FakeTreasuryApi({Map<String, dynamic>? balances, this.submitError})
-    : _balances = balances ?? balancesJson(),
-      super(Dio());
+  FakeTreasuryApi({
+    Map<String, dynamic>? balances,
+    this.submitError,
+    this.newTerm = false,
+  }) : _balances = balances ?? balancesJson(),
+       super(Dio());
+
+  /// V42: a term after the first one, nothing decided yet (else: the first term, no card).
+  final bool newTerm;
+  final termDecisions = <String>[];
+
+  @override
+  Future<TermStatus> term() async => TermStatus.fromJson({
+    'startYear': 2027,
+    'label': '2027.28',
+    'from': '2027-02-01',
+    'to': '2028-01-31',
+    'firstTerm': !newTerm,
+    'previous': {'startYear': 2026, 'label': '2026.27'},
+    'openings': {
+      for (final l in ['BANK_1', 'BANK_2', 'PETTY_CASH'])
+        l: {
+          'decided': termDecisions.any((d) => d.startsWith(l)),
+          'mode': null,
+          'bookAmount': '1200.000',
+          'startAmount': null,
+        },
+    },
+  });
+
+  @override
+  Future<void> decideTermOpening(
+    Location location,
+    String mode,
+    Decimal? amount,
+  ) async => termDecisions.add(
+    '${location.apiValue} $mode${amount == null ? '' : ' ${Money.toApi(amount)}'}',
+  );
 
   final Map<String, dynamic> _balances;
   final Object? submitError;

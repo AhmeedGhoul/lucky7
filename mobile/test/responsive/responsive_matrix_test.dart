@@ -800,6 +800,16 @@ void main() {
       ),
     ),
   );
+  // V42: a new term: VP Finance chooses how each account starts.
+  testWidgets(
+    'Treasury (new term, VP): no overflow, no mid-word wrap',
+    (tester) => checkAllVariants(
+      tester,
+      'Treasury (new term, VP)',
+      const TreasuryScreen(),
+      overrides: overridesFor(treasury: FakeTreasuryApi(newTerm: true)),
+    ),
+  );
   testWidgets(
     'Treasury (empty): no overflow, no mid-word wrap',
     (tester) => checkAllVariants(

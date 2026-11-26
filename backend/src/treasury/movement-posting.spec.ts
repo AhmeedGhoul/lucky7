@@ -125,8 +125,11 @@ describe('buildMovementLines', () => {
       { type: M.ADVANCE_TO_MEMBER, from: 'BANK_1', personId: 'm' },
       { type: M.ADVANCE_RETURN, to: 'BANK_1', personId: 'm' },
       { type: M.OPENING_BALANCE, to: 'BANK_1' },
+      { type: M.TERM_OPENING, to: 'BANK_1' },
+      { type: M.TERM_OPENING, from: 'BANK_2' },
     ];
-    expect(all.length).toBe(Object.keys(M).length + 2); // every type covered (deposit/withdrawal twice)
+    // every type covered (deposit/withdrawal and term opening twice)
+    expect(all.length).toBe(Object.keys(M).length + 3);
     for (const m of all) {
       expect(lines(m).map((l) => l.accountId)).not.toContain('shortage-PNL');
     }
@@ -153,6 +156,18 @@ describe('buildShortageLines', () => {
     ).toEqual([
       { accountId: 'shortage-PNL', personId: null, debit: '50.000' },
       { accountId: 'petty', personId: null, credit: '50.000' },
+    ]);
+  });
+
+  it('V42: a new term starting value posts only the difference, against opening balance equity', () => {
+    // Up: the location grows; down: it shrinks. Never a P&L line.
+    expect(lines({ type: M.TERM_OPENING, to: 'BANK_1' })).toEqual([
+      dr('bank1'),
+      cr('equity'),
+    ]);
+    expect(lines({ type: M.TERM_OPENING, from: 'BANK_2' })).toEqual([
+      dr('equity'),
+      cr('bank2'),
     ]);
   });
 });

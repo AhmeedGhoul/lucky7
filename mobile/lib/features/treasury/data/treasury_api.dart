@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,7 +6,9 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/page.dart';
 import '../../../core/api/providers.dart';
 import '../domain/operation.dart';
+import '../../../core/money/money.dart';
 import '../domain/treasury.dart';
+import '../presentation/term_opening_card.dart' show TermStatus;
 
 /// One page of a location's history, plus its balances.
 class LocationLedger {
@@ -41,6 +44,23 @@ class TreasuryApi {
 
   Future<TreasuryBalances> balances() async =>
       TreasuryBalances.fromJson(await _get('/treasury/balances'));
+
+  /// V42: the current term and how each location starts it.
+  Future<TermStatus> term() async =>
+      TermStatus.fromJson(await _get('/treasury/term'));
+
+  /// V42: VP Finance keeps a location's balance for the new term, or sets a new starting value.
+  Future<void> decideTermOpening(
+    Location location,
+    String mode,
+    Decimal? amount,
+  ) async {
+    await _post('/treasury/term-openings', {
+      'location': location.apiValue,
+      'mode': mode,
+      if (amount != null) 'amount': Money.toApi(amount),
+    });
+  }
 
   Future<MemberPositions> memberPositions() async =>
       MemberPositions.fromJson(await _get('/treasury/member-positions'));

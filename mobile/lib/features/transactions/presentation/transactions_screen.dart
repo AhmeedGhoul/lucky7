@@ -287,6 +287,9 @@ class _DateBarState extends State<_DateBar> {
                   (DatePreset.yesterday, l10n.filterYesterday),
                   (DatePreset.thisWeek, l10n.filterThisWeek),
                   (DatePreset.thisMonth, l10n.filterThisMonth),
+                  // V42: this term and the last one (1 February → 31 January).
+                  (DatePreset.thisTerm, 'This term'),
+                  (DatePreset.lastTerm, 'Last term'),
                   (DatePreset.custom, l10n.filterCustom),
                 ])
                   Padding(
@@ -352,6 +355,7 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
       DatePreset.yesterday => l10n.txEmptyYesterday,
       DatePreset.thisWeek => l10n.txEmptyWeek,
       DatePreset.thisMonth => l10n.txEmptyMonth,
+      DatePreset.thisTerm || DatePreset.lastTerm => l10n.txEmptyTitle,
       DatePreset.custom => l10n.txEmptyTitle,
     };
   }

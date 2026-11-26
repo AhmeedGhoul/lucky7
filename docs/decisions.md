@@ -501,6 +501,19 @@ Replaces the start-up wait of V28: the app never waits for the server to show da
   AIESEC in Bardo, term 2026/27.
 - **Website address:** `https://aiesec.luckyseven.tech` (Cloudflare).
 
+### V42. A new term can start from new values (decided 2026-11-26)
+- A term runs **1 February → 31 January** (V25). Banks, cash and every account still carry on from one term to the
+  next; the P&L, budgets and statistics read one term at a time.
+- **New term card** (VP Finance, Home and Treasury, app and website): for UIB, Attijari and Petty Cash, either
+  **keep** the balance the books carry over, or **set a new starting value** (e.g. the real bank balance on
+  1 February). Only the difference posts, as a `TERM_OPENING` movement dated the first day of the term, against
+  opening balance equity: **never P&L**. One decision per location per term (`term_openings`, migration
+  `20261126100000_term_openings`); reversing the movement in Treasury activity lets the VP decide again.
+- Not offered in the term Lucky7 started in (nothing was in the books before it): the opening balances did that job.
+- **Past terms stay readable:** "This term" / "Last term" in the dates of Transactions and Operations (website) and of
+  Transactions (app), "Term" in the P&L (already), and term choices on the account statements (website).
+- `GET /treasury/term`, `POST /treasury/term-openings` (VP only).
+
 ## Assumed, to confirm
 
 We build on these now so work is not blocked. Each one is configurable: if AIESEC answers

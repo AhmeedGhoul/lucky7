@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useUrlState } from '../hooks/useUrlState';
 import { api } from '../api/client';
+import TermOpeningCard, { useTerm } from '../components/TermOpeningCard';
 import TreasuryOperationForm, { type OperationKind } from '../components/TreasuryOperationForm';
 import { Chip, PageSkeleton, EmptyState, ErrorBox, Money, PageHeader, SectionTitle, Segmented, Table, Tile, clsx, errorText, useConfirm, useToast } from '../components/ui';
 import { useAuth } from '../lib/auth';
@@ -123,6 +124,8 @@ export default function TreasuryPage() {
         ))}
       </div>
 
+      <TermOpeningCard />
+
       {canEdit && (
         <Tile className="mt-5 p-4">
           <div className="flex flex-wrap gap-2">
@@ -195,10 +198,20 @@ function PositionList({ title, hint, items, total, action, actionLabel }: { titl
 }
 
 function LocationStatement({ location }: { location: Location }) {
-  const [period, setPeriod] = useState<'this_month' | 'this_week' | 'all'>('this_month');
+  const [period, setPeriod] = useState<'this_month' | 'this_week' | 'term' | 'last_term' | 'all'>('this_month');
+  const term = useTerm().data;
   const q = useInfiniteQuery({
-    queryKey: ['treasury', 'statement', location, period],
-    queryFn: ({ pageParam }) => api<Statement>(`/treasury/locations/${location}/movements`, { query: { period: period === 'all' ? undefined : period, cursor: pageParam, limit: 50, order: 'desc' } }),
+    queryKey: ['treasury', 'statement', location, period, term?.startYear],
+    enabled: (period !== 'term' && period !== 'last_term') || !!term,
+    queryFn: ({ pageParam }) => api<Statement>(`/treasury/locations/${location}/movements`, { query: {
+        ...(period === 'term' || period === 'last_term'
+          ? { dateFrom: (period === 'term' ? term : term?.previous)?.from, dateTo: (period === 'term' ? term : term?.previous)?.to }
+          : { period: period === 'all' ? undefined : period }),
+        ...(period === 'all' ? { dateFrom: '2000-01-01' } : {}),
+        cursor: pageParam,
+        limit: 50,
+        order: 'desc',
+      } }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (p) => p.nextCursor ?? undefined,
   });
@@ -224,6 +237,8 @@ function LocationStatement({ location }: { location: Location }) {
           options={[
             { value: 'this_week', label: 'This week' },
             { value: 'this_month', label: 'This month' },
+            { value: 'term', label: term ? `Term ${term.label}` : 'This term' },
+            { value: 'last_term', label: term ? `Term ${term.previous.label}` : 'Last term' },
             { value: 'all', label: 'All' },
           ]}
         />

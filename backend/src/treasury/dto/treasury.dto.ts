@@ -161,6 +161,20 @@ export class OpeningBalanceDto extends MovementBaseDto {
   location: TreasuryLocation;
 }
 
+/** V42: POST /treasury/term-openings — the current term starts as it is, or from a new value. */
+export class TermOpeningDto {
+  @IsIn(LOCATIONS)
+  location: TreasuryLocation;
+
+  @IsIn(['KEEP', 'SET'])
+  mode: 'KEEP' | 'SET';
+
+  /** For SET: the starting value (0 or more). */
+  @IsOptional()
+  @IsNonNegativeMoney()
+  amount?: string;
+}
+
 export class ReasonDto {
   @Transform(trim)
   @IsString()

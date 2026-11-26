@@ -13,7 +13,7 @@ String toApiDate(DateTime d) =>
 DateTime addDays(DateTime d, int days) =>
     DateTime(d.year, d.month, d.day + days);
 
-enum DatePreset { today, yesterday, thisWeek, thisMonth, custom }
+enum DatePreset { today, yesterday, thisWeek, thisMonth, thisTerm, lastTerm, custom }
 
 /// An inclusive range of days.
 class DayRange {
@@ -46,8 +46,24 @@ DayRange? rangeFor(DatePreset preset, DateTime today) {
       DateTime(t.year, t.month, 1),
       DateTime(t.year, t.month + 1, 0),
     ),
+    // V42: an AIESEC term runs 1 February → 31 January.
+    DatePreset.thisTerm => termOf(t),
+    DatePreset.lastTerm => termOf(DateTime(termStartYear(t) - 1, 6)),
     DatePreset.custom => null,
   };
+}
+
+/// V42: the year the term containing [d] started in (a term starts on 1 February).
+int termStartYear(DateTime d) => d.month >= 2 ? d.year : d.year - 1;
+
+/// V42: "2026.27".
+String termLabel(int startYear) =>
+    '$startYear.${(startYear + 1).toString().substring(2)}';
+
+/// V42: the whole term containing [d].
+DayRange termOf(DateTime d) {
+  final y = termStartYear(d);
+  return DayRange(DateTime(y, 2, 1), DateTime(y + 1, 1, 31));
 }
 
 /// The preset that names a single [day] (Today / Yesterday), or custom.

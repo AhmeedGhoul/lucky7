@@ -24,6 +24,7 @@ import '../domain/operation.dart';
 import '../domain/treasury.dart';
 import 'member_positions_sheet.dart';
 import 'treasury_labels.dart';
+import 'term_opening_card.dart';
 import 'treasury_providers.dart';
 import 'treasury_widgets.dart';
 
@@ -99,6 +100,8 @@ class _Body extends StatelessWidget {
           entities: {movementEntity, transactionEntity},
           padding: EdgeInsets.only(bottom: Space.md),
         ),
+        // V42: a new term: the VP chooses how each account starts.
+        const TermOpeningCard(),
         if (_empty) ...[
           NoticeBanner(
             key: const Key('treasury-empty'),
